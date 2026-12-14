@@ -138,9 +138,11 @@ class WinterDemo(PygameDemo):
         if self.classic:
             self.music_file = "dzisiaj.mp3"
             self.music_credit = "Music based on Polish Christmas carol 'Dzisiaj w Betlejem'"
+            self.robin_beats_per_minute = None
         else:
             self.music_file = "ostatni.mp3"
             self.music_credit = "Music by TECT"
+            self.robin_beats_per_minute = 140.0
         self.credit_items = (("text", "WINTER DEMO 26", 120),
                              ("text", "delivered to you by:", 50),
                              ("image", os.path.join(self.resources, "k&a+.png"), 1.6),
@@ -239,6 +241,20 @@ class WinterDemo(PygameDemo):
                          for _, _, sound_file, _ in self.wish_parts)
         except pygame.error:
             return None
+
+    def _music_seconds(self):
+        try:
+            played_milliseconds = pygame.mixer.music.get_pos()
+        except pygame.error:
+            return self.elapsed
+        return played_milliseconds / 1000.0 if played_milliseconds >= 0 else self.elapsed
+
+    def _nod_robins_to_music(self):
+        if self.robin_beats_per_minute is None:
+            return
+        music_beat = self._music_seconds() * self.robin_beats_per_minute / 60.0
+        for robin in self.robins:
+            robin.music_beat = music_beat
 
     def _set_music_volume(self, volume):
         try:
@@ -1229,6 +1245,7 @@ class WinterDemo(PygameDemo):
             self.bonfire.update(delta_seconds)
             for robin in self.robins:
                 robin.update(delta_seconds)
+            self._nod_robins_to_music()
         self.santa_ride.update(delta_seconds)
         self.rooftop_santa.update(delta_seconds)
         if self.roof_house is not None:

@@ -21,6 +21,7 @@ from demos.WinterDemo26.bonfire import Bonfire
 from demos.WinterDemo26.christmas_robin import ChristmasRobin
 from demos.WinterDemo26.cloud import Cloud
 from demos.WinterDemo26.stars import Stars
+from demos.WinterDemo26.beat_stars import BeatStars
 from demos.WinterDemo26.backdrop import SpaceBackdrop
 from lib.pygame_demo import PygameDemo
 from lib.space.saturn import Saturn
@@ -69,6 +70,7 @@ class WinterDemo(PygameDemo):
         self.nebula_travel_cap = 700.0
         self.santa_approach = 6.0
         self.santa_size = 2.0
+        self.santa_cover_radius = 6.0
         self.santa_start_offset = (110.0, 100.0, 30.0)
         self.santa_end_offset = (18.0, 22.0, 6.0)
         self.turn_left = 35.0
@@ -123,6 +125,10 @@ class WinterDemo(PygameDemo):
         self.rooftop_end = self.landing_end + self.duration.rooftop
         self.roof_house = None
         self.desks = ()
+        self.beat_laptops = ()
+        self.beat_laptop_count = 4
+        self.beat_laptop_hue_shift = 0.07
+        self.beat_laptop_least_saturation = 0.3
         self.big_screen = None
         self.hall_neon_power = None
         self.eye = (0.0, 10.0, 26.0)
@@ -138,11 +144,11 @@ class WinterDemo(PygameDemo):
         if self.classic:
             self.music_file = "dzisiaj.mp3"
             self.music_credit = "Music based on Polish Christmas carol 'Dzisiaj w Betlejem'"
-            self.robin_beats_per_minute = None
+            self.music_beats_per_minute = None
         else:
             self.music_file = "ostatni.mp3"
             self.music_credit = "Music by TECT"
-            self.robin_beats_per_minute = 140.0
+            self.music_beats_per_minute = 140.0
         self.credit_items = (("text", "WINTER DEMO 26", 120),
                              ("text", "delivered to you by:", 50),
                              ("image", os.path.join(self.resources, "k&a+.png"), 1.6),
@@ -177,6 +183,7 @@ class WinterDemo(PygameDemo):
         self.robins = self._create_robins()
         self.clouds = self._create_clouds()
         self.stars = Stars(seed=5)
+        self.beat_stars = BeatStars(self.stars, self.field_of_view, self.width / self.height)
         self.space_backdrop = SpaceBackdrop(self.width / self.height, fov=65.0)
         self.santa_ride = self._create_santa_ride()
         self.planets = self._create_planets()
@@ -249,10 +256,30 @@ class WinterDemo(PygameDemo):
             return self.elapsed
         return played_milliseconds / 1000.0 if played_milliseconds >= 0 else self.elapsed
 
-    def _nod_robins_to_music(self):
-        if self.robin_beats_per_minute is None:
+    def _music_beat(self):
+        return self._music_seconds() * self.music_beats_per_minute / 60.0
+
+    def _stars_shine_to_music(self):
+        return self.music_beats_per_minute is not None and self.ascend_end < self.elapsed <= self.planets_end
+
+    def _star_obstacles(self):
+        rider = (self.santa_ride.x, self.santa_ride.y, self.santa_ride.z)
+        obstacles = [(rider, self.santa_cover_radius)]
+        if self._in_flight():
+            for planet, cover in ((self.saturn, self.saturn.ring_outer), (self.mars, 1.0), (self.earth, 1.3)):
+                obstacles.append(((planet.x, planet.y, planet.z), planet.radius * cover))
+        return obstacles
+
+    def _draw_beat_stars(self, brightness):
+        if not self._stars_shine_to_music():
             return
-        music_beat = self._music_seconds() * self.robin_beats_per_minute / 60.0
+        self.beat_stars.update(self._music_beat(), self.eye, self.target, self._star_obstacles())
+        self.beat_stars.draw(brightness, self.eye)
+
+    def _nod_robins_to_music(self):
+        if self.music_beats_per_minute is None:
+            return
+        music_beat = self._music_beat()
         for robin in self.robins:
             robin.music_beat = music_beat
 
@@ -762,6 +789,7 @@ class WinterDemo(PygameDemo):
             spot = tallest[3]
             self.roof_house = Hall(self.city.x + spot[0], self.city.y + self.hall_lift, self.city.z + spot[1])
             self.desks = self._create_desks(self.roof_house)
+            self.beat_laptops = self._pick_beat_laptops()
             self.big_screen = self._create_big_screen(self.roof_house)
             self.hall_neon_power = self.roof_house.neon_light_power
             self._clear_landing_plot(spot)
@@ -780,6 +808,25 @@ class WinterDemo(PygameDemo):
                 desk.x = -hall.wall_x + self.desk_layout.wall_margin + desk.length * self.desk_layout.size / 2.0 + column * desk_span
                 desks.append(desk)
         return desks
+
+    def _pick_beat_laptops(self):
+        if self.music_beats_per_minute is None:
+            return ()
+        picked = []
+        for desk in reversed(self.desks):
+            colorful = [index for index in range(len(desk.laptops))
+                        if desk.screen_saturation(index) >= self.beat_laptop_least_saturation]
+            if colorful:
+                picked.append((desk, min(colorful, key=lambda index: index in desk.sitters)))
+        picked.sort(key=lambda choice: choice[1] in choice[0].sitters)
+        return tuple(picked[:self.beat_laptop_count])
+
+    def _switch_laptop_hues_to_music(self):
+        if not self.beat_laptops:
+            return
+        hue_shift = self.beat_laptop_hue_shift if math.floor(self._music_beat()) % 2 else 0.0
+        for desk, laptop_index in self.beat_laptops:
+            desk.screen_hue_shifts[laptop_index] = hue_shift
 
     def _desk_build_time(self, desk_index):
         build_start = self.rooftop_end + self.duration.desk_empty_hall + desk_index * self.delay.desk_start
@@ -938,6 +985,7 @@ class WinterDemo(PygameDemo):
         self._draw_tect_logo()
 
     def _draw_desks(self):
+        self._switch_laptop_hues_to_music()
         for desk_index, desk in enumerate(self.desks):
             build_time = self._desk_build_time(desk_index)
             if build_time >= 0.0:
@@ -1158,6 +1206,7 @@ class WinterDemo(PygameDemo):
         self._place_camera()
         self.space_backdrop.draw(self._nebula_brightness(), self.eye, self.target, self._nebula_travel())
         self.stars.draw(space_factor, self.eye)
+        self._draw_beat_stars(space_factor)
         glLightfv(GL_LIGHT0, GL_POSITION, (0.5, 1.0, 0.6, 0.0))
         if self._winter_visible():
             glEnable(GL_LIGHT1)

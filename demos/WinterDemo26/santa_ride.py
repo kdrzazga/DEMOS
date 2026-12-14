@@ -30,8 +30,11 @@ class SantaRide:
 
         self.rein_color = (0.28, 0.17, 0.10)
         self.rein_anchor = (1.05, 0.75)
-        self.rein_spread = 0.30
-        self.rein_sag = 0.16
+        self.rein_spread = 0.26
+        self.rein_radius = 0.028
+        self.rein_clearance = 0.036
+        self.rein_touch_behind = 0.08
+        self.rein_steps = 14
 
         self.quadric = gluNewQuadric()
         gluQuadricNormals(self.quadric, GLU_SMOOTH)
@@ -40,19 +43,35 @@ class SantaRide:
         seat = self.sleigh.seat_position()
         self.santa = SantaClaus(seat[0], seat[1], seat[2], size=0.8, wave=True, seed=seed + 2)
         self.reindeer = Reindeer(0.0, -0.40, 2.75, size=1.0, gallop=True, seed=seed + 3)
+        self.rein_path = self._rein_path()
 
     def update(self, dt):
         self.time += dt
         self.santa.update(dt)
         self.reindeer.update(dt)
 
-    def _rein_path(self, start, end, steps=12):
+    def _rein_height_on_back(self, z):
+        along = (z - self.reindeer.z) / self.reindeer.size
+        return self.reindeer.y + self.reindeer.size * self.reindeer.back_height(
+            self.rein_spread / self.reindeer.size, along, self.rein_clearance / self.reindeer.size)
+
+    def _rein_path(self):
+        anchor_height, anchor_z = self.rein_anchor
+        touch_z = self.reindeer.z + (self.reindeer.torso_back - self.rein_touch_behind) * self.reindeer.size
+        harness_z = self.reindeer.harness_position()[2]
+        touch_height = self._rein_height_on_back(touch_z)
+        nudge = 0.001
+        touch_slope = (self._rein_height_on_back(touch_z + nudge)
+                       - self._rein_height_on_back(touch_z - nudge)) / (2.0 * nudge)
+        reach = anchor_z - touch_z
+        curve = (anchor_height - touch_height - touch_slope * reach) / reach ** 2
         path = []
-        for step in range(steps + 1):
-            fraction = step / steps
-            drop = math.sin(math.pi * fraction) * self.rein_sag
-            path.append((start[0] + (end[0] - start[0]) * fraction - drop,
-                         start[1] + (end[1] - start[1]) * fraction))
+        for step in range(self.rein_steps):
+            behind = reach * (1.0 - step / self.rein_steps)
+            path.append((touch_height + touch_slope * behind + curve * behind ** 2, touch_z + behind))
+        for step in range(self.rein_steps + 1):
+            z = touch_z + (harness_z - touch_z) * step / self.rein_steps
+            path.append((self._rein_height_on_back(z), z))
         return path
 
     def _sweep_tube(self, path, radius, sides):
@@ -81,12 +100,11 @@ class SantaRide:
             glEnd()
 
     def _draw_reins(self):
-        harness = self.reindeer.harness_position()
         glColor3f(*self.rein_color)
         for side in (-1.0, 1.0):
             glPushMatrix()
             glTranslatef(side * self.rein_spread, 0.0, 0.0)
-            self._sweep_tube(self._rein_path(self.rein_anchor, (harness[1], harness[2])), 0.028, 7)
+            self._sweep_tube(self.rein_path, self.rein_radius, 7)
             glPopMatrix()
 
     def _flight_sway(self):

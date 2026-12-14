@@ -75,7 +75,8 @@ def pixelove_ole3(windowed, triggered, house_style):
 
 
 def winter_demo(windowed, triggered, house_style):
-    WinterDemo(windowed=windowed, triggered=triggered, house_style=house_style).run()
+    classic = any(arg.lower() in ("classic", "dzisiaj") for arg in sys.argv[1:])
+    WinterDemo(windowed=windowed, triggered=triggered, house_style=house_style, classic=classic).run()
 
 
 def retrosfera10_demo(windowed, triggered, house_style):
@@ -110,7 +111,7 @@ DEMOS = {
     "neons": retro_neons,
 }
 
-DEFAULT_DEMO = "neons"
+DEFAULT_DEMO = "winter"
 
 
 def close_boot_splash():

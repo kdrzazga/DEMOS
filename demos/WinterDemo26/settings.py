@@ -151,3 +151,12 @@ class HallSantaEntrance:
         self.foot_depth = 0.165
         self.drop_height = 14.0
         self.bounce_height = 0.7
+
+
+class TectLogoEntrance:
+    def __init__(self):
+        self.spot = (-8.4, 7.3, -13.2)
+        self.size = 1.7
+        self.growth = 0.8
+        self.spin = 4.5
+        self.turns = 5.0

@@ -32,13 +32,16 @@ from lib.urban.city_factory import CityFactory
 from demos.WinterDemo26.hall import Hall
 from demos.WinterDemo26.desk import Desk
 from lib.big_screen import BigScreen
+from demos.WinterDemo26.tect_logo import TectLogo
 from demos.WinterDemo26.settings import (Duration, Delay, Globe, SkyCloudCover, Glide, CityPlan,
-                                         InteriorCamera, DeskLayout, FrontRowCamera, HallSantaEntrance)
+                                         InteriorCamera, DeskLayout, FrontRowCamera, HallSantaEntrance,
+                                         TectLogoEntrance)
 
 
 class WinterDemo(PygameDemo):
-    def __init__(self, windowed=False, triggered=False, house_style="simple"):
+    def __init__(self, windowed=False, triggered=False, house_style="simple", classic=False):
         self.house_style = house_style
+        self.classic = classic
         super().__init__(1100, 700, "3D Winter", fps=60, opengl=True,
                          windowed=windowed, triggered=triggered)
 
@@ -58,6 +61,7 @@ class WinterDemo(PygameDemo):
         self.desk_layout = DeskLayout()
         self.front_row_camera = FrontRowCamera()
         self.hall_santa_entrance = HallSantaEntrance()
+        self.tect_logo_entrance = TectLogoEntrance()
         self.ascend_top = 40.0
         self.space_color = (0.01, 0.01, 0.04)
         self.nebula_fade = 2.5
@@ -131,15 +135,24 @@ class WinterDemo(PygameDemo):
         self.music_volume = 1.0
         self.music_volume_under_wishes = 0.75
         self.shown_wish = None
+        if self.classic:
+            self.music_file = "dzisiaj.mp3"
+            self.music_credit = "Music based on Polish Christmas carol 'Dzisiaj w Betlejem'"
+            self.robin_beats_per_minute = None
+        else:
+            self.music_file = "ostatni.mp3"
+            self.music_credit = "Music by TECT"
+            self.robin_beats_per_minute = 140.0
         self.credit_items = (("text", "WINTER DEMO 26", 120),
                              ("text", "delivered to you by:", 50),
                              ("image", os.path.join(self.resources, "k&a+.png"), 1.6),
                              ("text", "Code and Graphics by KD", 35),
-                             ("text", "Music based on Polish Christmas carol 'Dzisiaj w Betlejem'", 35))
+                             ("text", self.music_credit, 35))
         self.credits_shown = False
         self._start_music()
         self.wish_sounds = self._load_wish_sounds()
         self._init_gl()
+        self.tect_logo = None if self.classic else self._create_tect_logo()
         self._set_approach_angles()
         self.flatty_offset = (160.0, 0.0, 0.0)
         self.flatty_land = FlattyLand(extent=80.0, resolution=144, seed=11)
@@ -213,7 +226,7 @@ class WinterDemo(PygameDemo):
             self._finish()
 
     def _start_music(self):
-        music_path = os.path.join(self.resources, "dzisiaj.mp3")
+        music_path = os.path.join(self.resources, self.music_file)
         try:
             pygame.mixer.init()
             pygame.mixer.music.load(music_path)
@@ -228,6 +241,20 @@ class WinterDemo(PygameDemo):
                          for _, _, sound_file, _ in self.wish_parts)
         except pygame.error:
             return None
+
+    def _music_seconds(self):
+        try:
+            played_milliseconds = pygame.mixer.music.get_pos()
+        except pygame.error:
+            return self.elapsed
+        return played_milliseconds / 1000.0 if played_milliseconds >= 0 else self.elapsed
+
+    def _nod_robins_to_music(self):
+        if self.robin_beats_per_minute is None:
+            return
+        music_beat = self._music_seconds() * self.robin_beats_per_minute / 60.0
+        for robin in self.robins:
+            robin.music_beat = music_beat
 
     def _set_music_volume(self, volume):
         try:
@@ -880,6 +907,25 @@ class WinterDemo(PygameDemo):
         self.hall_santa.facing = 0.0
         self.hall_santa.draw()
 
+    def _create_tect_logo(self):
+        return TectLogo(*self.tect_logo_entrance.spot, size=self.tect_logo_entrance.size)
+
+    def _tect_logo_start(self):
+        return self._wishes_end() + self.delay.credits + (len(self.credit_items) - 1) * self.delay.credit_item
+
+    def _draw_tect_logo(self):
+        if self.tect_logo is None:
+            return
+        shown_time = self.elapsed - self._tect_logo_start()
+        if shown_time <= 0.0:
+            return
+        hall = self.roof_house
+        self.tect_logo.face(((self.eye[0] - hall.x) / hall.size, (self.eye[1] - hall.y) / hall.size,
+                             (self.eye[2] - hall.z) / hall.size))
+        remaining = 1.0 - self._clamp01(shown_time / self.tect_logo_entrance.spin)
+        self.tect_logo.draw(spin=-360.0 * self.tect_logo_entrance.turns * remaining ** 3,
+                            growth=self._ease(self._clamp01(shown_time / self.tect_logo_entrance.growth)))
+
     def _draw_big_screen(self):
         appear = (self.elapsed - self._screen_appear_start()) / self.duration.screen_fade
         if appear >= 0.0:
@@ -889,6 +935,7 @@ class WinterDemo(PygameDemo):
         self._draw_desks()
         self._draw_big_screen()
         self._draw_hall_santa()
+        self._draw_tect_logo()
 
     def _draw_desks(self):
         for desk_index, desk in enumerate(self.desks):
@@ -1198,6 +1245,7 @@ class WinterDemo(PygameDemo):
             self.bonfire.update(delta_seconds)
             for robin in self.robins:
                 robin.update(delta_seconds)
+            self._nod_robins_to_music()
         self.santa_ride.update(delta_seconds)
         self.rooftop_santa.update(delta_seconds)
         if self.roof_house is not None:
@@ -1220,7 +1268,8 @@ def main():
     windowed = any(arg in ("w", "window", "windowed") for arg in args)
     triggered = any(arg in ("t", "trigger", "triggered") for arg in args)
     house_style = "detailed" if any(arg in ("d", "detailed") for arg in args) else "simple"
-    WinterDemo(windowed=windowed, triggered=triggered, house_style=house_style).run()
+    classic = any(arg in ("classic", "dzisiaj") for arg in args)
+    WinterDemo(windowed=windowed, triggered=triggered, house_style=house_style, classic=classic).run()
 
 
 if __name__ == "__main__":

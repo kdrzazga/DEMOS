@@ -18,6 +18,7 @@ class ChristmasRobin:
         self.bob_phase = self.random_generator.uniform(0.0, math.tau)
         self.bob_speed = self.random_generator.uniform(1.7, 2.7)
         self.bob_amount = 0.035
+        self.music_beat = None
 
         self.deep_orange = (0.78, 0.22, 0.06)
         self.golden_orange = (0.90, 0.54, 0.12)
@@ -208,6 +209,8 @@ class ChristmasRobin:
     def _bob_offset(self):
         if not self.head_bob:
             return 0.0
+        if self.music_beat is not None:
+            return -math.cos(self.music_beat * math.tau) * self.bob_amount
         return math.sin(self.time * self.bob_speed + self.bob_phase) * self.bob_amount
 
     def draw(self):

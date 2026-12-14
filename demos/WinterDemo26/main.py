@@ -31,8 +31,11 @@ from demos.WinterDemo26.santa_ride import SantaRide
 from demos.WinterDemo26.santa_claus import SantaClaus
 from lib.urban.city_factory import CityFactory
 from demos.WinterDemo26.hall import Hall
+from demos.WinterDemo26.road_joiner import RoadJoiner
+from demos.WinterDemo26.beat_windows import BeatWindows
 from demos.WinterDemo26.desk import Desk
 from lib.big_screen import BigScreen
+from demos.WinterDemo26.screen_outline import ScreenOutline
 from demos.WinterDemo26.tect_logo import TectLogo
 from demos.WinterDemo26.settings import (Duration, Delay, Globe, SkyCloudCover, Glide, CityPlan,
                                          InteriorCamera, DeskLayout, FrontRowCamera, HallSantaEntrance,
@@ -128,8 +131,12 @@ class WinterDemo(PygameDemo):
         self.beat_laptops = ()
         self.beat_laptop_count = 4
         self.beat_laptop_hue_shift = 0.07
+        self.beat_laptop_shifted_share = 0.5
+        self.steady_laptop_glow = 0.85
         self.beat_laptop_least_saturation = 0.3
         self.big_screen = None
+        self.screen_outline = None
+        self.beat_windows = None
         self.hall_neon_power = None
         self.eye = (0.0, 10.0, 26.0)
         self.target = (0.0, 3.0, 0.0)
@@ -147,8 +154,9 @@ class WinterDemo(PygameDemo):
             self.music_beats_per_minute = None
         else:
             self.music_file = "ostatni.mp3"
-            self.music_credit = "Music by TECT"
+            self.music_credit = "Music by TECT, who brilliantly remixed 'Last Christmas'"
             self.music_beats_per_minute = 140.0
+            self.music_beat_count = 320
         self.credit_items = (("text", "WINTER DEMO 26", 120),
                              ("text", "delivered to you by:", 50),
                              ("image", os.path.join(self.resources, "k&a+.png"), 1.6),
@@ -258,6 +266,9 @@ class WinterDemo(PygameDemo):
 
     def _music_beat(self):
         return self._music_seconds() * self.music_beats_per_minute / 60.0
+
+    def _beat_plays(self):
+        return self.music_beats_per_minute is not None and self._music_beat() < self.music_beat_count
 
     def _stars_shine_to_music(self):
         return self.music_beats_per_minute is not None and self.ascend_end < self.elapsed <= self.planets_end
@@ -791,8 +802,12 @@ class WinterDemo(PygameDemo):
             self.desks = self._create_desks(self.roof_house)
             self.beat_laptops = self._pick_beat_laptops()
             self.big_screen = self._create_big_screen(self.roof_house)
+            self.screen_outline = ScreenOutline(self.big_screen)
             self.hall_neon_power = self.roof_house.neon_light_power
             self._clear_landing_plot(spot)
+            RoadJoiner(self.city, (self._hall_outline(spot),)).join()
+            if self.music_beats_per_minute is not None:
+                self.beat_windows = BeatWindows(self.city)
         return self.roof_house
 
     def _create_desks(self, hall):
@@ -824,7 +839,8 @@ class WinterDemo(PygameDemo):
     def _switch_laptop_hues_to_music(self):
         if not self.beat_laptops:
             return
-        hue_shift = self.beat_laptop_hue_shift if math.floor(self._music_beat()) % 2 else 0.0
+        shifted = self._beat_plays() and self._music_beat() % 1.0 < self.beat_laptop_shifted_share
+        hue_shift = self.beat_laptop_hue_shift if shifted else 0.0
         for desk, laptop_index in self.beat_laptops:
             desk.screen_hue_shifts[laptop_index] = hue_shift
 
@@ -976,7 +992,9 @@ class WinterDemo(PygameDemo):
     def _draw_big_screen(self):
         appear = (self.elapsed - self._screen_appear_start()) / self.duration.screen_fade
         if appear >= 0.0:
-            self.big_screen.draw(self._ease(self._clamp01(appear)))
+            brightness = self._ease(self._clamp01(appear))
+            self.big_screen.draw(brightness)
+            self.screen_outline.draw(brightness, self._music_beat() if self._beat_plays() else None)
 
     def _furnish_hall(self):
         self._draw_desks()
@@ -984,13 +1002,22 @@ class WinterDemo(PygameDemo):
         self._draw_hall_santa()
         self._draw_tect_logo()
 
+    def _laptop_glow(self, desk_index):
+        if self.music_beats_per_minute is not None:
+            return self.steady_laptop_glow
+        return 0.85 + 0.15 * math.sin(self.elapsed * 4.0 + desk_index * 1.7)
+
     def _draw_desks(self):
         self._switch_laptop_hues_to_music()
         for desk_index, desk in enumerate(self.desks):
             build_time = self._desk_build_time(desk_index)
             if build_time >= 0.0:
-                screen_glow = 0.85 + 0.15 * math.sin(self.elapsed * 4.0 + desk_index * 1.7)
-                desk.draw(screen_glow, int(build_time // self.delay.desk_item))
+                desk.draw(self._laptop_glow(desk_index), int(build_time // self.delay.desk_item))
+
+    def _hall_outline(self, spot):
+        half_across = self.roof_house.wall_x * self.roof_house.size + self.landing_margin
+        half_along = self.roof_house.length / 2.0 * self.roof_house.size + self.landing_margin
+        return spot[0] - half_across, spot[0] + half_across, spot[1] - half_along, spot[1] + half_along
 
     def _clear_landing_plot(self, spot):
         hall = self.roof_house
@@ -1235,6 +1262,8 @@ class WinterDemo(PygameDemo):
             glDisable(GL_LIGHT1)
         if self._gliding():
             self.city.draw()
+            if self.beat_windows is not None and self._beat_plays():
+                self.beat_windows.draw(self._music_beat())
             if self.roof_house is not None:
                 self.roof_house.draw(self._furnish_hall)
             if self._on_rooftop():

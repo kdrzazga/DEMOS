@@ -131,7 +131,6 @@ class WinterDemo(PygameDemo):
         self.beat_laptops = ()
         self.beat_laptop_count = 4
         self.beat_laptop_hue_shift = 0.07
-        self.beat_laptop_shifted_share = 0.5
         self.steady_laptop_glow = 0.85
         self.beat_laptop_least_saturation = 0.3
         self.big_screen = None
@@ -839,7 +838,7 @@ class WinterDemo(PygameDemo):
     def _switch_laptop_hues_to_music(self):
         if not self.beat_laptops:
             return
-        shifted = self._beat_plays() and self._music_beat() % 1.0 < self.beat_laptop_shifted_share
+        shifted = self._beat_plays() and math.floor(self._music_beat()) % 2 == 1
         hue_shift = self.beat_laptop_hue_shift if shifted else 0.0
         for desk, laptop_index in self.beat_laptops:
             desk.screen_hue_shifts[laptop_index] = hue_shift

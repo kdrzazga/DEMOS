@@ -1,6 +1,8 @@
 import math
 from OpenGL.GL import *
 
+from demos.WinterDemo26.vector_math import cross, dot, right_of, unit
+
 
 class BeatStars:
     def __init__(self, stars, field_of_view, aspect):
@@ -27,45 +29,33 @@ class BeatStars:
         self.up = (0.0, 1.0, 0.0)
         self.forward = (0.0, 0.0, -1.0)
 
-    def _dot(self, first, second):
-        return sum(first[axis] * second[axis] for axis in range(3))
-
-    def _cross(self, first, second):
-        return (first[1] * second[2] - first[2] * second[1],
-                first[2] * second[0] - first[0] * second[2],
-                first[0] * second[1] - first[1] * second[0])
-
-    def _unit(self, vector):
-        length = math.sqrt(self._dot(vector, vector))
-        return tuple(value / length for value in vector)
-
     def _aim_camera(self, eye, target):
-        self.forward = self._unit(tuple(target[axis] - eye[axis] for axis in range(3)))
-        self.right = self._unit(self._cross(self.forward, (0.0, 1.0, 0.0)))
-        self.up = self._cross(self.right, self.forward)
+        self.forward = unit(tuple(target[axis] - eye[axis] for axis in range(3)))
+        self.right = right_of(self.forward)
+        self.up = cross(self.right, self.forward)
 
     def _screen_position(self, point):
-        depth = self._dot(point, self.forward)
+        depth = dot(point, self.forward)
         if depth <= 0.0:
             return None
-        return (self._dot(point, self.right) / (depth * self.half_width),
-                self._dot(point, self.up) / (depth * self.half_height))
+        return (dot(point, self.right) / (depth * self.half_width),
+                dot(point, self.up) / (depth * self.half_height))
 
     def _shadows(self, eye, obstacles):
         shadows = []
         for center, radius in obstacles:
             offset = tuple(center[axis] - eye[axis] for axis in range(3))
-            distance = math.sqrt(self._dot(offset, offset))
+            distance = math.sqrt(dot(offset, offset))
             cover = math.asin(min(1.0, radius / distance)) if distance > 0.0 else math.pi
-            shadows.append((self._unit(offset) if distance > 0.0 else self.forward, cover))
+            shadows.append((unit(offset) if distance > 0.0 else self.forward, cover))
         return shadows
 
     def _visible(self, point, reach, shadows, margin):
         position = self._screen_position(point)
         if position is None or max(abs(position[0]), abs(position[1])) > reach:
             return False
-        direction = self._unit(point)
-        return all(math.acos(max(-1.0, min(1.0, self._dot(direction, toward)))) > cover + margin
+        direction = unit(point)
+        return all(math.acos(max(-1.0, min(1.0, dot(direction, toward)))) > cover + margin
                    for toward, cover in shadows)
 
     def _preference(self, star):

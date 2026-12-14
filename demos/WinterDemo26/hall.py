@@ -1,9 +1,9 @@
 import colorsys
 import math
 from OpenGL.GL import *
-from OpenGL.GLU import *
 
 from demos.WinterDemo26.ceiling_neon import CeilingNeon
+from demos.WinterDemo26.vector_math import ease
 
 
 class Hall:
@@ -131,13 +131,9 @@ class Hall:
             glNormal3f(*normal)
             glVertex3f(*corner)
 
-    def _ease(self, value):
-        value = max(0.0, min(1.0, value))
-        return value * value * (3.0 - 2.0 * value)
-
     def _arch_shade(self, height):
-        base = self.arch_base_shadow + (1.0 - self.arch_base_shadow) * self._ease(height / self.arch_base_reach)
-        crown = 1.0 - (1.0 - self.arch_crown_shadow) * self._ease(
+        base = self.arch_base_shadow + (1.0 - self.arch_base_shadow) * ease(height / self.arch_base_reach)
+        crown = 1.0 - (1.0 - self.arch_crown_shadow) * ease(
             (height - (self.arch_rise - self.arch_crown_reach)) / self.arch_crown_reach)
         return base * crown
 

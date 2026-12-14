@@ -8,6 +8,7 @@ from OpenGL.GLU import *
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
 
 from demos.WinterDemo26.sleigh import Sleigh
+from demos.WinterDemo26.tube import sweep_tube
 from demos.WinterDemo26.santa_claus import SantaClaus
 from demos.WinterDemo26.reindeer import Reindeer
 
@@ -74,37 +75,12 @@ class SantaRide:
             path.append((self._rein_height_on_back(z), z))
         return path
 
-    def _sweep_tube(self, path, radius, sides):
-        count = len(path)
-        frames = []
-        for index in range(count):
-            previous = path[max(0, index - 1)]
-            following = path[min(count - 1, index + 1)]
-            tangent_y = following[0] - previous[0]
-            tangent_z = following[1] - previous[1]
-            length = math.hypot(tangent_y, tangent_z)
-            if length == 0.0:
-                tangent_y, tangent_z, length = 0.0, 1.0, 1.0
-            frames.append((path[index][0], path[index][1], -tangent_z / length, tangent_y / length))
-        for index in range(count - 1):
-            glBegin(GL_QUAD_STRIP)
-            for step in range(sides + 1):
-                angle = math.tau * step / sides
-                across = math.cos(angle)
-                along = math.sin(angle)
-                for center_y, center_z, normal_y, normal_z in (frames[index + 1], frames[index]):
-                    glNormal3f(across, along * normal_y, along * normal_z)
-                    glVertex3f(across * radius,
-                               center_y + along * normal_y * radius,
-                               center_z + along * normal_z * radius)
-            glEnd()
-
     def _draw_reins(self):
         glColor3f(*self.rein_color)
         for side in (-1.0, 1.0):
             glPushMatrix()
             glTranslatef(side * self.rein_spread, 0.0, 0.0)
-            self._sweep_tube(self.rein_path, self.rein_radius, 7)
+            sweep_tube(self.rein_path, self.rein_radius, 7)
             glPopMatrix()
 
     def _flight_sway(self):

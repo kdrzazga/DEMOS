@@ -115,10 +115,12 @@ class WinterDemo(PygameDemo):
         self._plan_timeline()
         self._reset_hall()
         self._choose_music()
-        self._start_music()
+        self._load_music()
         self.wish_sounds = self._load_wish_sounds()
         self._init_gl()
         self._build_scenery()
+        self._start_music()
+        self.clock.tick()
 
     def _plan_timeline(self):
         self.snowman_end = self.duration.sway
@@ -242,12 +244,16 @@ class WinterDemo(PygameDemo):
         else:
             self._finish()
 
-    def _start_music(self):
-        music_path = os.path.join(self.resources, self.music_file)
+    def _load_music(self):
         try:
             pygame.mixer.init()
-            pygame.mixer.music.load(music_path)
+            pygame.mixer.music.load(os.path.join(self.resources, self.music_file))
             pygame.mixer.music.set_volume(self.music_volume)
+        except pygame.error:
+            pass
+
+    def _start_music(self):
+        try:
             pygame.mixer.music.play()
         except pygame.error:
             pass

@@ -1,6 +1,30 @@
 import math
 
+from demos.WinterDemo26.vector_math import UP, cross, unit
+
 from OpenGL.GL import *
+
+
+def sweep_tube_3d(path, radius, sides):
+    count = len(path)
+    frames = []
+    for index in range(count):
+        previous = path[max(0, index - 1)]
+        following = path[min(count - 1, index + 1)]
+        tangent = unit(tuple(following[axis] - previous[axis] for axis in range(3)))
+        side = unit(cross(tangent, UP))
+        frames.append((path[index], side, cross(side, tangent)))
+    for index in range(count - 1):
+        glBegin(GL_QUAD_STRIP)
+        for step in range(sides + 1):
+            angle = math.tau * step / sides
+            across = math.cos(angle)
+            along = math.sin(angle)
+            for center, side, lift in (frames[index + 1], frames[index]):
+                normal = tuple(side[axis] * across + lift[axis] * along for axis in range(3))
+                glNormal3f(*normal)
+                glVertex3f(*(center[axis] + normal[axis] * radius for axis in range(3)))
+        glEnd()
 
 
 def sweep_tube(path, radius, sides):

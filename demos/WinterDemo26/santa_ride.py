@@ -8,7 +8,7 @@ from OpenGL.GLU import *
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
 
 from demos.WinterDemo26.sleigh import Sleigh
-from demos.WinterDemo26.tube import sweep_tube
+from demos.WinterDemo26.tube import sweep_tube_3d
 from demos.WinterDemo26.santa_claus import SantaClaus
 from demos.WinterDemo26.reindeer import Reindeer
 
@@ -30,7 +30,7 @@ class SantaRide:
         self.bob_tilt = 2.5
 
         self.rein_color = (0.28, 0.17, 0.10)
-        self.rein_anchor = (1.05, 0.75)
+        self.rein_rail_z = 1.12
         self.rein_spread = 0.26
         self.rein_radius = 0.028
         self.rein_clearance = 0.036
@@ -57,7 +57,9 @@ class SantaRide:
             self.rein_spread / self.reindeer.size, along, self.rein_clearance / self.reindeer.size)
 
     def _rein_path(self):
-        anchor_height, anchor_z = self.rein_anchor
+        anchor_z = self.rein_rail_z
+        anchor_height = self.sleigh.rail_height(anchor_z)
+        anchor_out = self.sleigh.rail_offset - self.rein_spread
         touch_z = self.reindeer.z + (self.reindeer.torso_back - self.rein_touch_behind) * self.reindeer.size
         harness_z = self.reindeer.harness_position()[2]
         touch_height = self._rein_height_on_back(touch_z)
@@ -69,19 +71,17 @@ class SantaRide:
         path = []
         for step in range(self.rein_steps):
             behind = reach * (1.0 - step / self.rein_steps)
-            path.append((touch_height + touch_slope * behind + curve * behind ** 2, touch_z + behind))
+            path.append((self.rein_spread + anchor_out * (behind / reach) ** 2,
+                         touch_height + touch_slope * behind + curve * behind ** 2, touch_z + behind))
         for step in range(self.rein_steps + 1):
             z = touch_z + (harness_z - touch_z) * step / self.rein_steps
-            path.append((self._rein_height_on_back(z), z))
+            path.append((self.rein_spread, self._rein_height_on_back(z), z))
         return path
 
     def _draw_reins(self):
         glColor3f(*self.rein_color)
         for side in (-1.0, 1.0):
-            glPushMatrix()
-            glTranslatef(side * self.rein_spread, 0.0, 0.0)
-            sweep_tube(self.rein_path, self.rein_radius, 7)
-            glPopMatrix()
+            sweep_tube_3d([(side * x, y, z) for x, y, z in self.rein_path], self.rein_radius, 7)
 
     def _flight_sway(self):
         if not self.bob:

@@ -34,6 +34,8 @@ class Sleigh:
                             (-0.22, 0.85), (-0.18, 1.10), (-0.06, 1.32), (0.14, 1.45),
                             (0.34, 1.42), (0.46, 1.25), (0.44, 1.06))
         self.runner_offset = 0.40
+        self.rail_offset = 0.40
+        self.rail_rise = 0.92
         self.seat_offset = (0.0, 0.60, -0.30)
 
         self.quadric = gluNewQuadric()
@@ -119,15 +121,23 @@ class Sleigh:
                 gluCylinder(self.quadric, 0.042, 0.042, 0.30, 8, 1)
                 glPopMatrix()
 
+    def _rail_path(self):
+        return [(center_y + half_height * self.rail_rise, center_z)
+                for center_z, center_y, half_width, half_height in self.sections]
+
+    def rail_height(self, z):
+        rail = self._rail_path()
+        for (back_height, back_z), (front_height, front_z) in zip(rail, rail[1:]):
+            if back_z <= z <= front_z:
+                return back_height + (front_height - back_height) * (z - back_z) / (front_z - back_z)
+        raise ValueError(f"the rail does not reach z={z}")
+
     def _draw_trim(self):
         glColor3f(*self.gold_color)
-        trim = []
-        for center_z, center_y, half_width, half_height in self.sections:
-            trim.append((center_y + half_height * 0.92, center_z))
         for side in (-1.0, 1.0):
             glPushMatrix()
-            glTranslatef(side * 0.40, 0.0, 0.0)
-            sweep_tube(trim, 0.035, 8)
+            glTranslatef(side * self.rail_offset, 0.0, 0.0)
+            sweep_tube(self._rail_path(), 0.035, 8)
             glPopMatrix()
 
     def _draw_seat(self):

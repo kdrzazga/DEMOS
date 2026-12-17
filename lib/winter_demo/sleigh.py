@@ -3,7 +3,7 @@ import random
 from OpenGL.GL import *
 from OpenGL.GLU import *
 
-from demos.WinterDemo26.tube import sweep_tube
+from lib.winter_demo.tube import sweep_tube
 
 
 class Sleigh:

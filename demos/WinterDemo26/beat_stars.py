@@ -1,7 +1,7 @@
 import math
 from OpenGL.GL import *
 
-from demos.WinterDemo26.vector_math import cross, dot, right_of, unit
+from lib.winter_demo.vector_math import cross, dot, right_of, unit
 
 
 class BeatStars:

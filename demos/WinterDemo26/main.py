@@ -10,10 +10,10 @@ from OpenGL.GLU import *
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
 
 from lib import Globals
-from demos.WinterDemo26.land import Land, FlattyLand
-from demos.WinterDemo26.tree import Tree
+from lib.winter_demo.land import Land, FlattyLand
+from lib.winter_demo.tree import Tree
 from demos.WinterDemo26.snowman import Snowman
-from demos.WinterDemo26.snow import Snow
+from lib.winter_demo.snow import Snow
 from demos.WinterDemo26.igloo import Igloo
 from demos.WinterDemo26.patch import GroundPatch
 from demos.WinterDemo26.bonfire import Bonfire
@@ -39,7 +39,7 @@ from demos.WinterDemo26.tect_logo import TectLogo
 from demos.WinterDemo26.settings import (Duration, Delay, Globe, SkyCloudCover, Glide, CityPlan,
                                          InteriorCamera, DeskLayout, FrontRowCamera, HallSantaEntrance,
                                          TectLogoEntrance)
-from demos.WinterDemo26.vector_math import (clamp01, cross, direction_at, ease, facing_degrees, lerp,
+from lib.winter_demo.vector_math import (clamp01, cross, direction_at, ease, facing_degrees, lerp,
                                             pitch_degrees, position_of, right_of, shifted, unit, UP)
 
 

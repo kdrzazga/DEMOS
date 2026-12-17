@@ -1,6 +1,6 @@
 import math
 
-from demos.WinterDemo26.vector_math import UP, cross, unit
+from lib.winter_demo.vector_math import UP, cross, unit
 
 from OpenGL.GL import *
 

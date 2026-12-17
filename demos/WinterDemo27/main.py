@@ -9,9 +9,9 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..",
 
 from lib import Globals
 from lib.pygame_demo import PygameDemo
-from demos.WinterDemo26.land import Land
-from demos.WinterDemo26.snow import Snow
-from demos.WinterDemo26.vector_math import clamp01, ease, lerp
+from lib.winter_demo.land import Land
+from lib.winter_demo.snow import Snow
+from lib.winter_demo.vector_math import clamp01, ease, lerp
 from demos.WinterDemo27.forest import Forest
 from lib.people.child import Child
 from lib.people.snowball_fight import SnowballFight

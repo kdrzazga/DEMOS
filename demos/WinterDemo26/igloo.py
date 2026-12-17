@@ -1,7 +1,7 @@
 import math
 from OpenGL.GL import *
 
-from demos.WinterDemo26.vector_math import clamp01, ease, lerp
+from lib.winter_demo.vector_math import clamp01, ease, lerp
 
 
 class Igloo:

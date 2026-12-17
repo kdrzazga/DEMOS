@@ -1,7 +1,7 @@
 import math
 import random
 
-from demos.WinterDemo26.tree import Tree
+from lib.winter_demo.tree import Tree
 
 
 class Forest:

@@ -23,6 +23,7 @@ from demos.WinterDemo27.snow_logo import SnowLogo
 from demos.WinterDemo27.camera_path import CameraPath
 from demos.WinterDemo27.ice_caption import IceCaption
 from demos.WinterDemo27.snowman_target import SnowmanTarget
+from demos.WinterDemo27.penguin_parade import PenguinParade
 
 
 class WinterDemo27(PygameDemo):
@@ -82,6 +83,9 @@ class WinterDemo27(PygameDemo):
         self.lean_eye_distance = 9.5
         self.lean_target_z = 3.5
         self.lean_target_height = 0.6
+        self.penguin_lane_behind_caption = 1.3
+        self.penguin_start_x = -11.0
+        self.penguin_end_x = 15.0
         self.reveal_target_shift = 0.8
         self.sway_radius = 16.0
         self.sway_height = 5.0
@@ -122,6 +126,8 @@ class WinterDemo27(PygameDemo):
         self.logo = SnowLogo(self.logo_path, caption.row_right(len(caption.rows) - 1),
                              caption.bottom_z + self.logo_gap, self.logo_width, self.land.surface_height)
         self.ice_caption = IceCaption(caption, self.land.surface_height, seed=27)
+        self.penguin_parade = PenguinParade(caption.top_z - self.penguin_lane_behind_caption, self.penguin_start_x,
+                                            self.penguin_end_x, self.land.surface_height)
         self.snow = Snow(220, (-22.0, 22.0, -20.0, 20.0, -1.5, 18.0))
 
     def _second_meadow_center(self):
@@ -253,12 +259,15 @@ class WinterDemo27(PygameDemo):
         if self.reveal_path is None:
             self.reveal_path = self._build_reveal_path()
         self.eye, self.target = self.reveal_path.view(self.elapsed - self.caption_stomp.leave_time)
-        leaning_for = self._ice_caption_for() - self.ice_caption.duration() - self.lean_hold
+        leaning_for = self._leaning_for()
         if leaning_for > 0.0:
             lean = ease(leaning_for / self.lean_duration)
             lean_eye, lean_target = self._lean_view()
             self.eye = tuple(start + (end - start) * lean for start, end in zip(self.eye, lean_eye))
             self.target = tuple(start + (end - start) * lean for start, end in zip(self.target, lean_target))
+
+    def _leaning_for(self):
+        return self._ice_caption_for() - self.ice_caption.duration() - self.lean_hold
 
     def _lean_view(self):
         caption_x, caption_y, caption_z = self.caption_stomp.caption_center()
@@ -361,6 +370,7 @@ class WinterDemo27(PygameDemo):
         for snowman in self.snowmen:
             snowman.draw()
         self.snowball_fight.draw()
+        self.penguin_parade.draw()
         self.ice_caption.draw()
         self.snow.draw()
         ending_darkness = self._ending_darkness()
@@ -386,6 +396,7 @@ class WinterDemo27(PygameDemo):
         self.snowball_fight.update(delta_seconds)
         self._play_scene()
         self.ice_caption.update(self._ice_caption_for(), delta_seconds)
+        self.penguin_parade.update(self._leaning_for())
         self._note_music_end()
         self._finish_when_dark()
         self._draw()

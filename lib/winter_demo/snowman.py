@@ -4,8 +4,12 @@ from OpenGL.GLU import *
 
 
 class Snowman:
-    def __init__(self, x, z, ground_height, scale=1.0):
+    def __init__(self, x, z, ground_height, scale=1.0, facing=0.0, ball_count=3, with_hat=True, with_nose=True):
         self.x = x
+        self.with_nose = with_nose
+        self.with_hat = with_hat
+        self.ball_count = ball_count
+        self.facing = facing
         self.z = z
         self.ground_height = ground_height
         self.scale = scale
@@ -19,32 +23,45 @@ class Snowman:
         self.head_radius = 0.5 * scale
         self.quadric = gluNewQuadric()
         gluQuadricNormals(self.quadric, GLU_SMOOTH)
-        self.display_list = self._compile()
+        self.display_list = None
 
     def _sphere(self, radius):
         gluSphere(self.quadric, radius, 24, 24)
+
+    def _balls(self):
+        bottom_y = self.bottom_radius * 0.95
+        balls = [(bottom_y, self.bottom_radius)]
+        if self.ball_count >= 3:
+            balls.append((bottom_y + (self.bottom_radius + self.middle_radius) * 0.72, self.middle_radius))
+        body_y, body_radius = balls[-1]
+        balls.append((body_y + (body_radius + self.head_radius) * 0.72, self.head_radius))
+        return balls
+
+    def height(self):
+        head_y, head_radius = self._balls()[-1]
+        hat_top = head_radius * (0.72 + 1.1) if self.with_hat else head_radius
+        return head_y + hat_top
 
     def _compile(self):
         display_list = glGenLists(1)
         glNewList(display_list, GL_COMPILE)
 
-        bottom_y = self.bottom_radius * 0.95
-        middle_y = bottom_y + (self.bottom_radius + self.middle_radius) * 0.72
-        head_y = middle_y + (self.middle_radius + self.head_radius) * 0.72
+        balls = self._balls()
+        body_y, body_radius = balls[-2]
+        head_y, _ = balls[-1]
 
         glColor3f(*self.snow_color)
-        for center_y, radius in ((bottom_y, self.bottom_radius),
-                                 (middle_y, self.middle_radius),
-                                 (head_y, self.head_radius)):
+        for center_y, radius in balls:
             glPushMatrix()
             glTranslatef(0.0, center_y, 0.0)
             self._sphere(radius)
             glPopMatrix()
 
         self._draw_face(head_y)
-        self._draw_buttons(middle_y)
-        self._draw_arms(middle_y)
-        self._draw_hat(head_y)
+        self._draw_buttons(body_y, body_radius)
+        self._draw_arms(body_y, body_radius)
+        if self.with_hat:
+            self._draw_hat(head_y)
 
         glEndList()
         return display_list
@@ -67,29 +84,31 @@ class Snowman:
             self._sphere(self.head_radius * 0.05)
             glPopMatrix()
 
+        if not self.with_nose:
+            return
         glColor3f(*self.nose_color)
         glPushMatrix()
         glTranslatef(0.0, head_y, self.head_radius * 0.8)
         gluCylinder(self.quadric, self.head_radius * 0.12, 0.0, self.head_radius * 0.95, 12, 2)
         glPopMatrix()
 
-    def _draw_buttons(self, middle_y):
+    def _draw_buttons(self, body_y, body_radius):
         glColor3f(*self.coal_color)
         for index in range(3):
             glPushMatrix()
-            glTranslatef(0.0, middle_y + self.middle_radius * (0.45 - index * 0.45), self.middle_radius * 0.92)
-            self._sphere(self.middle_radius * 0.08)
+            glTranslatef(0.0, body_y + body_radius * (0.45 - index * 0.45), body_radius * 0.92)
+            self._sphere(body_radius * 0.08)
             glPopMatrix()
 
-    def _draw_arms(self, middle_y):
+    def _draw_arms(self, body_y, body_radius):
         glColor3f(*self.stick_color)
-        arm_length = self.middle_radius * 1.7
+        arm_length = body_radius * 1.7
         for sign in (-1.0, 1.0):
             glPushMatrix()
-            glTranslatef(sign * self.middle_radius * 0.7, middle_y + self.middle_radius * 0.2, 0.0)
+            glTranslatef(sign * body_radius * 0.7, body_y + body_radius * 0.2, 0.0)
             glRotatef(sign * 90.0, 0.0, 1.0, 0.0)
             glRotatef(-28.0, 1.0, 0.0, 0.0)
-            gluCylinder(self.quadric, self.middle_radius * 0.055, self.middle_radius * 0.02, arm_length, 8, 2)
+            gluCylinder(self.quadric, body_radius * 0.055, body_radius * 0.02, arm_length, 8, 2)
             glPopMatrix()
 
     def _draw_hat(self, head_y):
@@ -107,5 +126,8 @@ class Snowman:
     def draw(self):
         glPushMatrix()
         glTranslatef(self.x, self.ground_height, self.z)
+        glRotatef(self.facing, 0.0, 1.0, 0.0)
+        if self.display_list is None:
+            self.display_list = self._compile()
         glCallList(self.display_list)
         glPopMatrix()

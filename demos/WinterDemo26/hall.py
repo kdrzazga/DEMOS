@@ -3,7 +3,7 @@ import math
 from OpenGL.GL import *
 
 from demos.WinterDemo26.ceiling_neon import CeilingNeon
-from demos.WinterDemo26.vector_math import ease
+from lib.winter_demo.vector_math import ease
 
 
 class Hall:

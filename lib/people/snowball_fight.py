@@ -14,6 +14,8 @@ class SnowballFight:
         gluQuadricNormals(self.quadric, GLU_SMOOTH)
         self.hit_radius = 0.3
         self.longest_flight = 4.0
+        self.other_targets = ()
+        self.other_target_share = 0.4
         self.throwers = [SnowballThrower(child, side, random.Random(self.random_generator.random()), self.quadric)
                          for child, side in children_with_sides]
         for thrower in self.throwers:
@@ -26,10 +28,25 @@ class SnowballFight:
         self.time = 0.0
         for thrower in self.throwers:
             thrower.join_meadow(meadow_center, ground_height)
-        average_radius = sum(thrower.orbit_radius for thrower in self.throwers) / len(self.throwers)
-        self.angular_speed = self.running_speed / max(average_radius, 0.5)
+        self._match_angular_speed()
         self.flying_balls = []
         self.splashes = []
+
+    def _match_angular_speed(self):
+        average_radius = sum(thrower.orbit_radius for thrower in self.throwers) / len(self.throwers)
+        self.angular_speed = self.running_speed / max(average_radius, 0.5)
+
+    def rejoin(self, thrower, meadow_center, other_targets):
+        thrower.follow(None)
+        thrower.join_meadow(meadow_center, self.ground_height)
+        thrower.other_targets = tuple(other_targets)
+        thrower.other_target_share = self.other_target_share
+        self.other_targets = tuple(set(self.other_targets) | set(other_targets))
+        self._match_angular_speed()
+        thrower.resume_fighting()
+
+    def _hit_other_target(self, ball):
+        return any(target.struck_by(ball.position, ball.radius) for target in self.other_targets)
 
     def _hit_child(self, ball):
         for child in self.thrower_of:
@@ -50,7 +67,7 @@ class SnowballFight:
             hit_child = self._hit_child(ball)
             if hit_child is not None:
                 self.thrower_of[hit_child].flinch()
-            if hit_child is not None or self._landed(ball):
+            if hit_child is not None or self._hit_other_target(ball) or self._landed(ball):
                 self.splashes.append(SnowSplash(ball.position, self.random_generator, self.quadric))
             else:
                 still_flying.append(ball)

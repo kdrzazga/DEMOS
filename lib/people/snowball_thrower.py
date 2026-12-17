@@ -1,6 +1,6 @@
 import math
 
-from lib.people.child_pose import hit_pose, release_pose, scooping_snow_pose, standing_pose, wind_up_pose
+from lib.people.child_pose import SIDE_SIGNS, hit_pose, release_pose, scooping_snow_pose, standing_pose, wind_up_pose
 from lib.people.snowball import Snowball
 
 
@@ -16,6 +16,9 @@ class SnowballThrower:
         self.random_generator = random_generator
         self.quadric = quadric
         self.opponents = ()
+        self.other_targets = ()
+        self.other_target_share = 0.0
+        self.nearby_target_count = 4
         self.target = None
         self.held_ball = None
         self.turn_speed = 220.0
@@ -52,6 +55,18 @@ class SnowballThrower:
         self.running_knee_bend = (20.0, 60.0)
         self.running_turn_speed = 500.0
         self.largest_upper_body_twist = 60.0
+        self.fighting = True
+        self.resume_delay_range = (0.2, 0.8)
+        self.route = None
+        self.route_heading = None
+        self.route_ramp_speed = 5.0
+        self.settle_speed = 4.0
+        self.settled_pose = standing_pose()
+        self.footprints = None
+        self.route_footprints = None
+        self.printing = True
+        self.running_arm_swing = 35.0
+        self.running_elbow_bend = 70.0
 
     def _phase_name(self):
         return self.phase_plan[self.phase_index][0]
@@ -63,9 +78,16 @@ class SnowballThrower:
         name, _, length = self.phase_plan[self.phase_index]
         self.phase_length = self.random_generator.uniform(*self.idle_range) if length is None else length
         if name == "crouch":
-            self.target = self.random_generator.choice(self.opponents)
+            self.target = self._choose_target()
         elif name == "pack":
             self.held_ball = Snowball(self.child, self.quadric)
+
+    def _choose_target(self):
+        if self.other_targets and self.random_generator.random() < self.other_target_share:
+            nearest = sorted(self.other_targets,
+                             key=lambda target: math.hypot(target.x - self.child.x, target.z - self.child.z))
+            return self.random_generator.choice(nearest[:self.nearby_target_count])
+        return self.random_generator.choice(self.opponents)
 
     def join_meadow(self, center, ground_height):
         self.meadow_center = center
@@ -85,21 +107,73 @@ class SnowballThrower:
         largest_turn = turn_speed * dt
         self.child.facing += max(-largest_turn, min(largest_turn, difference))
 
+    def stop_fighting(self):
+        self.fighting = False
+        self.held_ball = None
+        self.target = None
+
+    def resume_fighting(self):
+        self.fighting = True
+        self.phase_index = 0
+        self.phase_time = 0.0
+        self.phase_length = self.random_generator.uniform(*self.resume_delay_range)
+        self.phase_start_pose = self.base_pose
+
+    def follow(self, route):
+        self.route = route
+
     def _turn(self, dt):
-        if self.running_amount > 0.5:
+        if self.route is not None and self.route_heading is not None and self.running_amount > 0.3:
+            self._turn_towards(self.route_heading, self.running_turn_speed, dt)
+        elif self.route is None and self.running_amount > 0.5:
             self._turn_towards(self._run_heading(), self.running_turn_speed, dt)
-        elif self.target is not None and self._phase_name() in self.turning_phases:
+        elif self.fighting and self.target is not None and self._phase_name() in self.turning_phases:
             self._turn_towards(self._target_heading(), self.turn_speed, dt)
 
     def _run_around(self, angular_speed, dt):
         if self.running_amount <= 0.0:
             return
         self.orbit_angle += angular_speed * self.running_amount * dt
-        self.stride_phase += math.tau * self.strides_per_second * self.running_amount * dt
         self.child.x = self.meadow_center[0] + math.cos(self.orbit_angle) * self.orbit_radius
         self.child.z = self.meadow_center[1] + math.sin(self.orbit_angle) * self.orbit_radius
-        if self.ground_height is not None:
-            self.child.y = self.ground_height(self.child.x, self.child.z)
+        self.printing = True
+        self.route_footprints = None
+        self._stride(dt, self.strides_per_second)
+
+    def _follow_route(self, dt):
+        step = self.route.advance((self.child.x, self.child.z), dt)
+        wanted_amount = 1.0 if step.moving else 0.0
+        largest_change = self.route_ramp_speed * dt
+        self.running_amount += max(-largest_change, min(largest_change, wanted_amount - self.running_amount))
+        self.child.x, self.child.z = step.position
+        self.route_heading = step.heading
+        self.printing = step.printing
+        self.route_footprints = step.footprints
+        self._stride(dt, step.strides_per_second)
+
+    def _ground_at(self, x, z):
+        return self.child.y if self.ground_height is None else self.ground_height(x, z)
+
+    def _stride(self, dt, strides_per_second):
+        previous_phase = self.stride_phase
+        self.stride_phase += math.tau * strides_per_second * self.running_amount * dt
+        if self._current_footprints() is None or not self.printing:
+            return
+        for side, stride_offset in (("left", 0.0), ("right", math.pi)):
+            step_before = math.floor((previous_phase + stride_offset - math.pi * 0.5) / math.tau)
+            step_after = math.floor((self.stride_phase + stride_offset - math.pi * 0.5) / math.tau)
+            if step_after != step_before:
+                self._plant_foot(side)
+
+    def _plant_foot(self, side):
+        heading = math.radians(self.child.facing)
+        hip_offset = SIDE_SIGNS[side] * self.child.hip_x * self.child.size
+        x = self.child.x + hip_offset * math.cos(heading)
+        z = self.child.z - hip_offset * math.sin(heading)
+        self._current_footprints().add(x, self._ground_at(x, z), z, self.child.facing)
+
+    def _current_footprints(self):
+        return self.footprints if self.route_footprints is None else self.route_footprints
 
     def _with_running(self, pose):
         if self.running_amount <= 0.0:
@@ -113,6 +187,12 @@ class SnowballThrower:
             running_knee = relaxed_knee + (lifted_knee - relaxed_knee) * max(0.0, -swing)
             running.set_leg(side, hip_swing + (self.running_hip_swing * swing - hip_swing) * amount,
                             knee_bend + (running_knee - knee_bend) * amount)
+        if not self.fighting:
+            for side, stride_offset in (("left", 0.0), ("right", math.pi)):
+                swing = -math.sin(self.stride_phase + stride_offset)
+                raise_forward, spread, elbow_bend = pose.arm(side)
+                running.set_arm(side, raise_forward + (self.running_arm_swing * swing - raise_forward) * amount,
+                                spread, elbow_bend + (self.running_elbow_bend - elbow_bend) * amount)
         running.waist_bend *= 1.0 - amount
         running.head_pitch *= 1.0 - amount
         if self.target is not None:
@@ -149,21 +229,34 @@ class SnowballThrower:
     def _phase_progress(self):
         return smooth(self.phase_time / max(self.phase_length, 1e-6))
 
-    def update(self, dt, running_amount=0.0, angular_speed=0.0):
+    def _advance_throw_cycle(self, dt):
         released = None
-        self.running_amount = running_amount
-        self._run_around(angular_speed, dt)
         self.phase_time += dt
-        self.flinch_time = max(0.0, self.flinch_time - dt)
         if self.phase_time >= self.phase_length:
             if self._phase_name() == "throw" and self.held_ball is not None:
                 released = self._release()
             self._enter_next_phase()
-        self._turn(dt)
         if self._phase_name() == "pack" and self.held_ball is not None:
             self.held_ball.growth = self._phase_progress()
         _, phase_pose, _ = self.phase_plan[self.phase_index]
         self.base_pose = self.phase_start_pose.blend(phase_pose, self._phase_progress())
+        return released
+
+    def update(self, dt, running_amount=0.0, angular_speed=0.0):
+        released = None
+        if self.route is not None:
+            self._follow_route(dt)
+        else:
+            largest_change = self.route_ramp_speed * dt
+            self.running_amount += max(-largest_change, min(largest_change, running_amount - self.running_amount))
+            self._run_around(angular_speed, dt)
+        self.child.y = self._ground_at(self.child.x, self.child.z)
+        self.flinch_time = max(0.0, self.flinch_time - dt)
+        if self.fighting:
+            released = self._advance_throw_cycle(dt)
+        else:
+            self.base_pose = self.base_pose.blend(self.settled_pose, min(1.0, self.settle_speed * dt))
+        self._turn(dt)
         self.child.pose = self._with_running(self.base_pose.blend(self.hit_pose, self._flinch_amount()))
         self.child.update(dt)
         return released

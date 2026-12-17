@@ -8,10 +8,10 @@ from OpenGL.GLU import *
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
 
-from demos.WinterDemo26.land import Land
-from demos.WinterDemo26.tree import Tree
-from demos.WinterDemo26.snowman import Snowman
-from demos.WinterDemo26.snow import Snow
+from lib.winter_demo.land import Land
+from lib.winter_demo.tree import Tree
+from lib.winter_demo.snowman import Snowman
+from lib.winter_demo.snow import Snow
 
 
 class WinterScene:

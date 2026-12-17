@@ -1,5 +1,6 @@
 import math
 import os
+import random
 import sys
 import pygame
 from OpenGL.GL import *
@@ -11,13 +12,15 @@ from lib import Globals
 from lib.pygame_demo import PygameDemo
 from lib.winter_demo.land import Land
 from lib.winter_demo.snow import Snow
-from lib.winter_demo.vector_math import clamp01, ease, lerp
+from lib.winter_demo.snowman import Snowman
+from lib.winter_demo.vector_math import clamp01, ease
 from demos.WinterDemo27.forest import Forest
 from lib.people.child import Child
 from lib.people.snowball_fight import SnowballFight
 from lib.people.footprints import Footprints
 from demos.WinterDemo27.stomped_caption import CaptionStomp, StompedCaption
 from demos.WinterDemo27.snow_logo import SnowLogo
+from demos.WinterDemo27.camera_path import CameraPath
 
 
 class WinterDemo27(PygameDemo):
@@ -35,12 +38,28 @@ class WinterDemo27(PygameDemo):
         self.fog_end = 80.0
         self.clearing_spot = (1.7, 0.0)
         self.meadow_center = (1.8, 0.7)
+        self.snowman_count = 10
+        self.snowman_arc_radius = 5.2
+        self.snowman_scale = 0.5
+        self.snowman_sink = 0.6
+        self.snowman_height_spread = 0.2
+        self.two_ball_snowmen = (2, 7)
+        self.hatless_snowmen = (0, 4, 8)
+        self.noseless_tallest_count = 2
+        self.snowman_seed = 10
         self.caption_center = (1.7, 8.5)
-        self.reveal_duration = 7.0
+        self.reveal_approach = 2.5
+        self.reveal_along_snowmen = 5.0
+        self.reveal_rise = 4.0
+        self.reveal_duration = self.reveal_approach + self.reveal_along_snowmen + self.reveal_rise
         self.reveal_height = 11.0
         self.reveal_distance = 2.5
-        self.reveal_turns = 1.0
-        self.reveal_start_eye = None
+        self.fly_by_radius = 2.8
+        self.fly_by_height = 1.7
+        self.fly_by_look_height = 1.0
+        self.fly_by_look_lead = 15.0
+        self.fly_by_stops = 5
+        self.reveal_path = None
         self.blink_delay = 0.3
         self.blink_count = 5
         self.blink_period = 0.7
@@ -74,6 +93,7 @@ class WinterDemo27(PygameDemo):
     def _build_scenery(self):
         self.land = Land(extent=200.0, resolution=100, seed=7, stretch=7.0)
         self.forest = Forest(self.land, self.clearing_spot)
+        self.snowmen = self._create_snowman_arc()
         self.snowball_fight = SnowballFight(self._create_children(), self.land.surface_height,
                                             self.meadow_center, seed=27)
         self.footprints = Footprints()
@@ -84,6 +104,24 @@ class WinterDemo27(PygameDemo):
         self.logo = SnowLogo(self.logo_path, caption.row_right(len(caption.rows) - 1),
                              caption.bottom_z + self.logo_gap, self.logo_width, self.land.surface_height)
         self.snow = Snow(220, (-22.0, 22.0, -20.0, 20.0, -1.5, 18.0))
+
+    def _create_snowman_arc(self):
+        center_x, center_z = self.clearing_spot
+        random_generator = random.Random(self.snowman_seed)
+        snowmen = []
+        for index in range(self.snowman_count):
+            angle = math.radians(90.0 + 180.0 * index / (self.snowman_count - 1))
+            x = center_x + math.sin(angle) * self.snowman_arc_radius
+            z = center_z + math.cos(angle) * self.snowman_arc_radius
+            scale = self.snowman_scale * random_generator.uniform(1.0 - self.snowman_height_spread,
+                                                                  1.0 + self.snowman_height_spread)
+            ground = self.land.surface_height(x, z) - self.snowman_sink * scale
+            ball_count = 2 if index in self.two_ball_snowmen else 3
+            snowmen.append(Snowman(x, z, ground, scale=scale, facing=math.degrees(angle) + 180.0,
+                                   ball_count=ball_count, with_hat=index not in self.hatless_snowmen))
+        for snowman in sorted(snowmen, key=Snowman.height, reverse=True)[:self.noseless_tallest_count]:
+            snowman.with_nose = False
+        return snowmen
 
     def _create_children(self):
         placements = (((-0.6, 1.2), (3.4, -1.4), "right",
@@ -154,21 +192,36 @@ class WinterDemo27(PygameDemo):
         self.eye = self._sway_eye(self.elapsed)
         self.target = self.look_at
 
-    def _reveal_scene(self):
-        if self.reveal_start_eye is None:
-            self.reveal_start_eye = self.eye
-        progress = ease((self.elapsed - self.caption_stomp.leave_time) / self.reveal_duration)
+    def _point_around_clearing(self, angle_degrees, radius, height):
+        center_x, center_z = self.clearing_spot
+        x = center_x + math.sin(math.radians(angle_degrees)) * radius
+        z = center_z + math.cos(math.radians(angle_degrees)) * radius
+        return x, self.land.surface_height(x, z) + height, z
+
+    def _fly_by_keyframes(self, start_time):
+        keyframes = []
+        for stop in range(self.fly_by_stops):
+            angle = 90.0 + 180.0 * stop / (self.fly_by_stops - 1)
+            time = start_time + self.reveal_along_snowmen * stop / (self.fly_by_stops - 1)
+            eye = self._point_around_clearing(angle, self.fly_by_radius, self.fly_by_height)
+            target = self._point_around_clearing(angle + self.fly_by_look_lead, self.snowman_arc_radius,
+                                                 self.fly_by_look_height)
+            keyframes.append((time, eye, target))
+        return keyframes
+
+    def _build_reveal_path(self):
         caption_x, caption_y, caption_z = self.caption_stomp.caption_center()
-        center = (caption_x, caption_y, caption_z + self.reveal_target_shift)
-        start_offset = tuple(eye - middle for eye, middle in zip(self.reveal_start_eye, center))
-        start_distance = math.hypot(start_offset[0], start_offset[2])
-        start_angle = math.atan2(start_offset[0], start_offset[2])
-        sweep = (-start_angle + math.pi) % math.tau - math.pi + math.tau * self.reveal_turns
-        angle = start_angle + sweep * progress
-        distance = start_distance + (self.reveal_distance - start_distance) * progress
-        height = start_offset[1] + (self.reveal_height - start_offset[1]) * progress
-        self.eye = (center[0] + math.sin(angle) * distance, center[1] + height, center[2] + math.cos(angle) * distance)
-        self.target = lerp(self.look_at, center, progress)
+        caption_view = (caption_x, caption_y, caption_z + self.reveal_target_shift)
+        overhead_eye = (caption_view[0], caption_view[1] + self.reveal_height, caption_view[2] + self.reveal_distance)
+        keyframes = [(0.0, self.eye, self.target)]
+        keyframes += self._fly_by_keyframes(self.reveal_approach)
+        keyframes.append((self.reveal_duration, overhead_eye, caption_view))
+        return CameraPath(keyframes)
+
+    def _reveal_scene(self):
+        if self.reveal_path is None:
+            self.reveal_path = self._build_reveal_path()
+        self.eye, self.target = self.reveal_path.view(self.elapsed - self.caption_stomp.leave_time)
 
     def _blinking_for(self):
         if self.caption_stomp.leave_time is None:
@@ -252,6 +305,8 @@ class WinterDemo27(PygameDemo):
         self.caption_stomp.caption_footprints.draw(self._caption_highlight())
         self.logo.draw(self._logo_opacity())
         self.forest.draw()
+        for snowman in self.snowmen:
+            snowman.draw()
         self.snowball_fight.draw()
         self.snow.draw()
         ending_darkness = self._ending_darkness()

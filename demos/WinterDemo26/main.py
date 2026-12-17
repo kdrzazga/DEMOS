@@ -12,13 +12,13 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..",
 from lib import Globals
 from lib.winter_demo.land import Land, FlattyLand
 from lib.winter_demo.tree import Tree
-from demos.WinterDemo26.snowman import Snowman
+from lib.winter_demo.snowman import Snowman
 from lib.winter_demo.snow import Snow
 from demos.WinterDemo26.igloo import Igloo
 from demos.WinterDemo26.patch import GroundPatch
 from demos.WinterDemo26.bonfire import Bonfire
 from demos.WinterDemo26.christmas_robin import ChristmasRobin
-from demos.WinterDemo26.cloud import Cloud
+from lib.winter_demo.cloud import Cloud
 from demos.WinterDemo26.stars import Stars
 from demos.WinterDemo26.beat_stars import BeatStars
 from demos.WinterDemo26.backdrop import SpaceBackdrop

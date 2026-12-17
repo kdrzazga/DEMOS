@@ -16,6 +16,9 @@ class SnowballThrower:
         self.random_generator = random_generator
         self.quadric = quadric
         self.opponents = ()
+        self.other_targets = ()
+        self.other_target_share = 0.0
+        self.nearby_target_count = 4
         self.target = None
         self.held_ball = None
         self.turn_speed = 220.0
@@ -53,6 +56,7 @@ class SnowballThrower:
         self.running_turn_speed = 500.0
         self.largest_upper_body_twist = 60.0
         self.fighting = True
+        self.resume_delay_range = (0.2, 0.8)
         self.route = None
         self.route_heading = None
         self.route_ramp_speed = 5.0
@@ -74,9 +78,16 @@ class SnowballThrower:
         name, _, length = self.phase_plan[self.phase_index]
         self.phase_length = self.random_generator.uniform(*self.idle_range) if length is None else length
         if name == "crouch":
-            self.target = self.random_generator.choice(self.opponents)
+            self.target = self._choose_target()
         elif name == "pack":
             self.held_ball = Snowball(self.child, self.quadric)
+
+    def _choose_target(self):
+        if self.other_targets and self.random_generator.random() < self.other_target_share:
+            nearest = sorted(self.other_targets,
+                             key=lambda target: math.hypot(target.x - self.child.x, target.z - self.child.z))
+            return self.random_generator.choice(nearest[:self.nearby_target_count])
+        return self.random_generator.choice(self.opponents)
 
     def join_meadow(self, center, ground_height):
         self.meadow_center = center
@@ -101,16 +112,22 @@ class SnowballThrower:
         self.held_ball = None
         self.target = None
 
+    def resume_fighting(self):
+        self.fighting = True
+        self.phase_index = 0
+        self.phase_time = 0.0
+        self.phase_length = self.random_generator.uniform(*self.resume_delay_range)
+        self.phase_start_pose = self.base_pose
+
     def follow(self, route):
         self.route = route
 
     def _turn(self, dt):
-        if self.route is not None:
-            if self.route_heading is not None and self.running_amount > 0.3:
-                self._turn_towards(self.route_heading, self.running_turn_speed, dt)
-        elif self.running_amount > 0.5:
+        if self.route is not None and self.route_heading is not None and self.running_amount > 0.3:
+            self._turn_towards(self.route_heading, self.running_turn_speed, dt)
+        elif self.route is None and self.running_amount > 0.5:
             self._turn_towards(self._run_heading(), self.running_turn_speed, dt)
-        elif self.target is not None and self._phase_name() in self.turning_phases:
+        elif self.fighting and self.target is not None and self._phase_name() in self.turning_phases:
             self._turn_towards(self._target_heading(), self.turn_speed, dt)
 
     def _run_around(self, angular_speed, dt):
@@ -230,7 +247,8 @@ class SnowballThrower:
         if self.route is not None:
             self._follow_route(dt)
         else:
-            self.running_amount = running_amount
+            largest_change = self.route_ramp_speed * dt
+            self.running_amount += max(-largest_change, min(largest_change, running_amount - self.running_amount))
             self._run_around(angular_speed, dt)
         self.child.y = self._ground_at(self.child.x, self.child.z)
         self.flinch_time = max(0.0, self.flinch_time - dt)

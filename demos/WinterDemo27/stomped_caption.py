@@ -64,8 +64,12 @@ def polyline_length(points):
 
 
 class CaptionStomp:
-    def __init__(self, fight, caption, ground_height):
+    def __init__(self, fight, caption, ground_height, fight_spots, return_delay, rejoin_center, rejoin_targets):
         self.fight = fight
+        self.rejoin_center = rejoin_center
+        self.rejoin_targets = rejoin_targets
+        self.fight_spots = fight_spots
+        self.return_delay = return_delay
         self.caption = caption
         self.ground_height = ground_height
         self.start_time = 12.0
@@ -73,10 +77,16 @@ class CaptionStomp:
         self.stomp_duration = 15.0
         self.step_spacing = 0.12
         self.run_speed = 3.0
+        self.return_speed = 3.5
         self.run_strides_per_second = 2.6
         self.hop_speed = 3.0
         self.lane_margin = 1.0
         self.exit_reach = 13.0
+        self.west_lane_offset = 0.7
+        self.north_exit_distance = 7.0
+        self.tree_dodge = (1.7, 0.85)
+        self.west_tree_dodge = (0.125, 1.85)
+        self.far_tree_dodge = (0.225, 1.25)
         self.caption_footprints = Footprints()
         self.state = "fighting"
         self.wait_end = None
@@ -87,8 +97,8 @@ class CaptionStomp:
                             (1, 0, 4, ((left_of_caption, caption.top_z - 0.6),
                                        (left_of_caption, caption.row_baseline(1)))))
 
-    def _run_leg(self, points):
-        return RouteLeg(points, self.run_speed, self.run_strides_per_second, True)
+    def _run_leg(self, points, speed=None):
+        return RouteLeg(points, self.run_speed if speed is None else speed, self.run_strides_per_second, True)
 
     def _stomp_route(self, row_index, first_letter, end_letter, approach):
         polylines = self.caption.polylines(row_index, first_letter, end_letter)
@@ -103,14 +113,30 @@ class CaptionStomp:
         return Route(legs)
 
     def _exit_route(self, child, assignment_index):
-        left_exit = self.caption.center_x - self.exit_reach
         right_exit = self.caption.center_x + self.exit_reach
         if assignment_index == 0:
             lane = self.caption.top_z - self.lane_margin
-            points = [(child.x, lane), (left_exit, lane)]
+            west_lane = self.caption.row_left(0) - self.west_lane_offset
+            points = [(child.x, lane), (west_lane, lane), (west_lane, self.caption.bottom_z + self.north_exit_distance)]
         else:
             points = [(right_exit, child.z)]
         return Route([self._run_leg(points)])
+
+    def _way_round_trees(self, assignment_index):
+        lane = self.caption.top_z - self.lane_margin
+        if assignment_index == 0:
+            dodge_aside, dodge_up = self.west_tree_dodge
+            west_lane = self.caption.row_left(0) - self.west_lane_offset
+            return [(west_lane, lane), (self.caption.row_left(0) - dodge_aside, self.caption.top_z - dodge_up)]
+        if assignment_index == 1:
+            dodge_aside, dodge_up = self.tree_dodge
+            return [(self.caption.row_right(0) + dodge_aside, self.caption.top_z - dodge_up)]
+        dodge_aside, dodge_up = self.far_tree_dodge
+        return [(self.caption.row_right(0) + dodge_aside, self.caption.top_z - dodge_up)]
+
+    def _return_route(self, assignment_index):
+        points = self._way_round_trees(assignment_index) + [self.fight_spots[assignment_index]]
+        return Route([self._run_leg(points, self.return_speed)])
 
     def _all_arrived(self):
         return all(thrower.route is not None and thrower.route.finished() for thrower in self.fight.throwers)
@@ -129,6 +155,14 @@ class CaptionStomp:
                 thrower.follow(self._exit_route(thrower.child, index))
             self.leave_time = time
             self.state = "leaving"
+        elif self.state == "leaving" and time >= self.leave_time + self.return_delay:
+            for index, thrower in enumerate(self.fight.throwers):
+                thrower.follow(self._return_route(index))
+            self.state = "returning"
+        elif self.state == "returning":
+            for thrower in self.fight.throwers:
+                if not thrower.fighting and thrower.route.finished():
+                    self.fight.rejoin(thrower, self.rejoin_center, self.rejoin_targets)
 
     def caption_center(self):
         return (self.caption.center_x, self.ground_height(self.caption.center_x, self.caption.center_z),

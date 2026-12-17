@@ -21,6 +21,8 @@ from lib.people.footprints import Footprints
 from demos.WinterDemo27.stomped_caption import CaptionStomp, StompedCaption
 from demos.WinterDemo27.snow_logo import SnowLogo
 from demos.WinterDemo27.camera_path import CameraPath
+from demos.WinterDemo27.ice_caption import IceCaption
+from demos.WinterDemo27.snowman_target import SnowmanTarget
 
 
 class WinterDemo27(PygameDemo):
@@ -54,7 +56,11 @@ class WinterDemo27(PygameDemo):
         self.reveal_duration = self.reveal_approach + self.reveal_along_snowmen + self.reveal_rise
         self.reveal_height = 11.0
         self.reveal_distance = 2.5
-        self.fly_by_radius = 2.8
+        self.fly_by_radius = 2.2
+        self.second_meadow_angle = 180.0
+        self.second_meadow_distance = 2.2
+        self.second_meadow_radius = 1.5
+        self.return_fight_angles = (300.0, 60.0, 180.0)
         self.fly_by_height = 1.7
         self.fly_by_look_height = 1.0
         self.fly_by_look_lead = 15.0
@@ -68,6 +74,14 @@ class WinterDemo27(PygameDemo):
         self.logo_opacity_range = (0.3, 0.7)
         self.logo_gap = 0.5
         self.logo_fade = 0.5
+        self.ice_caption_delay = 0.0
+        self.caption_pulse_fade = 0.4
+        self.lean_hold = 0.5
+        self.lean_duration = 4.0
+        self.lean_eye_height = 5.5
+        self.lean_eye_distance = 9.5
+        self.lean_target_z = 3.5
+        self.lean_target_height = 0.6
         self.reveal_target_shift = 0.8
         self.sway_radius = 16.0
         self.sway_height = 5.0
@@ -100,10 +114,27 @@ class WinterDemo27(PygameDemo):
         for thrower in self.snowball_fight.throwers:
             thrower.footprints = self.footprints
         caption = StompedCaption(*self.caption_center)
-        self.caption_stomp = CaptionStomp(self.snowball_fight, caption, self.land.surface_height)
+        self.caption_stomp = CaptionStomp(self.snowball_fight, caption, self.land.surface_height,
+                                          self._return_fight_spots(),
+                                          self.reveal_approach + self.reveal_along_snowmen,
+                                          self._second_meadow_center(),
+                                          [SnowmanTarget(snowman) for snowman in self.snowmen])
         self.logo = SnowLogo(self.logo_path, caption.row_right(len(caption.rows) - 1),
                              caption.bottom_z + self.logo_gap, self.logo_width, self.land.surface_height)
+        self.ice_caption = IceCaption(caption, self.land.surface_height, seed=27)
         self.snow = Snow(220, (-22.0, 22.0, -20.0, 20.0, -1.5, 18.0))
+
+    def _second_meadow_center(self):
+        x, _, z = self._point_around_clearing(self.second_meadow_angle, self.second_meadow_distance, 0.0)
+        return x, z
+
+    def _return_fight_spots(self):
+        center_x, center_z = self._second_meadow_center()
+        spots = []
+        for angle in self.return_fight_angles:
+            spots.append((center_x + math.sin(math.radians(angle)) * self.second_meadow_radius,
+                          center_z + math.cos(math.radians(angle)) * self.second_meadow_radius))
+        return spots
 
     def _create_snowman_arc(self):
         center_x, center_z = self.clearing_spot
@@ -222,6 +253,20 @@ class WinterDemo27(PygameDemo):
         if self.reveal_path is None:
             self.reveal_path = self._build_reveal_path()
         self.eye, self.target = self.reveal_path.view(self.elapsed - self.caption_stomp.leave_time)
+        leaning_for = self._ice_caption_for() - self.ice_caption.duration() - self.lean_hold
+        if leaning_for > 0.0:
+            lean = ease(leaning_for / self.lean_duration)
+            lean_eye, lean_target = self._lean_view()
+            self.eye = tuple(start + (end - start) * lean for start, end in zip(self.eye, lean_eye))
+            self.target = tuple(start + (end - start) * lean for start, end in zip(self.target, lean_target))
+
+    def _lean_view(self):
+        caption_x, caption_y, caption_z = self.caption_stomp.caption_center()
+        eye = (caption_x, caption_y + self.lean_eye_height, caption_z + self.lean_eye_distance)
+        target_x = self.clearing_spot[0]
+        target = (target_x, self.land.surface_height(target_x, self.lean_target_z) + self.lean_target_height,
+                  self.lean_target_z)
+        return eye, target
 
     def _blinking_for(self):
         if self.caption_stomp.leave_time is None:
@@ -233,9 +278,17 @@ class WinterDemo27(PygameDemo):
         if shown_for <= 0.0:
             return 0.0
         faintest, strongest = self.logo_opacity_range
-        return ease(shown_for / self.logo_fade) * (faintest + (strongest - faintest) * self._caption_highlight())
+        return ease(shown_for / self.logo_fade) * (faintest + (strongest - faintest) * self._pulse())
+
+    def _ice_caption_for(self):
+        if self.caption_stomp.leave_time is None:
+            return -1.0
+        return self._blinking_for() - self.blink_count * self.blink_period - self.ice_caption_delay
 
     def _caption_highlight(self):
+        return self._pulse() * (1.0 - ease(self._ice_caption_for() / self.caption_pulse_fade))
+
+    def _pulse(self):
         blinking_for = self._blinking_for()
         if blinking_for <= 0.0:
             return 0.0
@@ -308,6 +361,7 @@ class WinterDemo27(PygameDemo):
         for snowman in self.snowmen:
             snowman.draw()
         self.snowball_fight.draw()
+        self.ice_caption.draw()
         self.snow.draw()
         ending_darkness = self._ending_darkness()
         if ending_darkness > 0.0:
@@ -331,6 +385,7 @@ class WinterDemo27(PygameDemo):
         self.snow.update(delta_seconds)
         self.snowball_fight.update(delta_seconds)
         self._play_scene()
+        self.ice_caption.update(self._ice_caption_for(), delta_seconds)
         self._note_music_end()
         self._finish_when_dark()
         self._draw()

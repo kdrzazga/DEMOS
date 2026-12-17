@@ -25,6 +25,8 @@ from demos.WinterDemo27.ice_caption import IceCaption
 from demos.WinterDemo27.snowman_target import SnowmanTarget
 from demos.WinterDemo27.penguin_parade import PenguinParade
 from demos.WinterDemo27.sky_sleigh import SkySleighGlide
+from demos.WinterDemo27.sky_present import SkyPresent
+from demos.WinterDemo27.present_gathering import PresentGathering
 from lib.winter_demo.santa_ride import SantaRide
 
 
@@ -92,6 +94,11 @@ class WinterDemo27(PygameDemo):
         self.sleigh_delay = 5.0
         self.sleigh_size = 1.6
         self.sleigh_speed = 24.0
+        self.sleigh_body_color = (0.55, 0.20, 0.10)
+        self.reindeer_brightness = 0.6
+        self.present_drop_leg = 1
+        self.present_drop_lift = 1.0
+        self.present_flight_time = 2.5
         self.sleigh_flights = ((0.0, (42.0, 10.5, -25.0), (-42.0, 10.5, -25.0)),
                                (4.0, (-42.0, 10.5, -25.0), (62.0, 12.5, -60.0)),
                                (5.0, (58.0, 11.5, -42.0), (-58.0, 11.5, -42.0)))
@@ -139,8 +146,13 @@ class WinterDemo27(PygameDemo):
         self.penguin_parade = PenguinParade(caption.top_z - self.penguin_lane_behind_caption, self.penguin_start_x,
                                             camera_position[0], self.penguin_exit_x, self.land.surface_height,
                                             camera_position)
-        self.sky_sleigh = SkySleighGlide(SantaRide(camera_position[0], 0.0, 0.0, size=self.sleigh_size, seed=27),
-                                         self._sleigh_flight_points(camera_position[0]), self.sleigh_speed)
+        santa_ride = SantaRide(camera_position[0], 0.0, 0.0, size=self.sleigh_size, seed=27)
+        santa_ride.sleigh.repaint(self.sleigh_body_color)
+        santa_ride.reindeer.darken(self.reindeer_brightness)
+        self.sky_sleigh = SkySleighGlide(santa_ride, self._sleigh_flight_points(camera_position[0]), self.sleigh_speed)
+        self.sky_present = SkyPresent(self._second_meadow_center(), self.land.surface_height,
+                                      self.present_flight_time, seed=27)
+        self.present_gathering = PresentGathering(self.snowball_fight, self._second_meadow_center())
         self.snow = Snow(220, (-22.0, 22.0, -20.0, 20.0, -1.5, 18.0))
 
     def _second_meadow_center(self):
@@ -284,6 +296,15 @@ class WinterDemo27(PygameDemo):
             self.eye = tuple(start + (end - start) * lean for start, end in zip(self.eye, lean_eye))
             self.target = tuple(start + (end - start) * lean for start, end in zip(self.target, lean_target))
 
+    def _drop_present_from_sleigh(self):
+        if self.sky_present.launched() or self.sky_sleigh.leg_index != self.present_drop_leg:
+            return
+        leg = self.sky_sleigh.legs[self.present_drop_leg]
+        over_kids = (self.sky_present.target[0] - leg.start[0]) / (leg.end[0] - leg.start[0])
+        if self.sky_sleigh.progress >= over_kids:
+            ride = self.sky_sleigh.ride
+            self.sky_present.launch((ride.x, ride.y + self.present_drop_lift * ride.size, ride.z))
+
     def _report_last_penguin_midway(self):
         last_walker = self.penguin_parade.walkers[-1]
         if not self.last_penguin_reported and last_walker.arrived:
@@ -396,6 +417,7 @@ class WinterDemo27(PygameDemo):
         self.snowball_fight.draw()
         self.penguin_parade.draw()
         self.sky_sleigh.draw()
+        self.sky_present.draw()
         self.ice_caption.draw()
         self.snow.draw()
         ending_darkness = self._ending_darkness()
@@ -423,6 +445,11 @@ class WinterDemo27(PygameDemo):
         self.ice_caption.update(self._ice_caption_for(), delta_seconds)
         self.penguin_parade.update(self._leaning_for())
         self.sky_sleigh.update(self._leaning_for() - self.sleigh_delay, delta_seconds)
+        self._drop_present_from_sleigh()
+        self.sky_present.update(delta_seconds)
+        if self.sky_present.landed and not self.present_gathering.started:
+            self.present_gathering.start()
+        self.present_gathering.update(delta_seconds)
         self._report_last_penguin_midway()
         self._note_music_end()
         self._finish_when_dark()

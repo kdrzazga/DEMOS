@@ -18,6 +18,8 @@ class SkySleighGlide:
         self.ride = ride
         self.legs = [SleighLeg(pause_before, start, end, speed) for pause_before, start, end in flight_points]
         self.visible = False
+        self.leg_index = None
+        self.progress = 0.0
 
     def duration(self):
         return sum(leg.pause_before + leg.duration for leg in self.legs)
@@ -34,6 +36,8 @@ class SkySleighGlide:
     def update(self, since_start, dt):
         leg, progress = self._current_leg(since_start)
         self.visible = leg is not None
+        self.leg_index = self.legs.index(leg) if self.visible else None
+        self.progress = progress
         if not self.visible:
             return
         self.ride.update(dt)

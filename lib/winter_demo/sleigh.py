@@ -42,6 +42,11 @@ class Sleigh:
         gluQuadricNormals(self.quadric, GLU_SMOOTH)
         self.display_list = self._compile()
 
+    def repaint(self, body_color):
+        self.body_color = body_color
+        glDeleteLists(self.display_list, 1)
+        self.display_list = self._compile()
+
     def seat_position(self):
         angle = math.radians(self.facing)
         local_x = self.seat_offset[0] * self.size

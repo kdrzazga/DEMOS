@@ -6,6 +6,7 @@ from OpenGL.GL import *
 class Footprints:
     def __init__(self, color=(130 / 255, 130 / 255, 130 / 255)):
         self.color = color
+        self.highlight_color = (0.35, 0.95, 1.0)
         self.length = 0.11
         self.width = 0.065
         self.lift = 0.03
@@ -34,19 +35,32 @@ class Footprints:
     def count(self):
         return len(self.coordinates) // (9 * self.outline_segments)
 
-    def draw(self):
+    def _draw_triangles(self):
+        glEnableClientState(GL_VERTEX_ARRAY)
+        glVertexPointer(3, GL_FLOAT, 0, self.vertex_array)
+        glDrawArrays(GL_TRIANGLES, 0, len(self.vertex_array) // 3)
+        glDisableClientState(GL_VERTEX_ARRAY)
+
+    def _draw_highlight(self, highlight):
+        glDisable(GL_LIGHTING)
+        glEnable(GL_BLEND)
+        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)
+        glDepthFunc(GL_LEQUAL)
+        glColor4f(*self.highlight_color, highlight)
+        self._draw_triangles()
+
+    def draw(self, highlight=0.0):
         if not self.coordinates:
             return
         if self.vertex_array is None:
             self.vertex_array = numpy.array(self.coordinates, dtype=numpy.float32)
-        glPushAttrib(GL_ENABLE_BIT | GL_POLYGON_BIT)
+        glPushAttrib(GL_ENABLE_BIT | GL_POLYGON_BIT | GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_CURRENT_BIT)
         glDisable(GL_CULL_FACE)
         glEnable(GL_POLYGON_OFFSET_FILL)
         glPolygonOffset(-1.0, -2.0)
         glColor3f(*self.color)
         glNormal3f(0.0, 1.0, 0.0)
-        glEnableClientState(GL_VERTEX_ARRAY)
-        glVertexPointer(3, GL_FLOAT, 0, self.vertex_array)
-        glDrawArrays(GL_TRIANGLES, 0, len(self.vertex_array) // 3)
-        glDisableClientState(GL_VERTEX_ARRAY)
+        self._draw_triangles()
+        if highlight > 0.0:
+            self._draw_highlight(highlight)
         glPopAttrib()

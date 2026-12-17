@@ -1,5 +1,6 @@
 import math
 
+from lib.people.footprints import Footprints
 from lib.people.route import Route, RouteLeg
 
 
@@ -39,6 +40,10 @@ class StompedCaption:
         row_width = letters * self.letter_width + (letters - 1) * self.letter_gap
         return self.center_x - row_width * 0.5
 
+    def row_right(self, row_index):
+        letters = len(self.rows[row_index])
+        return self.row_left(row_index) + letters * self.letter_width + (letters - 1) * self.letter_gap
+
     def row_baseline(self, row_index):
         return self.top_z + row_index * (self.letter_height + self.row_gap) + self.letter_height
 
@@ -72,6 +77,7 @@ class CaptionStomp:
         self.hop_speed = 3.0
         self.lane_margin = 1.0
         self.exit_reach = 13.0
+        self.caption_footprints = Footprints()
         self.state = "fighting"
         self.wait_end = None
         self.leave_time = None
@@ -93,7 +99,7 @@ class CaptionStomp:
         for index, polyline in enumerate(polylines):
             if index > 0:
                 legs.append(RouteLeg([polyline[0]], self.hop_speed, self.run_strides_per_second, False))
-            legs.append(RouteLeg(polyline[1:], stomp_speed, stomp_strides, True))
+            legs.append(RouteLeg(polyline[1:], stomp_speed, stomp_strides, True, self.caption_footprints))
         return Route(legs)
 
     def _exit_route(self, child, assignment_index):
@@ -102,11 +108,8 @@ class CaptionStomp:
         if assignment_index == 0:
             lane = self.caption.top_z - self.lane_margin
             points = [(child.x, lane), (left_exit, lane)]
-        elif assignment_index == 1:
-            points = [(right_exit, child.z)]
         else:
-            lane = self.caption.bottom_z + self.lane_margin
-            points = [(child.x, lane), (right_exit, lane)]
+            points = [(right_exit, child.z)]
         return Route([self._run_leg(points)])
 
     def _all_arrived(self):

@@ -17,6 +17,7 @@ from lib.people.child import Child
 from lib.people.snowball_fight import SnowballFight
 from lib.people.footprints import Footprints
 from demos.WinterDemo27.stomped_caption import CaptionStomp, StompedCaption
+from demos.WinterDemo27.snow_logo import SnowLogo
 
 
 class WinterDemo27(PygameDemo):
@@ -40,6 +41,15 @@ class WinterDemo27(PygameDemo):
         self.reveal_distance = 2.5
         self.reveal_turns = 1.0
         self.reveal_start_eye = None
+        self.blink_delay = 0.3
+        self.blink_count = 5
+        self.blink_period = 0.7
+        self.logo_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "common", "k&a+.png")
+        self.logo_width = 3.5
+        self.logo_opacity_range = (0.3, 0.7)
+        self.logo_gap = 0.5
+        self.logo_fade = 0.5
+        self.reveal_target_shift = 0.8
         self.sway_radius = 16.0
         self.sway_height = 5.0
         self.sway_angle = 35.0
@@ -69,8 +79,10 @@ class WinterDemo27(PygameDemo):
         self.footprints = Footprints()
         for thrower in self.snowball_fight.throwers:
             thrower.footprints = self.footprints
-        self.caption_stomp = CaptionStomp(self.snowball_fight, StompedCaption(*self.caption_center),
-                                          self.land.surface_height)
+        caption = StompedCaption(*self.caption_center)
+        self.caption_stomp = CaptionStomp(self.snowball_fight, caption, self.land.surface_height)
+        self.logo = SnowLogo(self.logo_path, caption.row_right(len(caption.rows) - 1),
+                             caption.bottom_z + self.logo_gap, self.logo_width, self.land.surface_height)
         self.snow = Snow(220, (-22.0, 22.0, -20.0, 20.0, -1.5, 18.0))
 
     def _create_children(self):
@@ -146,7 +158,8 @@ class WinterDemo27(PygameDemo):
         if self.reveal_start_eye is None:
             self.reveal_start_eye = self.eye
         progress = ease((self.elapsed - self.caption_stomp.leave_time) / self.reveal_duration)
-        center = self.caption_stomp.caption_center()
+        caption_x, caption_y, caption_z = self.caption_stomp.caption_center()
+        center = (caption_x, caption_y, caption_z + self.reveal_target_shift)
         start_offset = tuple(eye - middle for eye, middle in zip(self.reveal_start_eye, center))
         start_distance = math.hypot(start_offset[0], start_offset[2])
         start_angle = math.atan2(start_offset[0], start_offset[2])
@@ -156,6 +169,24 @@ class WinterDemo27(PygameDemo):
         height = start_offset[1] + (self.reveal_height - start_offset[1]) * progress
         self.eye = (center[0] + math.sin(angle) * distance, center[1] + height, center[2] + math.cos(angle) * distance)
         self.target = lerp(self.look_at, center, progress)
+
+    def _blinking_for(self):
+        if self.caption_stomp.leave_time is None:
+            return 0.0
+        return self.elapsed - self.caption_stomp.leave_time - self.reveal_duration - self.blink_delay
+
+    def _logo_opacity(self):
+        shown_for = self._blinking_for() - self.blink_count * self.blink_period * 0.5
+        if shown_for <= 0.0:
+            return 0.0
+        faintest, strongest = self.logo_opacity_range
+        return ease(shown_for / self.logo_fade) * (faintest + (strongest - faintest) * self._caption_highlight())
+
+    def _caption_highlight(self):
+        blinking_for = self._blinking_for()
+        if blinking_for <= 0.0:
+            return 0.0
+        return 0.5 - 0.5 * math.cos(math.tau * blinking_for / self.blink_period)
 
     def _play_scene(self):
         self.caption_stomp.update(self.elapsed)
@@ -218,6 +249,8 @@ class WinterDemo27(PygameDemo):
         glLightfv(GL_LIGHT0, GL_POSITION, (0.5, 1.0, 0.6, 0.0))
         self.land.draw()
         self.footprints.draw()
+        self.caption_stomp.caption_footprints.draw(self._caption_highlight())
+        self.logo.draw(self._logo_opacity())
         self.forest.draw()
         self.snowball_fight.draw()
         self.snow.draw()

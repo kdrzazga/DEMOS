@@ -59,6 +59,7 @@ class SnowballThrower:
         self.settle_speed = 4.0
         self.settled_pose = standing_pose()
         self.footprints = None
+        self.route_footprints = None
         self.printing = True
         self.running_arm_swing = 35.0
         self.running_elbow_bend = 70.0
@@ -119,6 +120,7 @@ class SnowballThrower:
         self.child.x = self.meadow_center[0] + math.cos(self.orbit_angle) * self.orbit_radius
         self.child.z = self.meadow_center[1] + math.sin(self.orbit_angle) * self.orbit_radius
         self.printing = True
+        self.route_footprints = None
         self._stride(dt, self.strides_per_second)
 
     def _follow_route(self, dt):
@@ -129,6 +131,7 @@ class SnowballThrower:
         self.child.x, self.child.z = step.position
         self.route_heading = step.heading
         self.printing = step.printing
+        self.route_footprints = step.footprints
         self._stride(dt, step.strides_per_second)
 
     def _ground_at(self, x, z):
@@ -137,7 +140,7 @@ class SnowballThrower:
     def _stride(self, dt, strides_per_second):
         previous_phase = self.stride_phase
         self.stride_phase += math.tau * strides_per_second * self.running_amount * dt
-        if self.footprints is None or not self.printing:
+        if self._current_footprints() is None or not self.printing:
             return
         for side, stride_offset in (("left", 0.0), ("right", math.pi)):
             step_before = math.floor((previous_phase + stride_offset - math.pi * 0.5) / math.tau)
@@ -150,7 +153,10 @@ class SnowballThrower:
         hip_offset = SIDE_SIGNS[side] * self.child.hip_x * self.child.size
         x = self.child.x + hip_offset * math.cos(heading)
         z = self.child.z - hip_offset * math.sin(heading)
-        self.footprints.add(x, self._ground_at(x, z), z, self.child.facing)
+        self._current_footprints().add(x, self._ground_at(x, z), z, self.child.facing)
+
+    def _current_footprints(self):
+        return self.footprints if self.route_footprints is None else self.route_footprints
 
     def _with_running(self, pose):
         if self.running_amount <= 0.0:

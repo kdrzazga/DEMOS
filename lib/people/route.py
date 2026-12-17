@@ -2,20 +2,22 @@ import math
 
 
 class RouteLeg:
-    def __init__(self, points, speed, strides_per_second, printing):
+    def __init__(self, points, speed, strides_per_second, printing, footprints=None):
         self.points = list(points)
         self.speed = speed
         self.strides_per_second = strides_per_second
         self.printing = printing
+        self.footprints = footprints
 
 
 class RouteStep:
-    def __init__(self, position, heading, moving, strides_per_second, printing):
+    def __init__(self, position, heading, moving, strides_per_second, printing, footprints=None):
         self.position = position
         self.heading = heading
         self.moving = moving
         self.strides_per_second = strides_per_second
         self.printing = printing
+        self.footprints = footprints
 
 
 class Route:
@@ -55,4 +57,4 @@ class Route:
             strides = last_leg.strides_per_second if last_leg else 0.0
             return RouteStep(position, self.heading, moved, strides, False)
         leg = self.legs[self.leg_index]
-        return RouteStep(position, self.heading, True, leg.strides_per_second, leg.printing)
+        return RouteStep(position, self.heading, True, leg.strides_per_second, leg.printing, leg.footprints)

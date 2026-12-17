@@ -11,10 +11,12 @@ from lib import Globals
 from lib.pygame_demo import PygameDemo
 from demos.WinterDemo26.land import Land
 from demos.WinterDemo26.snow import Snow
-from demos.WinterDemo26.vector_math import clamp01
+from demos.WinterDemo26.vector_math import clamp01, ease, lerp
 from demos.WinterDemo27.forest import Forest
 from lib.people.child import Child
 from lib.people.snowball_fight import SnowballFight
+from lib.people.footprints import Footprints
+from demos.WinterDemo27.stomped_caption import CaptionStomp, StompedCaption
 
 
 class WinterDemo27(PygameDemo):
@@ -32,6 +34,12 @@ class WinterDemo27(PygameDemo):
         self.fog_end = 80.0
         self.clearing_spot = (1.7, 0.0)
         self.meadow_center = (1.8, 0.7)
+        self.caption_center = (1.7, 8.5)
+        self.reveal_duration = 7.0
+        self.reveal_height = 11.0
+        self.reveal_distance = 2.5
+        self.reveal_turns = 1.0
+        self.reveal_start_eye = None
         self.sway_radius = 16.0
         self.sway_height = 5.0
         self.sway_angle = 35.0
@@ -58,6 +66,11 @@ class WinterDemo27(PygameDemo):
         self.forest = Forest(self.land, self.clearing_spot)
         self.snowball_fight = SnowballFight(self._create_children(), self.land.surface_height,
                                             self.meadow_center, seed=27)
+        self.footprints = Footprints()
+        for thrower in self.snowball_fight.throwers:
+            thrower.footprints = self.footprints
+        self.caption_stomp = CaptionStomp(self.snowball_fight, StompedCaption(*self.caption_center),
+                                          self.land.surface_height)
         self.snow = Snow(220, (-22.0, 22.0, -20.0, 20.0, -1.5, 18.0))
 
     def _create_children(self):
@@ -129,6 +142,28 @@ class WinterDemo27(PygameDemo):
         self.eye = self._sway_eye(self.elapsed)
         self.target = self.look_at
 
+    def _reveal_scene(self):
+        if self.reveal_start_eye is None:
+            self.reveal_start_eye = self.eye
+        progress = ease((self.elapsed - self.caption_stomp.leave_time) / self.reveal_duration)
+        center = self.caption_stomp.caption_center()
+        start_offset = tuple(eye - middle for eye, middle in zip(self.reveal_start_eye, center))
+        start_distance = math.hypot(start_offset[0], start_offset[2])
+        start_angle = math.atan2(start_offset[0], start_offset[2])
+        sweep = (-start_angle + math.pi) % math.tau - math.pi + math.tau * self.reveal_turns
+        angle = start_angle + sweep * progress
+        distance = start_distance + (self.reveal_distance - start_distance) * progress
+        height = start_offset[1] + (self.reveal_height - start_offset[1]) * progress
+        self.eye = (center[0] + math.sin(angle) * distance, center[1] + height, center[2] + math.cos(angle) * distance)
+        self.target = lerp(self.look_at, center, progress)
+
+    def _play_scene(self):
+        self.caption_stomp.update(self.elapsed)
+        if self.caption_stomp.leave_time is None:
+            self._forest_scene()
+        else:
+            self._reveal_scene()
+
     def _note_music_end(self):
         if self.music_end is None and self.elapsed > self.music_start_grace and not self._music_playing():
             self.music_end = self.elapsed
@@ -182,6 +217,7 @@ class WinterDemo27(PygameDemo):
                   self.target[0], self.target[1], self.target[2], 0.0, 1.0, 0.0)
         glLightfv(GL_LIGHT0, GL_POSITION, (0.5, 1.0, 0.6, 0.0))
         self.land.draw()
+        self.footprints.draw()
         self.forest.draw()
         self.snowball_fight.draw()
         self.snow.draw()
@@ -206,7 +242,7 @@ class WinterDemo27(PygameDemo):
         self.elapsed += delta_seconds
         self.snow.update(delta_seconds)
         self.snowball_fight.update(delta_seconds)
-        self._forest_scene()
+        self._play_scene()
         self._note_music_end()
         self._finish_when_dark()
         self._draw()

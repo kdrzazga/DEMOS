@@ -3,6 +3,8 @@ import random
 from OpenGL.GL import *
 from OpenGL.GLU import *
 
+from demos.WinterDemo26.tube import sweep_tube
+
 
 class Sleigh:
     def __init__(self, x, y, z, size=1.0, facing=0.0, seed=0):
@@ -32,6 +34,8 @@ class Sleigh:
                             (-0.22, 0.85), (-0.18, 1.10), (-0.06, 1.32), (0.14, 1.45),
                             (0.34, 1.42), (0.46, 1.25), (0.44, 1.06))
         self.runner_offset = 0.40
+        self.rail_offset = 0.40
+        self.rail_rise = 0.92
         self.seat_offset = (0.0, 0.60, -0.30)
 
         self.quadric = gluNewQuadric()
@@ -87,31 +91,6 @@ class Sleigh:
                 glVertex3f(point_x, center_y + point_y, center_z)
             glEnd()
 
-    def _sweep_tube(self, path, radius, sides):
-        count = len(path)
-        frames = []
-        for index in range(count):
-            previous = path[max(0, index - 1)]
-            following = path[min(count - 1, index + 1)]
-            tangent_y = following[0] - previous[0]
-            tangent_z = following[1] - previous[1]
-            length = math.hypot(tangent_y, tangent_z)
-            if length == 0.0:
-                tangent_y, tangent_z, length = 0.0, 1.0, 1.0
-            frames.append((path[index][0], path[index][1], -tangent_z / length, tangent_y / length))
-        for index in range(count - 1):
-            glBegin(GL_QUAD_STRIP)
-            for step in range(sides + 1):
-                angle = math.tau * step / sides
-                across = math.cos(angle)
-                along = math.sin(angle)
-                for center_y, center_z, normal_y, normal_z in (frames[index + 1], frames[index]):
-                    glNormal3f(across, along * normal_y, along * normal_z)
-                    glVertex3f(across * radius,
-                               center_y + along * normal_y * radius,
-                               center_z + along * normal_z * radius)
-            glEnd()
-
     def _scroll_path(self):
         path = []
         steps = 22
@@ -126,14 +105,14 @@ class Sleigh:
 
     def _draw_scroll(self):
         glColor3f(*self.body_color)
-        self._sweep_tube(self._scroll_path(), 0.085, 10)
+        sweep_tube(self._scroll_path(), 0.085, 10)
 
     def _draw_runners(self):
         glColor3f(*self.gold_color)
         for side in (-1.0, 1.0):
             glPushMatrix()
             glTranslatef(side * self.runner_offset, 0.0, 0.0)
-            self._sweep_tube(self.runner_path, 0.055, 8)
+            sweep_tube(self.runner_path, 0.055, 8)
             glPopMatrix()
             for support_z in (-0.75, 0.55):
                 glPushMatrix()
@@ -142,15 +121,23 @@ class Sleigh:
                 gluCylinder(self.quadric, 0.042, 0.042, 0.30, 8, 1)
                 glPopMatrix()
 
+    def _rail_path(self):
+        return [(center_y + half_height * self.rail_rise, center_z)
+                for center_z, center_y, half_width, half_height in self.sections]
+
+    def rail_height(self, z):
+        rail = self._rail_path()
+        for (back_height, back_z), (front_height, front_z) in zip(rail, rail[1:]):
+            if back_z <= z <= front_z:
+                return back_height + (front_height - back_height) * (z - back_z) / (front_z - back_z)
+        raise ValueError(f"the rail does not reach z={z}")
+
     def _draw_trim(self):
         glColor3f(*self.gold_color)
-        trim = []
-        for center_z, center_y, half_width, half_height in self.sections:
-            trim.append((center_y + half_height * 0.92, center_z))
         for side in (-1.0, 1.0):
             glPushMatrix()
-            glTranslatef(side * 0.40, 0.0, 0.0)
-            self._sweep_tube(trim, 0.035, 8)
+            glTranslatef(side * self.rail_offset, 0.0, 0.0)
+            sweep_tube(self._rail_path(), 0.035, 8)
             glPopMatrix()
 
     def _draw_seat(self):

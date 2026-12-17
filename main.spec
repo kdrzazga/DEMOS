@@ -6,9 +6,9 @@ from PyInstaller.utils.hooks import collect_all, collect_submodules, copy_metada
 
 PROJECT_DIR = 'D:\\code\\DEMOS'
 ICON = 'D:\\code\\DEMOS\\icons/app.ico'
-EXE_NAME = 'Jack 100'
-EXCLUDED_DIRS = ('D:/code/DEMOS/demos/amiga', 'D:/code/DEMOS/demos/c64', 'D:/code/DEMOS/demos/demo1', 'D:/code/DEMOS/demos/pc45', 'D:/code/DEMOS/demos/petscii', 'D:/code/DEMOS/demos/pixeloveole3', 'D:/code/DEMOS/demos/kna', 'D:/code/DEMOS/demos/retrosfera10', 'D:/code/DEMOS/demos/WinterDemo26')
-SPLASH_IMAGE = 'D:\\code\\DEMOS\\screens\\splash_jack.png'
+EXE_NAME = 'WinterDemo26'
+EXCLUDED_DIRS = ('D:/code/DEMOS/demos/amiga', 'D:/code/DEMOS/demos/demo1', 'D:/code/DEMOS/demos/divided', 'D:/code/DEMOS/demos/forty_five', 'D:/code/DEMOS/demos/jack', 'D:/code/DEMOS/demos/morph', 'D:/code/DEMOS/demos/pc45', 'D:/code/DEMOS/demos/petscii', 'D:/code/DEMOS/demos/pixeloveole3', 'D:/code/DEMOS/demos/retro_glasses', 'D:/code/DEMOS/demos/retro_neons', 'D:/code/DEMOS/demos/retrosfera10')
+SPLASH_IMAGE = 'D:\\code\\DEMOS\\screens\\splash_winter.png'
 
 # normalize once so os.walk pruning can compare case-/separator-insensitively
 _EXCLUDED = tuple(os.path.normcase(os.path.normpath(p)) for p in EXCLUDED_DIRS)

@@ -29,6 +29,13 @@ class Reindeer:
         self.bell_color = (0.88, 0.68, 0.15)
         self.hoof_color = (0.24, 0.15, 0.09)
 
+        self.torso_height = 1.04
+        self.torso_back = -0.46
+        self.torso_front = 0.37
+        self.torso_radii = (0.385, 0.41)
+        self.torso_cap_length = 0.43
+        self.torso_slices = 24
+
         self.head_center = (0.0, 1.80, 0.95)
         self.harness_offset = (0.0, 1.14, 0.46)
         self.legs = ((0.26, 0.98, 0.44, 16.0, 0.0),
@@ -52,6 +59,13 @@ class Reindeer:
         return (self.x + local_x * math.cos(angle) + local_z * math.sin(angle),
                 self.y + local_y,
                 self.z - local_x * math.sin(angle) + local_z * math.cos(angle))
+
+    def back_height(self, across, along, clearance=0.0):
+        half_width, half_height = self.torso_radii
+        beyond = max(self.torso_back - along, along - self.torso_front, 0.0)
+        remaining = (1.0 - (across / (half_width + clearance)) ** 2
+                     - (beyond / (self.torso_cap_length + clearance)) ** 2)
+        return self.torso_height + (half_height + clearance) * math.sqrt(max(0.0, remaining))
 
     def _unit(self, direction):
         length = math.sqrt(direction[0] ** 2 + direction[1] ** 2 + direction[2] ** 2)
@@ -80,12 +94,25 @@ class Reindeer:
         gluSphere(self.quadric, radius, 14, 12)
         glPopMatrix()
 
+    def _draw_torso(self):
+        half_width, half_height = self.torso_radii
+        glPushMatrix()
+        glTranslatef(0.0, self.torso_height, self.torso_back)
+        glScalef(half_width, half_height, 1.0)
+        gluCylinder(self.quadric, 1.0, 1.0, self.torso_front - self.torso_back, self.torso_slices, 4)
+        glPopMatrix()
+        for cap_z in (self.torso_back, self.torso_front):
+            glPushMatrix()
+            glTranslatef(0.0, self.torso_height, cap_z)
+            glScalef(half_width, half_height, self.torso_cap_length)
+            gluSphere(self.quadric, 1.0, self.torso_slices, 16)
+            glPopMatrix()
+
     def _draw_body(self):
         glColor3f(*self.coat_color)
-        self._blob((0.0, 1.06, 0.34), 0.44, (0.88, 0.95, 1.05))
-        self._blob((0.0, 1.02, -0.46), 0.42, (0.90, 0.96, 1.02))
+        self._draw_torso()
         glColor3f(*self.belly_color)
-        self._blob((0.0, 0.86, -0.06), 0.34, (0.80, 0.55, 1.45))
+        self._blob((0.0, 0.80, -0.06), 0.34, (0.74, 0.55, 2.06))
         glColor3f(*self.coat_color)
         self._blob((0.0, 1.16, -0.88), 0.13, (1.0, 1.0, 1.0))
 

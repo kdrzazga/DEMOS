@@ -1,3 +1,4 @@
+import colorsys
 import math
 import random
 from OpenGL.GL import *
@@ -56,6 +57,7 @@ class Desk:
 
         self.plank_count = 4
         self.screen_glow = 1.0
+        self.screen_hue_shifts = {}
 
         self.quadric = gluNewQuadric()
         gluQuadricNormals(self.quadric, GLU_SMOOTH)
@@ -194,7 +196,7 @@ class Desk:
             self._draw_trestle(side * leg_x, leg_top, self.bench_depth * 0.2, self.bench_depth * 0.55)
         glPopMatrix()
 
-    def _draw_laptop(self, screen_color):
+    def _draw_laptop(self, screen_color, screen_glow):
         half_width = self.laptop_width / 2.0
         half_depth = self.laptop_depth / 2.0
         glColor3f(*self.laptop_color)
@@ -208,8 +210,7 @@ class Desk:
 
         bezel = self.laptop_bezel
         glDisable(GL_LIGHTING)
-        glColor3f(screen_color[0] * self.screen_glow, screen_color[1] * self.screen_glow,
-                  screen_color[2] * self.screen_glow)
+        glColor3f(screen_color[0] * screen_glow, screen_color[1] * screen_glow, screen_color[2] * screen_glow)
         glBegin(GL_QUADS)
         glVertex3f(-half_width + bezel, bezel, 0.001)
         glVertex3f(half_width - bezel, bezel, 0.001)
@@ -219,12 +220,22 @@ class Desk:
         glEnable(GL_LIGHTING)
         glPopMatrix()
 
+    def screen_saturation(self, index):
+        return colorsys.rgb_to_hsv(*self.laptops[index][3])[1]
+
+    def _shifted_hue(self, color, shift):
+        hue, saturation, value = colorsys.rgb_to_hsv(*color)
+        return colorsys.hsv_to_rgb((hue + shift) % 1.0, saturation, value)
+
     def _draw_placed_laptop(self, index):
         center_x, center_z, yaw, screen_color = self.laptops[index]
         glPushMatrix()
         glTranslatef(center_x, self.height, center_z)
         glRotatef(yaw, 0.0, 1.0, 0.0)
-        self._draw_laptop(screen_color)
+        if index in self.screen_hue_shifts:
+            self._draw_laptop(self._shifted_hue(screen_color, self.screen_hue_shifts[index]), 1.0)
+        else:
+            self._draw_laptop(screen_color, self.screen_glow)
         glPopMatrix()
 
     def _draw_bottle(self, color):

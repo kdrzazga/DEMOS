@@ -1,6 +1,8 @@
 import math
 from OpenGL.GL import *
 
+from demos.WinterDemo26.vector_math import clamp01, ease, lerp
+
 
 class Igloo:
     def __init__(self, x, z, ground_height, base_radius=3.5, layers_count=6, blocks_per_layer=16):
@@ -133,30 +135,25 @@ class Igloo:
         glDisable(GL_BLEND)
         glEnable(GL_LIGHTING)
 
-    def _blend(self, start, end, factor):
-        return tuple(start[axis] + (end[axis] - start[axis]) * factor for axis in range(3))
-
     def enter_igloo(self, current_eye, progress):
         base = self.base_radius
-        progress = max(0.0, min(1.0, progress))
+        progress = clamp01(progress)
 
         mouth = (self.x, self.ground_height + self.tunnel_radius * 0.55, self.z + self.tunnel_far_z)
         front = (self.x, self.ground_height + self.tunnel_radius * 0.7, self.z + self.tunnel_far_z + base * 0.7)
         inside = (self.x, self.ground_height + base * 0.4, self.z + base * 0.8)
-        half_point = self._blend(current_eye, mouth, 0.5)
+        half_point = lerp(current_eye, mouth, 0.5)
 
         if progress < 0.4:
-            eye = self._blend(current_eye, half_point, progress / 0.4)
+            eye = lerp(current_eye, half_point, progress / 0.4)
         elif progress < 0.7:
-            eye = self._blend(half_point, front, (progress - 0.4) / 0.3)
+            eye = lerp(half_point, front, (progress - 0.4) / 0.3)
         else:
-            eye = self._blend(front, inside, (progress - 0.7) / 0.3)
+            eye = lerp(front, inside, (progress - 0.7) / 0.3)
 
         target_door = (self.x, self.ground_height + self.tunnel_radius * 0.5, self.z + base * 0.2)
         target_inside = (self.x, self.ground_height + base * 0.25, self.z - base * 0.6)
-        look_shift = progress * progress * (3.0 - 2.0 * progress)
-        target = self._blend(target_door, target_inside, look_shift)
-        return eye, target
+        return eye, lerp(target_door, target_inside, ease(progress))
 
     def draw(self, doorway_glow=1.0):
         glPushMatrix()

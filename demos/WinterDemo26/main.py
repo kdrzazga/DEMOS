@@ -7,10 +7,9 @@ import pygame
 from OpenGL.GL import *
 from OpenGL.GLU import *
 
-from lib import Globals
-
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
 
+from lib import Globals
 from demos.WinterDemo26.land import Land, FlattyLand
 from demos.WinterDemo26.tree import Tree
 from demos.WinterDemo26.snowman import Snowman
@@ -21,6 +20,7 @@ from demos.WinterDemo26.bonfire import Bonfire
 from demos.WinterDemo26.christmas_robin import ChristmasRobin
 from demos.WinterDemo26.cloud import Cloud
 from demos.WinterDemo26.stars import Stars
+from demos.WinterDemo26.beat_stars import BeatStars
 from demos.WinterDemo26.backdrop import SpaceBackdrop
 from lib.pygame_demo import PygameDemo
 from lib.space.saturn import Saturn
@@ -30,12 +30,17 @@ from demos.WinterDemo26.santa_ride import SantaRide
 from demos.WinterDemo26.santa_claus import SantaClaus
 from lib.urban.city_factory import CityFactory
 from demos.WinterDemo26.hall import Hall
+from demos.WinterDemo26.road_joiner import RoadJoiner
+from demos.WinterDemo26.beat_windows import BeatWindows
 from demos.WinterDemo26.desk import Desk
 from lib.big_screen import BigScreen
+from demos.WinterDemo26.screen_outline import ScreenOutline
 from demos.WinterDemo26.tect_logo import TectLogo
 from demos.WinterDemo26.settings import (Duration, Delay, Globe, SkyCloudCover, Glide, CityPlan,
                                          InteriorCamera, DeskLayout, FrontRowCamera, HallSantaEntrance,
                                          TectLogoEntrance)
+from demos.WinterDemo26.vector_math import (clamp01, cross, direction_at, ease, facing_degrees, lerp,
+                                            pitch_degrees, position_of, right_of, shifted, unit, UP)
 
 
 class WinterDemo(PygameDemo):
@@ -69,6 +74,7 @@ class WinterDemo(PygameDemo):
         self.nebula_travel_cap = 700.0
         self.santa_approach = 6.0
         self.santa_size = 2.0
+        self.santa_cover_radius = 6.0
         self.santa_start_offset = (110.0, 100.0, 30.0)
         self.santa_end_offset = (18.0, 22.0, 6.0)
         self.turn_left = 35.0
@@ -106,6 +112,17 @@ class WinterDemo(PygameDemo):
         self.igloo_flat_falloff = 60.0
         self.land_extent = 560.0
         self.land_resolution = 280
+        self._plan_timeline()
+        self._reset_hall()
+        self._choose_music()
+        self._load_music()
+        self.wish_sounds = self._load_wish_sounds()
+        self._init_gl()
+        self._build_scenery()
+        self._start_music()
+        self.clock.tick()
+
+    def _plan_timeline(self):
         self.snowman_end = self.duration.sway
         self.transition_end = self.snowman_end + self.duration.travel
         self.outside_end = self.transition_end + self.duration.settle
@@ -121,13 +138,35 @@ class WinterDemo(PygameDemo):
         self.glide_end = self.planets_end + self.duration.glide
         self.landing_end = self.glide_end + self.duration.landing
         self.rooftop_end = self.landing_end + self.duration.rooftop
+        self.scene_schedule = ((self.snowman_end, self._snowman_scene),
+                               (self.transition_end, self._igloo_transition),
+                               (self.outside_end, self._igloo_approach),
+                               (self.enter_end, self._enter_igloo),
+                               (self.show_end, self._igloo_scene),
+                               (self.ascend_end, self._ascend_scene),
+                               (self.space_end, self._space_scene),
+                               (self.planets_end, self._santa_ride_scene),
+                               (self.glide_end, self._sky_glide_scene),
+                               (self.landing_end, self._landing_scene),
+                               (self.rooftop_end, self._rooftop_scene))
+
+    def _reset_hall(self):
         self.roof_house = None
         self.desks = ()
+        self.beat_laptops = ()
+        self.beat_laptop_count = 4
+        self.beat_laptop_hue_shift = 0.07
+        self.steady_laptop_glow = 0.85
+        self.beat_laptop_least_saturation = 0.3
         self.big_screen = None
+        self.screen_outline = None
+        self.beat_windows = None
         self.hall_neon_power = None
         self.eye = (0.0, 10.0, 26.0)
         self.target = (0.0, 3.0, 0.0)
         self.thanks_printed = False
+
+    def _choose_music(self):
         self.resources = os.path.join(os.path.dirname(os.path.abspath(__file__)), "resources")
         self.wish_parts = (("wishes1.txt", "wuenschen1.txt", "HoHoHo1.mp3", self.duration.first_wishes),
                            ("wishes2.txt", "wuenschen2.txt", "HoHoHo2.mp3", self.duration.second_wishes))
@@ -138,20 +177,20 @@ class WinterDemo(PygameDemo):
         if self.classic:
             self.music_file = "dzisiaj.mp3"
             self.music_credit = "Music based on Polish Christmas carol 'Dzisiaj w Betlejem'"
-            self.robin_beats_per_minute = None
+            self.music_beats_per_minute = None
         else:
             self.music_file = "ostatni.mp3"
-            self.music_credit = "Music by TECT"
-            self.robin_beats_per_minute = 140.0
+            self.music_credit = "Music by TECT, who brilliantly remixed 'Last Christmas'"
+            self.music_beats_per_minute = 140.0
+            self.music_beat_count = 320
         self.credit_items = (("text", "WINTER DEMO 26", 120),
                              ("text", "delivered to you by:", 50),
                              ("image", os.path.join(self.resources, "k&a+.png"), 1.6),
                              ("text", "Code and Graphics by KD", 35),
                              ("text", self.music_credit, 35))
         self.credits_shown = False
-        self._start_music()
-        self.wish_sounds = self._load_wish_sounds()
-        self._init_gl()
+
+    def _build_scenery(self):
         self.tect_logo = None if self.classic else self._create_tect_logo()
         self._set_approach_angles()
         self.flatty_offset = (160.0, 0.0, 0.0)
@@ -177,6 +216,7 @@ class WinterDemo(PygameDemo):
         self.robins = self._create_robins()
         self.clouds = self._create_clouds()
         self.stars = Stars(seed=5)
+        self.beat_stars = BeatStars(self.stars, self.field_of_view, self.width / self.height)
         self.space_backdrop = SpaceBackdrop(self.width / self.height, fov=65.0)
         self.santa_ride = self._create_santa_ride()
         self.planets = self._create_planets()
@@ -195,42 +235,25 @@ class WinterDemo(PygameDemo):
                                dome=(self.igloo.x, self.igloo.z, self.igloo.base_radius, self.igloo.ground_height))
 
     def _play_scene(self):
-        time = self.elapsed
-        if time <= self.snowman_end:
-            self._snowman_scene()
-        elif time <= self.transition_end:
-            self._igloo_transition()
-        elif time <= self.outside_end:
-            self._igloo_approach()
-        elif time <= self.enter_end:
-            self._enter_igloo()
-        elif time <= self.show_end:
-            self._igloo_scene()
-        elif time <= self.ascend_end:
-            self._ascend_scene()
-        elif time <= self.space_end:
-            self._space_scene()
-        elif time <= self.ride_end:
-            self._santa_ride_scene()
-        elif time <= self.planets_end:
-            self._planets_scene()
-        elif time <= self.glide_end:
-            self._sky_glide_scene()
-        elif time <= self.landing_end:
-            self._landing_scene()
-        elif time <= self.rooftop_end:
-            self._rooftop_scene()
-        elif time <= self._interior_end():
+        for scene_end, play in self.scene_schedule:
+            if self.elapsed <= scene_end:
+                play()
+                return
+        if self.elapsed <= self._interior_end():
             self._hall_interior_scene()
         else:
             self._finish()
 
-    def _start_music(self):
-        music_path = os.path.join(self.resources, self.music_file)
+    def _load_music(self):
         try:
             pygame.mixer.init()
-            pygame.mixer.music.load(music_path)
+            pygame.mixer.music.load(os.path.join(self.resources, self.music_file))
             pygame.mixer.music.set_volume(self.music_volume)
+        except pygame.error:
+            pass
+
+    def _start_music(self):
+        try:
             pygame.mixer.music.play()
         except pygame.error:
             pass
@@ -249,10 +272,32 @@ class WinterDemo(PygameDemo):
             return self.elapsed
         return played_milliseconds / 1000.0 if played_milliseconds >= 0 else self.elapsed
 
-    def _nod_robins_to_music(self):
-        if self.robin_beats_per_minute is None:
+    def _music_beat(self):
+        return self._music_seconds() * self.music_beats_per_minute / 60.0
+
+    def _beat_plays(self):
+        return self.music_beats_per_minute is not None and self._music_beat() < self.music_beat_count
+
+    def _stars_shine_to_music(self):
+        return self.music_beats_per_minute is not None and self.ascend_end < self.elapsed <= self.planets_end
+
+    def _star_obstacles(self):
+        obstacles = [(position_of(self.santa_ride), self.santa_cover_radius)]
+        if self._in_flight():
+            for planet, cover in ((self.saturn, self.saturn.ring_outer), (self.mars, 1.0), (self.earth, 1.3)):
+                obstacles.append((position_of(planet), planet.radius * cover))
+        return obstacles
+
+    def _draw_beat_stars(self, brightness):
+        if not self._stars_shine_to_music():
             return
-        music_beat = self._music_seconds() * self.robin_beats_per_minute / 60.0
+        self.beat_stars.update(self._music_beat(), self.eye, self.target, self._star_obstacles())
+        self.beat_stars.draw(brightness, self.eye)
+
+    def _nod_robins_to_music(self):
+        if self.music_beats_per_minute is None:
+            return
+        music_beat = self._music_beat()
         for robin in self.robins:
             robin.music_beat = music_beat
 
@@ -318,17 +363,16 @@ class WinterDemo(PygameDemo):
         return (self.igloo.x, self.ascend_top + 8.0, self.igloo.z)
 
     def _santa_waypoint(self, offset):
-        anchor = self._santa_anchor()
-        return (anchor[0] + offset[0], anchor[1] + offset[1], anchor[2] + offset[2])
+        return shifted(self._santa_anchor(), (offset, 1.0))
 
     def _set_approach_angles(self):
-        course = tuple(self.santa_end_offset[axis] - self.santa_start_offset[axis] for axis in range(3))
-        self.approach_facing = math.degrees(math.atan2(course[0], course[2]))
-        self.approach_pitch = math.degrees(math.atan2(-course[1], math.hypot(course[0], course[2])))
+        course = shifted(self.santa_end_offset, (self.santa_start_offset, -1.0))
+        self.approach_facing = facing_degrees(course)
+        self.approach_pitch = pitch_degrees(course)
 
     def _city_ground_spot(self):
         course = self._glide_direction()
-        right = self._unit(self._cross(course, (0.0, 1.0, 0.0)))
+        right = right_of(course)
         along = self.city_plan.ahead - self.glide.site_ahead
         aside = self.city_plan.aside - self.glide.site_aside
         cell = 2.0 * self.land_extent / self.land_resolution
@@ -347,44 +391,32 @@ class WinterDemo(PygameDemo):
     def _place_santa(self, progress):
         start = self._santa_waypoint(self.santa_start_offset)
         end = self._santa_waypoint(self.santa_end_offset)
-        self.santa_ride.x, self.santa_ride.y, self.santa_ride.z = self._lerp(start, end, self._clamp01(progress))
+        self.santa_ride.x, self.santa_ride.y, self.santa_ride.z = lerp(start, end, clamp01(progress))
 
-    def _cross(self, first, second):
-        return (first[1] * second[2] - first[2] * second[1],
-                first[2] * second[0] - first[0] * second[2],
-                first[0] * second[1] - first[1] * second[0])
-
-    def _unit(self, vector):
-        length = math.sqrt(vector[0] ** 2 + vector[1] ** 2 + vector[2] ** 2)
-        return (vector[0] / length, vector[1] / length, vector[2] / length)
+    def _flight_heading_radians(self):
+        return math.radians(self.approach_facing + self.turn_left)
 
     def _flight_direction(self):
-        facing = math.radians(self.approach_facing + self.turn_left)
-        pitch = math.radians(self.flight_pitch)
-        return (math.sin(facing) * math.cos(pitch), -math.sin(pitch), math.cos(facing) * math.cos(pitch))
+        return direction_at(self._flight_heading_radians(), math.radians(self.flight_pitch))
 
     def _flight_point(self, along, side, rise):
-        base = self._santa_waypoint(self.santa_end_offset)
         forward = self._flight_direction()
-        right = self._unit(self._cross(forward, (0.0, 1.0, 0.0)))
-        return tuple(base[axis] + forward[axis] * along + right[axis] * side
-                     + (0.0, 1.0, 0.0)[axis] * rise for axis in range(3))
+        return shifted(self._santa_waypoint(self.santa_end_offset),
+                       (forward, along), (right_of(forward), side), (UP, rise))
 
     def _half_width(self):
         half_height = math.radians(self.field_of_view / 2.0)
         return math.atan(math.tan(half_height) * self.width / self.height)
 
     def _dive_angle(self):
-        heading = math.radians(self.approach_facing + self.turn_left)
         tilt = math.radians(self.globe.tilt)
-        across = math.sin(heading) * math.sin(tilt)
+        across = math.sin(self._flight_heading_radians()) * math.sin(tilt)
         along = math.cos(tilt)
-        return math.asin(math.sin(math.radians(self.globe.latitude)) / math.hypot(across, along))             - math.atan2(across, along)
+        latitude_reach = math.sin(math.radians(self.globe.latitude)) / math.hypot(across, along)
+        return math.asin(latitude_reach) - math.atan2(across, along)
 
     def _approach_direction(self):
-        heading = math.radians(self.approach_facing + self.turn_left)
-        dive = self._dive_angle()
-        return (math.sin(heading) * math.cos(dive), -math.sin(dive), math.cos(heading) * math.cos(dive))
+        return direction_at(self._flight_heading_radians(), self._dive_angle())
 
     def _europe_spin(self):
         tilt = math.radians(self.globe.tilt)
@@ -402,10 +434,8 @@ class WinterDemo(PygameDemo):
         return self.flight_speed * self.duration.approach / 2.0
 
     def _earth_center(self):
-        direction = self._approach_direction()
-        base = self._cruise_point()
-        span = self._approach_length() + self.dive_end_radius
-        return tuple(base[axis] + direction[axis] * span for axis in range(3))
+        return shifted(self._cruise_point(),
+                       (self._approach_direction(), self._approach_length() + self.dive_end_radius))
 
     def _create_planets(self):
         self.earth = Earth(0.0, 0.0, 0.0, radius=self.globe.radius, tilt=self.globe.tilt,
@@ -424,8 +454,8 @@ class WinterDemo(PygameDemo):
         moment = min(self.elapsed, self.planets_end)
         if moment <= self._cruise_end():
             return self._flight_direction()
-        blend = self._ease(self._clamp01((moment - self._cruise_end()) / self.dive_blend))
-        return self._unit(self._lerp(self._flight_direction(), self._approach_direction(), blend))
+        blend = ease((moment - self._cruise_end()) / self.dive_blend)
+        return unit(lerp(self._flight_direction(), self._approach_direction(), blend))
 
     def _flight_path_point(self, aside=0.0):
         moment = min(self.elapsed, self.planets_end)
@@ -435,13 +465,12 @@ class WinterDemo(PygameDemo):
         if moment <= cruise_end:
             return point
         eased = 1.0 - (1.0 - (moment - cruise_end) / self.duration.approach) ** 2
-        direction = self._approach_direction()
-        return tuple(point[axis] + direction[axis] * self._approach_length() * eased for axis in range(3))
+        return shifted(point, (self._approach_direction(), self._approach_length() * eased))
 
     def _slalom_reach(self):
         moment = min(self.elapsed, self.planets_end)
-        rise = self._ease(self._clamp01((moment - self.ride_start) / self.duration.turn))
-        settle = self._ease(self._clamp01((moment - self._cruise_end()) / self.dive_blend))
+        rise = ease((moment - self.ride_start) / self.duration.turn)
+        settle = ease((moment - self._cruise_end()) / self.dive_blend)
         return self.slalom_amplitude * rise * (1.0 - settle)
 
     def _slalom_phase(self):
@@ -458,25 +487,16 @@ class WinterDemo(PygameDemo):
         return self._flight_path_point(self._slalom_offset())
 
     def _santa_heading(self):
-        forward = self._flight_heading()
-        right = self._unit(self._cross(self._flight_direction(), (0.0, 1.0, 0.0)))
-        drift = self._slalom_drift()
-        return self._unit(tuple(forward[axis] * self.flight_speed + right[axis] * drift
-                                for axis in range(3)))
+        return unit(shifted((0.0, 0.0, 0.0), (self._flight_heading(), self.flight_speed),
+                            (right_of(self._flight_direction()), self._slalom_drift())))
 
-    def _earth_gap(self):
-        centre = (self.earth.x, self.earth.y, self.earth.z)
-        return math.sqrt(sum((self.eye[axis] - centre[axis]) ** 2 for axis in range(3)))
-
-    def _santa_earth_gap(self):
-        centre = (self.earth.x, self.earth.y, self.earth.z)
-        rider = (self.santa_ride.x, self.santa_ride.y, self.santa_ride.z)
-        return math.sqrt(sum((rider[axis] - centre[axis]) ** 2 for axis in range(3)))
+    def _earth_gap(self, point):
+        return math.dist(point, position_of(self.earth))
 
     def _visible_cloud_count(self):
         if not self._in_flight():
             return 0
-        gap = self._santa_earth_gap()
+        gap = self._earth_gap(position_of(self.santa_ride))
         schedule = self.cloud_reveal_schedule
         shown = schedule[-1][1]
         if gap >= schedule[0][0]:
@@ -492,15 +512,15 @@ class WinterDemo(PygameDemo):
     def _cloud_approach(self):
         if not self._in_flight():
             return 0.0
-        gap = self._earth_gap()
+        gap = self._earth_gap(self.eye)
         near = self.globe.radius / math.sin(self.cloud_start_fill * math.radians(self.field_of_view / 2.0))
         full = self.globe.radius / math.sin(self._half_width())
-        return self._ease(self._clamp01((near - gap) / (near - full)))
+        return ease((near - gap) / (near - full))
 
     def _create_sky_clouds(self):
         axis = tuple(-value for value in self._approach_direction())
-        right = self._unit(self._cross(axis, (0.0, 1.0, 0.0)))
-        lift = self._cross(right, axis)
+        right = right_of(axis)
+        lift = cross(right, axis)
         centre = self._earth_center()
         generator = random.Random(self.sky_cloud_cover.seed)
         clouds = []
@@ -508,10 +528,7 @@ class WinterDemo(PygameDemo):
             aside = self.sky_cloud_cover.spread * generator.random() ** self.sky_cloud_cover.crowding
             swing = generator.uniform(0.0, math.tau)
             reach = generator.uniform(*self.sky_cloud_cover.shell)
-            spot = tuple(centre[axis_index] + axis[axis_index] * reach
-                         + (math.cos(swing) * right[axis_index]
-                            + math.sin(swing) * lift[axis_index]) * aside
-                         for axis_index in range(3))
+            spot = shifted(centre, (axis, reach), (right, math.cos(swing) * aside), (lift, math.sin(swing) * aside))
             hazy = (aside > self.sky_cloud_cover.core
                     and generator.random() < self.sky_cloud_cover.haze_share)
             opacity = generator.uniform(*self.sky_cloud_cover.opacity) if hazy else 1.0
@@ -528,33 +545,27 @@ class WinterDemo(PygameDemo):
         self.santa_ride.x, self.santa_ride.y, self.santa_ride.z = self._flight_position()
         heading = self._santa_heading()
         moment = min(self.elapsed, self.planets_end)
-        turn = self._ease(self._clamp01((moment - self.ride_start) / self.duration.turn))
-        facing = math.degrees(math.atan2(heading[0], heading[2]))
-        pitch = math.degrees(math.atan2(-heading[1], math.hypot(heading[0], heading[2])))
-        self.santa_ride.facing = self.approach_facing + (facing - self.approach_facing) * turn
-        self.santa_ride.pitch = self.approach_pitch + (pitch - self.approach_pitch) * turn
+        turn = ease((moment - self.ride_start) / self.duration.turn)
+        self.santa_ride.facing = self.approach_facing + (facing_degrees(heading) - self.approach_facing) * turn
+        self.santa_ride.pitch = self.approach_pitch + (pitch_degrees(heading) - self.approach_pitch) * turn
+
+    def _behind_shoulder(self, rider, forward):
+        back, lift, side = self.shoulder_offset
+        eye = shifted(rider, (forward, -back), (UP, lift), (right_of(forward), side))
+        return eye, shifted(rider, (forward, self.shoulder_lead))
 
     def _shoulder_view(self):
-        course = self._flight_path_point()
-        forward = self._flight_heading()
-        right = self._unit(self._cross(forward, (0.0, 1.0, 0.0)))
-        back, lift, side = self.shoulder_offset
-        eye = tuple(course[axis] - forward[axis] * back + (0.0, 1.0, 0.0)[axis] * lift
-                    + right[axis] * side for axis in range(3))
-        return eye, tuple(course[axis] + forward[axis] * self.shoulder_lead for axis in range(3))
+        return self._behind_shoulder(self._flight_path_point(), self._flight_heading())
 
     def _santa_ride_scene(self):
         self._place_santa_flight()
         eye, target = self._shoulder_view()
-        blend = self._ease(self._clamp01((self.elapsed - self.ride_start) / self.camera_blend))
+        blend = ease((self.elapsed - self.ride_start) / self.camera_blend)
         if blend < 1.0:
             parked_eye, parked_target = self._space_view(1.0)
-            eye = self._lerp(parked_eye, eye, blend)
-            target = self._lerp(parked_target, target, blend)
+            eye = lerp(parked_eye, eye, blend)
+            target = lerp(parked_target, target, blend)
         self.eye, self.target = eye, target
-
-    def _planets_scene(self):
-        self._santa_ride_scene()
 
     def _gliding(self):
         return self.elapsed > self.planets_end
@@ -567,42 +578,24 @@ class WinterDemo(PygameDemo):
 
     def _glide_direction(self):
         approach = self._approach_direction()
-        flat = math.hypot(approach[0], approach[2])
-        return (approach[0] / flat, 0.0, approach[2] / flat)
-
-    def _dive_pitch(self):
-        direction = self._approach_direction()
-        return math.degrees(math.atan2(-direction[1], math.hypot(direction[0], direction[2])))
+        return unit((approach[0], 0.0, approach[2]))
 
     def _glide_position(self):
         span = self._glide_span()
-        origin = self._glide_origin()
-        course = self._glide_direction()
-        drop = self.glide.drop * self._ease(self._clamp01(span / self.glide.level))
-        return (origin[0] + course[0] * span * self.glide.speed,
-                origin[1] - drop,
-                origin[2] + course[2] * span * self.glide.speed)
+        drop = self.glide.drop * ease(span / self.glide.level)
+        return shifted(self._glide_origin(), (self._glide_direction(), span * self.glide.speed), (UP, -drop))
 
     def _glide_view(self):
-        rider = self._glide_position()
-        course = self._glide_direction()
-        right = self._unit(self._cross(course, (0.0, 1.0, 0.0)))
-        back, lift, side = self.shoulder_offset
-        eye = tuple(rider[axis] - course[axis] * back + (0.0, 1.0, 0.0)[axis] * lift
-                    + right[axis] * side for axis in range(3))
-        target = tuple(rider[axis] + course[axis] * self.shoulder_lead for axis in range(3))
-        return eye, (target[0], target[1] - self.glide.look_down, target[2])
+        eye, target = self._behind_shoulder(self._glide_position(), self._glide_direction())
+        return eye, shifted(target, (UP, -self.glide.look_down))
 
     def _winter_shift(self):
         if not self._gliding():
             return (0.0, 0.0, 0.0)
-        origin = self._glide_origin()
         course = self._glide_direction()
-        right = self._unit(self._cross(course, (0.0, 1.0, 0.0)))
-        middle = self.flatty_offset[0] / 2.0
-        return (origin[0] + course[0] * self.glide.site_ahead + right[0] * self.glide.site_aside - middle,
-                origin[1] - self.glide.drop - self.glide.altitude,
-                origin[2] + course[2] * self.glide.site_ahead + right[2] * self.glide.site_aside)
+        return shifted(self._glide_origin(), (course, self.glide.site_ahead),
+                       (right_of(course), self.glide.site_aside),
+                       (UP, -self.glide.drop - self.glide.altitude), ((1.0, 0.0, 0.0), -self.flatty_offset[0] / 2.0))
 
     def _city_site(self):
         shift = self._winter_shift()
@@ -613,12 +606,12 @@ class WinterDemo(PygameDemo):
 
     def _sky_glide_scene(self):
         course = self._glide_direction()
-        settle = self._ease(self._clamp01(self._glide_span() / self.glide.level))
+        settle = ease(self._glide_span() / self.glide.level)
         self.santa_ride.x, self.santa_ride.y, self.santa_ride.z = self._glide_position()
         self.city.x, self.city.y, self.city.z = self._city_site()
         self._roof_house()
-        self.santa_ride.facing = math.degrees(math.atan2(course[0], course[2]))
-        self.santa_ride.pitch = self._dive_pitch() * (1.0 - settle)
+        self.santa_ride.facing = facing_degrees(course)
+        self.santa_ride.pitch = pitch_degrees(self._approach_direction()) * (1.0 - settle)
         self.eye, self.target = self._glide_view()
 
     def _bake_surfaces(self):
@@ -642,12 +635,7 @@ class WinterDemo(PygameDemo):
         return self._nebula_factor() * (1.0 - self._cloud_approach())
 
     def _inside_clouds(self):
-        if not self._in_flight():
-            return False
-        centre = (self.earth.x, self.earth.y, self.earth.z)
-        rider = (self.santa_ride.x, self.santa_ride.y, self.santa_ride.z)
-        gap = math.sqrt(sum((rider[axis] - centre[axis]) ** 2 for axis in range(3)))
-        return gap <= self.sky_cloud_cover.shell[1]
+        return self._in_flight() and self._earth_gap(position_of(self.santa_ride)) <= self.sky_cloud_cover.shell[1]
 
     def _in_flight(self):
         return self.elapsed >= self.ride_start
@@ -658,28 +646,19 @@ class WinterDemo(PygameDemo):
 
     def _space_factor(self):
         if self._gliding():
-            return 1.0 - self._ease(self._clamp01(self._glide_span() / self.glide.sky_fade))
+            return 1.0 - ease(self._glide_span() / self.glide.sky_fade)
         if self._in_flight():
             return 1.0
-        return self._ease(self._clamp01((self.eye[1] - 28.0) / 24.0))
+        return ease((self.eye[1] - 28.0) / 24.0)
 
     def _nebula_factor(self):
         started = self.elapsed - self.ascend_end - self.delay.nebula
-        return self._ease(self._clamp01(started / self.nebula_fade))
-
-    def _clamp01(self, value):
-        return max(0.0, min(1.0, value))
-
-    def _ease(self, value):
-        return value * value * (3.0 - 2.0 * value)
+        return ease(started / self.nebula_fade)
 
     def _sway_eye(self, moment):
         orbit = math.radians(35.0 * math.sin(moment * 0.25))
         radius = 26.0
         return (math.sin(orbit) * radius, 10.0, math.cos(orbit) * radius)
-
-    def _lerp(self, start, end, factor):
-        return tuple(start[axis] + (end[axis] - start[axis]) * factor for axis in range(3))
 
     def _outside_igloo_view(self, local_time):
         flatty_x, _, flatty_z = self.flatty_offset
@@ -694,10 +673,10 @@ class WinterDemo(PygameDemo):
 
     def _igloo_transition(self):
         progress = (self.elapsed - self.snowman_end) / self.duration.travel
-        eased = progress * progress * (3.0 - 2.0 * progress)
+        eased = ease(progress)
         end_eye, end_target = self._outside_igloo_view(0.0)
-        self.eye = self._lerp(self._sway_eye(self.snowman_end), end_eye, eased)
-        self.target = self._lerp((0.0, 3.0, 0.0), end_target, eased)
+        self.eye = lerp(self._sway_eye(self.snowman_end), end_eye, eased)
+        self.target = lerp((0.0, 3.0, 0.0), end_target, eased)
 
     def _igloo_approach(self):
         self.eye, self.target = self._outside_igloo_view(self.elapsed - self.transition_end)
@@ -723,17 +702,17 @@ class WinterDemo(PygameDemo):
 
     def _hole_gaze_view(self, local_time):
         inside_eye, inside_target = self._igloo_inside_view()
-        tilt = self._ease(self._clamp01(local_time / self.duration.hole_tilt))
-        return inside_eye, self._lerp(inside_target, self._hole_position(), tilt)
+        tilt = ease(local_time / self.duration.hole_tilt)
+        return inside_eye, lerp(inside_target, self._hole_position(), tilt)
 
     def _ascend_view(self, progress):
         start_eye, _ = self._igloo_inside_view()
-        centering = self._ease(self._clamp01(progress / 0.30))
+        centering = ease(progress / 0.30)
         eye = (start_eye[0] + (self.igloo.x - start_eye[0]) * centering,
                start_eye[1] + (self.ascend_top - start_eye[1]) * progress,
                start_eye[2] + (self.igloo.z - start_eye[2]) * centering)
         skyward = self._skyward_target(eye, progress)
-        return eye, self._lerp(self._hole_position(), skyward, self._ease(self._clamp01(progress / 0.22)))
+        return eye, lerp(self._hole_position(), skyward, ease(progress / 0.22))
 
     def _space_view(self, progress):
         eye = (self.igloo.x, self.ascend_top + progress * 16.0, self.igloo.z)
@@ -745,26 +724,30 @@ class WinterDemo(PygameDemo):
             self.eye, self.target = self._hole_gaze_view(local_time)
         else:
             rise = (local_time - self.duration.hole_gaze) / self.duration.ascend
-            self.eye, self.target = self._ascend_view(self._clamp01(rise))
+            self.eye, self.target = self._ascend_view(clamp01(rise))
 
     def _space_scene(self):
-        self.eye, self.target = self._space_view(self._clamp01((self.elapsed - self.ascend_end) / self.duration.space))
+        self.eye, self.target = self._space_view(clamp01((self.elapsed - self.ascend_end) / self.duration.space))
+
+    def _tallest_house_spot(self):
+        town = self.city.town_at(self.city.rows // 2, self.city.columns // 2)
+        houses = [(quarter, house) for quarter in town.quarters for house in quarter.houses]
+        quarter, house = max(houses, key=lambda placed: placed[1].total_height)
+        return town.x + quarter.x + house.x, town.z + quarter.z + house.z
 
     def _roof_house(self):
         if self.roof_house is None:
-            town = self.city.town_at(self.city.rows // 2, self.city.columns // 2)
-            tallest = None
-            for quarter in town.quarters:
-                for index, house in enumerate(quarter.houses):
-                    if tallest is None or house.total_height > tallest[0].total_height:
-                        tallest = (house, quarter, index,
-                                   (town.x + quarter.x + house.x, town.z + quarter.z + house.z))
-            spot = tallest[3]
+            spot = self._tallest_house_spot()
             self.roof_house = Hall(self.city.x + spot[0], self.city.y + self.hall_lift, self.city.z + spot[1])
             self.desks = self._create_desks(self.roof_house)
+            self.beat_laptops = self._pick_beat_laptops()
             self.big_screen = self._create_big_screen(self.roof_house)
+            self.screen_outline = ScreenOutline(self.big_screen)
             self.hall_neon_power = self.roof_house.neon_light_power
             self._clear_landing_plot(spot)
+            RoadJoiner(self.city, (self._hall_outline(spot),)).join()
+            if self.music_beats_per_minute is not None:
+                self.beat_windows = BeatWindows(self.city)
         return self.roof_house
 
     def _create_desks(self, hall):
@@ -777,9 +760,30 @@ class WinterDemo(PygameDemo):
                 desk = Desk(0.0, 0.0, row_z, laptop_count=2 + (row + column) % 2,
                             size=self.desk_layout.size, seed=row * 10 + column)
                 desk_span = (desk.length + self.desk_layout.gap) * self.desk_layout.size
-                desk.x = -hall.wall_x + self.desk_layout.wall_margin + desk.length * self.desk_layout.size / 2.0 + column * desk_span
+                desk.x = (-hall.wall_x + self.desk_layout.wall_margin
+                          + desk.length * self.desk_layout.size / 2.0 + column * desk_span)
                 desks.append(desk)
         return desks
+
+    def _pick_beat_laptops(self):
+        if self.music_beats_per_minute is None:
+            return ()
+        picked = []
+        for desk in reversed(self.desks):
+            colorful = [index for index in range(len(desk.laptops))
+                        if desk.screen_saturation(index) >= self.beat_laptop_least_saturation]
+            if colorful:
+                picked.append((desk, min(colorful, key=lambda index: index in desk.sitters)))
+        picked.sort(key=lambda choice: choice[1] in choice[0].sitters)
+        return tuple(picked[:self.beat_laptop_count])
+
+    def _switch_laptop_hues_to_music(self):
+        if not self.beat_laptops:
+            return
+        shifted = self._beat_plays() and math.floor(self._music_beat()) % 2 == 1
+        hue_shift = self.beat_laptop_hue_shift if shifted else 0.0
+        for desk, laptop_index in self.beat_laptops:
+            desk.screen_hue_shifts[laptop_index] = hue_shift
 
     def _desk_build_time(self, desk_index):
         build_start = self.rooftop_end + self.duration.desk_empty_hall + desk_index * self.delay.desk_start
@@ -800,7 +804,7 @@ class WinterDemo(PygameDemo):
         """1.0 until the desks are built, then fades down to hall_dark_level."""
         if not self.desks:
             return 1.0
-        darken = self._ease(self._clamp01((self.elapsed - self._hall_darken_start()) / self.duration.hall_darken))
+        darken = ease((self.elapsed - self._hall_darken_start()) / self.duration.hall_darken)
         return 1.0 - darken * (1.0 - self.hall_dark_level)
 
     def _dim_hall_neons(self, brightness):
@@ -837,7 +841,7 @@ class WinterDemo(PygameDemo):
         """The hall scene lasts until the camera reaches the screen view and Santa has spoken all wishes."""
         if not self.desks:
             return math.inf
-        return self._wishes_end() + 12
+        return self._wishes_end() + self.duration.credits
 
     def _current_wish(self):
         """Index into wish_parts of the wishes shown now, or None before and after them."""
@@ -922,14 +926,16 @@ class WinterDemo(PygameDemo):
         hall = self.roof_house
         self.tect_logo.face(((self.eye[0] - hall.x) / hall.size, (self.eye[1] - hall.y) / hall.size,
                              (self.eye[2] - hall.z) / hall.size))
-        remaining = 1.0 - self._clamp01(shown_time / self.tect_logo_entrance.spin)
+        remaining = 1.0 - clamp01(shown_time / self.tect_logo_entrance.spin)
         self.tect_logo.draw(spin=-360.0 * self.tect_logo_entrance.turns * remaining ** 3,
-                            growth=self._ease(self._clamp01(shown_time / self.tect_logo_entrance.growth)))
+                            growth=ease(shown_time / self.tect_logo_entrance.growth))
 
     def _draw_big_screen(self):
         appear = (self.elapsed - self._screen_appear_start()) / self.duration.screen_fade
         if appear >= 0.0:
-            self.big_screen.draw(self._ease(self._clamp01(appear)))
+            brightness = ease(appear)
+            self.big_screen.draw(brightness)
+            self.screen_outline.draw(brightness, self._music_beat() if self._beat_plays() else None)
 
     def _furnish_hall(self):
         self._draw_desks()
@@ -937,12 +943,22 @@ class WinterDemo(PygameDemo):
         self._draw_hall_santa()
         self._draw_tect_logo()
 
+    def _laptop_glow(self, desk_index):
+        if self.music_beats_per_minute is not None:
+            return self.steady_laptop_glow
+        return 0.85 + 0.15 * math.sin(self.elapsed * 4.0 + desk_index * 1.7)
+
     def _draw_desks(self):
+        self._switch_laptop_hues_to_music()
         for desk_index, desk in enumerate(self.desks):
             build_time = self._desk_build_time(desk_index)
             if build_time >= 0.0:
-                screen_glow = 0.85 + 0.15 * math.sin(self.elapsed * 4.0 + desk_index * 1.7)
-                desk.draw(screen_glow, int(build_time // self.delay.desk_item))
+                desk.draw(self._laptop_glow(desk_index), int(build_time // self.delay.desk_item))
+
+    def _hall_outline(self, spot):
+        half_across = self.roof_house.wall_x * self.roof_house.size + self.landing_margin
+        half_along = self.roof_house.length / 2.0 * self.roof_house.size + self.landing_margin
+        return spot[0] - half_across, spot[0] + half_across, spot[1] - half_along, spot[1] + half_along
 
     def _clear_landing_plot(self, spot):
         hall = self.roof_house
@@ -989,27 +1005,23 @@ class WinterDemo(PygameDemo):
     def _roof_view(self, turn=0.0):
         top = self._chimney_top()
         course = self._glide_direction()
-        right = self._unit(self._cross(course, (0.0, 1.0, 0.0)))
         back, lift, side = self.roof_camera_offset
         sweep = math.radians(turn)
         along = -back * math.cos(sweep) - side * math.sin(sweep)
         across = -back * math.sin(sweep) + side * math.cos(sweep)
-        eye = (top[0] + course[0] * along + right[0] * across,
-               top[1] + lift,
-               top[2] + course[2] * along + right[2] * across)
-        return eye, top
+        return shifted(top, (course, along), (right_of(course), across), (UP, lift)), top
 
     def _landing_scene(self):
-        settle = self._ease(self._clamp01((self.elapsed - self.glide_end) / self.duration.landing))
+        settle = ease((self.elapsed - self.glide_end) / self.duration.landing)
         course = self._glide_direction()
-        self.santa_ride.x, self.santa_ride.y, self.santa_ride.z = self._lerp(
+        self.santa_ride.x, self.santa_ride.y, self.santa_ride.z = lerp(
             self._glide_position(), self._landing_spot(), settle)
-        self.santa_ride.facing = math.degrees(math.atan2(course[0], course[2]))
+        self.santa_ride.facing = facing_degrees(course)
         self.santa_ride.pitch = 0.0
         glide_eye, glide_target = self._glide_view()
         roof_eye = self._roof_view(settle * self.landing_turn)[0]
-        self.eye = self._lerp(glide_eye, roof_eye, settle)
-        self.target = self._lerp(glide_target, self._rooftop_seat(), settle)
+        self.eye = lerp(glide_eye, roof_eye, settle)
+        self.target = lerp(glide_target, self._rooftop_seat(), settle)
 
     def _on_rooftop(self):
         return self.landing_end < self.elapsed <= self.rooftop_end
@@ -1033,17 +1045,17 @@ class WinterDemo(PygameDemo):
         entrance_eye = (hall.x + sway, hall.y + self.interior_camera.eye_height,
                         hall.z + half_length - self.interior_camera.eye_setback)
         entrance_target = (hall.x + sway * 0.3, hall.y + self.interior_camera.look_height, hall.z - half_length)
-        approach = self._ease(self._clamp01((self.elapsed - self._front_row_approach_start())
-                                            / self.duration.front_row_approach))
+        approach = ease((self.elapsed - self._front_row_approach_start())
+                                            / self.duration.front_row_approach)
         row_eye, row_target = self._front_row_view(hall, sway * self.front_row_camera.sway_left)
-        eye = self._lerp(entrance_eye, row_eye, approach)
-        target = self._lerp(entrance_target, row_target, approach)
-        forward = self._ease(self._clamp01((self.elapsed - self._screen_approach_start())
-                                           / self.duration.screen_approach))
+        eye = lerp(entrance_eye, row_eye, approach)
+        target = lerp(entrance_target, row_target, approach)
+        forward = ease((self.elapsed - self._screen_approach_start())
+                                           / self.duration.screen_approach)
         screen_eye = self._hall_point(hall, self.screen_view_eye, sway * self.front_row_camera.sway_left)
         screen_target = self._hall_point(hall, self.screen_view_target)
-        self.eye = self._lerp(eye, screen_eye, forward)
-        self.target = self._lerp(target, screen_target, forward)
+        self.eye = lerp(eye, screen_eye, forward)
+        self.target = lerp(target, screen_target, forward)
         self._show_wishes()
         self._show_credits()
 
@@ -1054,21 +1066,21 @@ class WinterDemo(PygameDemo):
         local = min(self.elapsed, self.rooftop_end) - self.landing_end
         course = self._glide_direction()
         self.santa_ride.x, self.santa_ride.y, self.santa_ride.z = self._landing_spot()
-        self.santa_ride.facing = math.degrees(math.atan2(course[0], course[2]))
+        self.santa_ride.facing = facing_degrees(course)
         self.santa_ride.pitch = 0.0
         self.santa_ride.carry_santa = False
         top = self._chimney_top()
         seat = self._rooftop_seat()
         if local <= self.duration.jump:
-            hop = self._clamp01(local / self.duration.jump)
-            spot = self._lerp(seat, top, hop)
+            hop = clamp01(local / self.duration.jump)
+            spot = lerp(seat, top, hop)
             self.rooftop_santa.x = spot[0]
             self.rooftop_santa.y = spot[1] + math.sin(math.pi * hop) * self.jump_arc
             self.rooftop_santa.z = spot[2]
             self.rooftop_santa.size = self.rooftop_santa_size
         else:
-            sink = self._ease(self._clamp01((local - self.duration.jump)
-                                            / (self.duration.rooftop - self.duration.jump)))
+            sink = ease((local - self.duration.jump)
+                                            / (self.duration.rooftop - self.duration.jump))
             self.rooftop_santa.x, self.rooftop_santa.z = top[0], top[2]
             self.rooftop_santa.y = top[1] - sink * self.rooftop_santa_size * 2.6
             self.rooftop_santa.size = self.rooftop_santa_size
@@ -1097,7 +1109,7 @@ class WinterDemo(PygameDemo):
 
     def _ending_darkness(self):
         """0.0 until the hall scene ends, then rises to 1.0 (black) over the ending fade."""
-        return self._clamp01((self.elapsed - self._interior_end()) / self.duration.ending_fade)
+        return clamp01((self.elapsed - self._interior_end()) / self.duration.ending_fade)
 
     def _draw_fade_to_black(self, opacity):
         glMatrixMode(GL_PROJECTION)
@@ -1133,7 +1145,7 @@ class WinterDemo(PygameDemo):
 
     def _draw(self):
         space_factor = self._space_factor()
-        sky = self._lerp(self.sky_color, self.space_color, space_factor)
+        sky = lerp(self.sky_color, self.space_color, space_factor)
         brightness = self._scene_brightness()
         self._dim_hall_neons(brightness)
         sky = tuple(channel * brightness for channel in sky)
@@ -1158,6 +1170,7 @@ class WinterDemo(PygameDemo):
         self._place_camera()
         self.space_backdrop.draw(self._nebula_brightness(), self.eye, self.target, self._nebula_travel())
         self.stars.draw(space_factor, self.eye)
+        self._draw_beat_stars(space_factor)
         glLightfv(GL_LIGHT0, GL_POSITION, (0.5, 1.0, 0.6, 0.0))
         if self._winter_visible():
             glEnable(GL_LIGHT1)
@@ -1186,6 +1199,8 @@ class WinterDemo(PygameDemo):
             glDisable(GL_LIGHT1)
         if self._gliding():
             self.city.draw()
+            if self.beat_windows is not None and self._beat_plays():
+                self.beat_windows.draw(self._music_beat())
             if self.roof_house is not None:
                 self.roof_house.draw(self._furnish_hall)
             if self._on_rooftop():

@@ -1,7 +1,6 @@
 import math
 import random
 from OpenGL.GL import *
-from OpenGL.GLU import *
 
 
 class Land:

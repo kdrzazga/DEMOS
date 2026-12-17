@@ -44,6 +44,7 @@ from demos.pixeloveole.main import PixeloveOle
 from demos.pixeloveole3.main import PixeloveOle3
 from demos.petscii.files.petsciidemo import PetsciiDemo
 from demos.WinterDemo26.main import WinterDemo
+from demos.WinterDemo27.main import WinterDemo27
 from demos.jack.main import JackDemo
 from demos.retro_glasses.main import RetroGlasses
 from demos.retro_neons.main import RetroNeons
@@ -79,6 +80,10 @@ def winter_demo(windowed, triggered, house_style):
     WinterDemo(windowed=windowed, triggered=triggered, house_style=house_style, classic=classic).run()
 
 
+def winter27_demo(windowed, triggered, house_style):
+    WinterDemo27(windowed=windowed, triggered=triggered).run()
+
+
 def retrosfera10_demo(windowed, triggered, house_style):
     shorts = any(arg.lower() in ("s", "shorts", "shorts-view") for arg in sys.argv[1:])
     Retrosfera10Demo(windowed=windowed, triggered=triggered, house_style=house_style, shorts=shorts).run()
@@ -105,13 +110,14 @@ DEMOS = {
     "po": pixelove_ole, #cannot be built to exe, due to execution loop
     "pixeloveole3": pixelove_ole3,
     "winter": winter_demo,
+    "winter27": winter27_demo,
     "retrosfera10": retrosfera10_demo,
     "jack": jack_demo,
     "glasses": retro_glasses,
     "neons": retro_neons,
 }
 
-DEFAULT_DEMO = "winter"
+DEFAULT_DEMO = "winter27"
 
 
 def close_boot_splash():

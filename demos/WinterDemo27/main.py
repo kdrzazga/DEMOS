@@ -85,7 +85,8 @@ class WinterDemo27(PygameDemo):
         self.lean_target_height = 0.6
         self.penguin_lane_behind_caption = 1.3
         self.penguin_start_x = -11.0
-        self.penguin_end_x = 15.0
+        self.penguin_exit_x = 15.0
+        self.last_penguin_reported = False
         self.reveal_target_shift = 0.8
         self.sway_radius = 16.0
         self.sway_height = 5.0
@@ -126,8 +127,10 @@ class WinterDemo27(PygameDemo):
         self.logo = SnowLogo(self.logo_path, caption.row_right(len(caption.rows) - 1),
                              caption.bottom_z + self.logo_gap, self.logo_width, self.land.surface_height)
         self.ice_caption = IceCaption(caption, self.land.surface_height, seed=27)
+        camera_position, _ = self._lean_view()
         self.penguin_parade = PenguinParade(caption.top_z - self.penguin_lane_behind_caption, self.penguin_start_x,
-                                            self.penguin_end_x, self.land.surface_height)
+                                            camera_position[0], self.penguin_exit_x, self.land.surface_height,
+                                            camera_position)
         self.snow = Snow(220, (-22.0, 22.0, -20.0, 20.0, -1.5, 18.0))
 
     def _second_meadow_center(self):
@@ -266,6 +269,12 @@ class WinterDemo27(PygameDemo):
             self.eye = tuple(start + (end - start) * lean for start, end in zip(self.eye, lean_eye))
             self.target = tuple(start + (end - start) * lean for start, end in zip(self.target, lean_target))
 
+    def _report_last_penguin_midway(self):
+        last_walker = self.penguin_parade.walkers[-1]
+        if not self.last_penguin_reported and last_walker.arrived:
+            self.last_penguin_reported = True
+            print("last penguin stopped at screen center, duration " + str(Globals.get_duration()))
+
     def _leaning_for(self):
         return self._ice_caption_for() - self.ice_caption.duration() - self.lean_hold
 
@@ -397,6 +406,7 @@ class WinterDemo27(PygameDemo):
         self._play_scene()
         self.ice_caption.update(self._ice_caption_for(), delta_seconds)
         self.penguin_parade.update(self._leaning_for())
+        self._report_last_penguin_midway()
         self._note_music_end()
         self._finish_when_dark()
         self._draw()

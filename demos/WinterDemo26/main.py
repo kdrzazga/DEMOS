@@ -26,8 +26,8 @@ from lib.pygame_demo import PygameDemo
 from lib.space.saturn import Saturn
 from lib.space.mars import Mars
 from lib.space.earth import Earth
-from lib.winter_demo.santa_ride import SantaRide
-from lib.winter_demo.santa_claus import SantaClaus
+from demos.WinterDemo26.santa_ride import SantaRide
+from demos.WinterDemo26.santa_claus import SantaClaus
 from lib.urban.city_factory import CityFactory
 from demos.WinterDemo26.hall import Hall
 from demos.WinterDemo26.road_joiner import RoadJoiner

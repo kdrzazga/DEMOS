@@ -75,7 +75,6 @@ class DemonModel:
         self.membrane_half_thickness = 0.004
         self.membrane_vein_count = 4
         self.membrane_vein_darkening = 0.35
-        self.wing_chest_span = 0.25
         self.wing_hinge_start = 0.14
         self.wing_hinge_span = 0.5
         self.wingtip_hinge_start = 0.85
@@ -90,7 +89,7 @@ class DemonModel:
         return tuple((point[0] - self.leg_inset, point[1], point[2]) for point in points)
 
     def build_skeleton(self):
-        radii = {"pelvis": 0.15, "chest": 0.24, "head": 0.24, "upper_arm": 0.085, "forearm": 0.07, "thigh": 0.08,
+        radii = {"pelvis": 0.15, "chest": 0.24, "head": 0.09, "upper_arm": 0.085, "forearm": 0.07, "thigh": 0.08,
                  "shin": 0.05, "foot": 0.04, "hand": 0.05, "waist_blend": 0.10, "neck_blend": 0.06,
                  "shoulder_blend": 0.08, "elbow_blend": 0.05, "wrist_blend": 0.03, "hip_blend": 0.07,
                  "knee_blend": 0.04, "ankle_blend": 0.03}
@@ -121,7 +120,6 @@ class DemonModel:
             self.tail, self.tail_bones = self.built(self.build_tail, ("tail",))
             self.tail_along = self.centerline_fractions(self.tail[0], self.tail_points)
         self.wings, self.wing_bones = self.built(self.build_wings, ("chest",))
-        self.attach_wings_to_chest()
         self.prepare_wing_hinges()
         heights = self.body[0][:, 1]
         if self.tail is not None:
@@ -143,14 +141,6 @@ class DemonModel:
         distances = numpy.linalg.norm(positions[:, None, :] - centerline[None, :, :], axis=-1)
         return (distances.argmin(axis=1) / (self.tail_centerline_samples - 1)).astype(numpy.float32)
 
-    def attach_wings_to_chest(self):
-        _, overrides, _ = self.wing_bones
-        chest = self.skeleton.bones[self.skeleton.index["chest"]]
-        positions = self.wings[0].astype(numpy.float64)
-        rising = smoothstep((positions - chest.pivot) @ chest.axis / chest.blend_radius)
-        outward = smoothstep((numpy.abs(positions[:, 0]) - self.wing_flank[0]) / self.wing_chest_span)
-        overrides[:] = numpy.maximum(rising, outward)
-
     def prepare_wing_hinges(self):
         positions = self.wings[0]
         shoulder_reach = self.wing_shoulder[0]
@@ -168,6 +158,7 @@ class DemonModel:
     def build_body(self):
         self.use_bones("pelvis", "chest")
         self.build_torso()
+        self.use_bones("pelvis", "chest", "upper_arm_r", "upper_arm_l", "thigh_r", "thigh_l")
         self.build_muscles()
         self.use_bones("chest", "head")
         self.build_neck()
@@ -176,9 +167,11 @@ class DemonModel:
         for side in (1.0, -1.0):
             self.use_bones("head")
             self.build_horns(side)
+            self.use_bones(side_name("upper_arm", side), side_name("forearm", side))
             self.build_arm(side)
             self.use_bones(side_name("forearm", side), side_name("hand", side))
             self.build_hand(side)
+            self.use_bones(side_name("thigh", side), side_name("shin", side), side_name("foot", side))
             self.build_leg(side)
 
     def build_torso(self):
@@ -195,17 +188,14 @@ class DemonModel:
     def build_muscles(self):
         sculptor = self.sculptor
         for side in (1.0, -1.0):
-            self.use_bones("chest")
             sculptor.ellipsoid(mirrored((0.15, 1.32, -0.07), side), (side * -0.35, 1.0, -0.1), 0.17, 0.07, 0.07,
                                self.skin, up_hint=(0.0, 0.0, 1.0))
             sculptor.ellipsoid(mirrored((0.11, 1.61, -0.04), side), (side, -0.4, 0.0), 0.12, 0.06, 0.06, self.skin)
-            self.use_bones(side_name("upper_arm", side))
             sculptor.ellipsoid(mirrored((0.28, 1.52, -0.01), side), (side * 0.45, -1.0, 0.05), 0.11, 0.10, 0.095,
                                self.skin, up_hint=(0.0, 0.0, 1.0), rings=20, segments=24)
             for plate in range(3):
                 sculptor.spike(mirrored((0.30, 1.60, -0.05 + plate * 0.04), side), (side * 0.8, 0.8, -0.2 + plate * 0.1),
                                0.10 - plate * 0.015, 0.022, self.spike_color, curl=(0.0, 0.0, -0.1))
-            self.use_bones(side_name("thigh", side))
             sculptor.ellipsoid(mirrored((0.10, 0.94, -0.04), side), (side * 0.2, -1.0, 0.3), 0.09, 0.085, 0.08,
                                self.skin, up_hint=(0.0, 0.0, 1.0))
 
@@ -279,7 +269,6 @@ class DemonModel:
 
     def build_arm(self, side):
         sculptor = self.sculptor
-        self.use_bones(side_name("upper_arm", side))
         sculptor.tube(mirrored_all(self.upper_arm_points, side),
                       ((0.0, 0.085, 0.085), (0.5, 0.075, 0.075), (1.0, 0.065, 0.065)), self.skin, rings=18,
                       segments=24, up_hint=(0.0, 0.0, 1.0))
@@ -288,7 +277,6 @@ class DemonModel:
                            up_hint=(0.0, 0.0, 1.0))
         sculptor.ellipsoid(mirrored((0.37, 1.36, -0.07), side), arm_axis, 0.11, 0.055, 0.05, self.skin,
                            up_hint=(0.0, 0.0, 1.0))
-        self.use_bones(side_name("forearm", side))
         sculptor.ellipsoid(mirrored(self.forearm_points[0], side), (0.0, -1.0, 0.2), 0.065, 0.065, 0.065,
                            self.skin)
         sculptor.tube(mirrored_all(self.forearm_points, side),
@@ -322,11 +310,9 @@ class DemonModel:
 
     def build_leg(self, side):
         sculptor = self.sculptor
-        self.use_bones(side_name("thigh", side))
         sculptor.tube(mirrored_all(self.thigh_points, side),
                       ((0.0, 0.085, 0.085), (0.5, 0.075, 0.075), (1.0, 0.055, 0.055)), self.skin, rings=16,
                       segments=22, up_hint=(0.0, 0.0, 1.0))
-        self.use_bones(side_name("shin", side))
         knee = self.thigh_points[-1]
         sculptor.ellipsoid(mirrored((knee[0], knee[1], knee[2] + 0.01), side), (0.0, -1.0, 0.2), 0.05, 0.05,
                            0.045, self.skin, up_hint=(0.0, 0.0, 1.0))
@@ -337,7 +323,6 @@ class DemonModel:
                       segments=20, up_hint=(0.0, 0.0, 1.0))
         sculptor.ellipsoid(mirrored(self.inward((0.15, 0.57, 0.005))[0], side), (0.0, -1.0, 0.45), 0.07, 0.045, 0.045, self.skin,
                            up_hint=(0.0, 0.0, 1.0))
-        self.use_bones(side_name("foot", side))
         sculptor.tube(mirrored_all(self.instep_points, side), ((0.0, 0.032, 0.03), (1.0, 0.03, 0.025)),
                       self.skin, rings=10, segments=16, up_hint=(0.0, 0.0, 1.0))
         ankle = self.instep_points[0]

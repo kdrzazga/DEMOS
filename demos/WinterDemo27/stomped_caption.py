@@ -163,8 +163,6 @@ class CaptionStomp:
             for thrower in self.fight.throwers:
                 if not thrower.fighting and thrower.route.finished():
                     self.fight.rejoin(thrower, self.rejoin_center, self.rejoin_targets)
-            if all(thrower.fighting for thrower in self.fight.throwers):
-                self.state = "fighting_again"
 
     def caption_center(self):
         return (self.caption.center_x, self.ground_height(self.caption.center_x, self.caption.center_z),

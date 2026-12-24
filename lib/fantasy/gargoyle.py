@@ -127,6 +127,8 @@ class Gargoyle(Demon):
         self.settled = not self.acting
 
     def pose_wings(self):
+        self.wing_positions[:, 2] = self.model.wings[0][:, 2]
+        self.wing_normals[:, 2] = self.model.wings[1][:, 2]
         super().pose_wings()
         if self.acting:
             return

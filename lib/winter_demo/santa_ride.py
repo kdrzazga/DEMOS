@@ -7,10 +7,10 @@ from OpenGL.GLU import *
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
 
-from demos.WinterDemo26.sleigh import Sleigh
-from demos.WinterDemo26.tube import sweep_tube_3d
-from demos.WinterDemo26.santa_claus import SantaClaus
-from demos.WinterDemo26.reindeer import Reindeer
+from lib.winter_demo.sleigh import Sleigh
+from lib.winter_demo.tube import sweep_tube_3d
+from lib.winter_demo.santa_claus import SantaClaus
+from lib.winter_demo.reindeer import Reindeer
 
 
 class SantaRide:

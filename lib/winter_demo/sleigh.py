@@ -3,7 +3,7 @@ import random
 from OpenGL.GL import *
 from OpenGL.GLU import *
 
-from demos.WinterDemo26.tube import sweep_tube
+from lib.winter_demo.tube import sweep_tube
 
 
 class Sleigh:
@@ -40,6 +40,11 @@ class Sleigh:
 
         self.quadric = gluNewQuadric()
         gluQuadricNormals(self.quadric, GLU_SMOOTH)
+        self.display_list = self._compile()
+
+    def repaint(self, body_color):
+        self.body_color = body_color
+        glDeleteLists(self.display_list, 1)
         self.display_list = self._compile()
 
     def seat_position(self):

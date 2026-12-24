@@ -1,26 +1,29 @@
 import math
+from concurrent.futures import ThreadPoolExecutor
 
 import numpy
 from OpenGL.GL import *
 
+from demos.divided.ambush import Hunt, HuntCamera, HuntingGargoyle, SneakingPazure, SneakRoute, WingedGargoyleModel
+from demos.divided.beasts import BridgeTroll, Howler
 from demos.divided.chairs import Chair, Stool, build_chairs
 from demos.divided.dead_land import DeadLandScene
+from demos.divided.people import Count, VioletCountModel, Wizard
+from demos.divided.twilight import LongShadows, SunShafts, TwilightLand, TwilightSky
 from lib.animals.dragon import StatueMesh, catmull_rom, mottling, surface_normals, unit_or_fallback
 from lib.fantasy.anatomy import smoothstep
 from lib.fantasy.gargoyle import Gargoyle, GargoyleModel
+from lib.fantasy.gpu_mesh import DetailGovernor, StaticMesh, SwiftFigure, View
 from lib.fantasy.scenes.bridge import LavaBridgeScene, SineNoise
 from lib.fantasy.scenes.tower import CameraFlight, TowerScene
-from lib.fantasy.sorcerer import Sorcerer
 from lib.fantasy.tower import DarkTower, DarkTowerModel
-from lib.fantasy.vampire import Vampire, VioletVampireModel
-from lib.fantasy.werewolf import Werewolf
 
 
-def draw_mesh(positions, normals, colors, indices):
-    glVertexPointer(3, GL_FLOAT, 0, positions)
-    glNormalPointer(GL_FLOAT, 0, normals)
-    glColorPointer(3, GL_FLOAT, 0, colors)
-    glDrawElements(GL_TRIANGLES, len(indices), GL_UNSIGNED_INT, indices)
+class SwiftGargoyle(SwiftFigure, Gargoyle):
+
+    def __init__(self, height, model):
+        super().__init__(height, model)
+        self.accelerate()
 
 
 class TowerWithRoom(DarkTowerModel):
@@ -256,14 +259,28 @@ class StackedTower(DarkTower):
 
     def __init__(self, model):
         super().__init__(model)
-        self.display_lists = None
+        self.meshes = (StaticMesh(model.body, 1.5), StaticMesh(model.floor_module), StaticMesh(model.horn_module))
+        self.view = None
+        self.offset = (0.0, 0.0, 0.0)
+        self.world_scale = 1.0
 
-    def compiled(self, arrays):
-        number = glGenLists(1)
-        glNewList(number, GL_COMPILE)
-        self.draw(*arrays)
-        glEndList()
-        return number
+    def upload(self):
+        for mesh in self.meshes:
+            mesh.upload()
+
+    def look_from(self, view, offset, world_scale):
+        self.view = view
+        self.world_scale = world_scale
+        self.offset = numpy.asarray(offset) + world_scale * numpy.asarray(self.position, dtype=numpy.float64)
+
+    def floor_seen(self, bottom):
+        if self.view is None:
+            return True
+        reach = max(float(numpy.abs(mesh.lows[:, (0, 2)]).max()) for mesh in self.meshes[1:])
+        top = max(float(mesh.highs[:, 1].max()) for mesh in self.meshes[1:])
+        low = self.offset + self.world_scale * numpy.array((-reach, bottom - 0.5, -reach))
+        high = self.offset + self.world_scale * numpy.array((reach, bottom + top, reach))
+        return self.view.sees_box(low, high)
 
     @staticmethod
     def floor_transform(bottom, scale, turn):
@@ -294,16 +311,15 @@ class StackedTower(DarkTower):
         glEnableClientState(GL_VERTEX_ARRAY)
         glEnableClientState(GL_NORMAL_ARRAY)
         glEnableClientState(GL_COLOR_ARRAY)
-        if self.display_lists is None:
-            self.display_lists = tuple(self.compiled(arrays) for arrays in (model.body, model.floor_module,
-                                                                             model.horn_module))
-        body, floor, horns = self.display_lists
-        glCallList(body)
+        body, floor, horns = self.meshes
+        body.draw(self.view, self.offset, self.world_scale)
         for bottom, scale, turn, horned in model.floor_instances:
+            if not self.floor_seen(bottom):
+                continue
             self.floor_transform(bottom, scale, turn)
-            glCallList(floor)
+            floor.draw()
             if horned:
-                glCallList(horns)
+                horns.draw()
             glPopMatrix()
         glDisable(GL_LIGHTING)
         strength = self.window_strength()
@@ -324,6 +340,8 @@ class BigTowerScene(TowerScene):
     def __init__(self):
         self.wide_plateau_radius = 5.2
         self.river_shift = 4.5
+        self.lava_interval = 3
+        self.frames = 0
         self.wide_terrain_extent = ((-12.0, 13.0), (-12.0, 10.0))
         super().__init__()
 
@@ -334,6 +352,14 @@ class BigTowerScene(TowerScene):
         self.plateau_radius = self.wide_plateau_radius
         self.terrain_extent = self.wide_terrain_extent
         return super().build_terrain()
+
+    def update(self, seconds):
+        self.seconds += seconds
+        self.frames += 1
+        self.tower.update(seconds)
+        if self.frames % self.lava_interval == 0:
+            self.lava.paint(self.seconds)
+        self.embers.update(seconds)
 
 
 class Region:
@@ -346,6 +372,10 @@ class Region:
         self.rect = (self.offset[0] + scale * left, self.offset[0] + scale * right,
                      self.offset[2] + scale * back, self.offset[2] + scale * front)
         self.awake_distance = 70.0
+        self.figure_distance = 60.0
+        self.depths_and_heights = (-6.0, 80.0)
+        self.chunk_length = 5.0
+        self.meshes = ()
 
     def to_world(self, point):
         return self.offset + self.scale * numpy.asarray(point, dtype=numpy.float64)
@@ -372,6 +402,24 @@ class Region:
     def awake(self, eye):
         return float(self.distance_outside(eye[0], eye[2])) < self.awake_distance
 
+    def bake(self):
+        self.meshes = tuple(StaticMesh(arrays, self.chunk_length) for arrays in self.static_meshes())
+
+    def upload(self):
+        for mesh in self.meshes:
+            mesh.upload()
+
+    def draw_static(self, view):
+        self.begin()
+        for mesh in self.meshes:
+            mesh.draw(view, self.offset, self.scale)
+        self.end()
+
+    def seen_by(self, view):
+        left, right, back, front = self.rect
+        bottom, top = self.depths_and_heights
+        return view.sees_box((left, bottom, back), (right, top, front))
+
     def begin(self):
         glPushMatrix()
         glTranslatef(*self.offset)
@@ -394,8 +442,11 @@ class Region:
                            self.scaled_attenuation(scene.lava_light_attenuation)))
         return lights
 
-    def update(self, seconds):
+    def update(self, seconds, eye):
         self.scene.update(seconds)
+
+    def near_enough(self, eye, place):
+        return float(numpy.linalg.norm(numpy.asarray(place) - eye)) < self.figure_distance
 
 
 class DeadLandRegion(Region):
@@ -409,7 +460,7 @@ class DeadLandRegion(Region):
     def static_meshes(self):
         return self.scene.static_meshes()
 
-    def render_effects(self):
+    def render_effects(self, view):
         self.scene.render_effects()
 
 
@@ -431,7 +482,7 @@ class TowerRegion(Region):
         self.outward = outward
         lamp = window - outward * self.room_light_back_from_window
         self.room_light = self.to_world((lamp[0], (floor + ceiling) / 2.0, lamp[2]))
-        self.sorcerer = Sorcerer(self.sorcerer_height)
+        self.sorcerer = Wizard(self.sorcerer_height)
         self.sorcerer.acting = False
         self.sorcerer.talking = True
         standing = window - outward * self.sorcerer_back_from_window
@@ -450,10 +501,10 @@ class TowerRegion(Region):
         self.gargoyle_shade = "grey"
         self.seated_eye_height = 1.0
         self.arch_pass_height = 0.85
-        self.vampire = Vampire(self.sorcerer_height)
-        self.werewolf = Werewolf(self.sorcerer_height * self.werewolf_size)
-        self.violet_vampire = Vampire(self.sorcerer_height * self.violet_vampire_size, VioletVampireModel())
-        self.gargoyle = Gargoyle(self.sorcerer_height * self.violet_vampire_size, GargoyleModel(self.gargoyle_shade))
+        self.vampire = Count(self.sorcerer_height)
+        self.werewolf = Howler(self.sorcerer_height * self.werewolf_size)
+        self.violet_vampire = Count(self.sorcerer_height * self.violet_vampire_size, VioletCountModel())
+        self.gargoyle = SwiftGargoyle(self.sorcerer_height * self.violet_vampire_size, GargoyleModel(self.gargoyle_shade))
         self.chairs = self.place_chairs(floor, math.atan2(outward[0], outward[2]))
         self.chair_mesh = build_chairs(self.chairs)
         self.vampire.sit(self.chairs[self.vampire_chair])
@@ -462,6 +513,8 @@ class TowerRegion(Region):
         self.gargoyle.perch_on(self.chairs[self.gargoyle_stool])
         self.sitters = (self.vampire, self.werewolf, self.violet_vampire)
         self.figures = (*self.sitters, self.gargoyle)
+        self.indoor_distance = 40.0
+        self.chairs_baked = StaticMesh(self.chair_mesh)
 
     def place_chairs(self, floor, facing):
         seat_height, seat_depth = self.vampire.natural_seat()
@@ -480,27 +533,44 @@ class TowerRegion(Region):
     def static_meshes(self):
         return self.scene.terrain, self.scene.scenery, self.scene.tower.model.room
 
-    def update(self, seconds):
-        super().update(seconds)
+    def update(self, seconds, eye):
+        super().update(seconds, eye)
+        if not self.near_enough(eye, self.window):
+            return
         self.sorcerer.update(seconds)
         for figure in self.figures:
             figure.update(seconds)
 
-    def render_effects(self):
+    def upload(self):
+        super().upload()
+        self.scene.tower.upload()
+        self.chairs_baked.upload()
+        for figure in (self.sorcerer, *self.figures):
+            figure.upload()
+
+    def render_effects(self, view):
         self.begin()
         self.scene.lava.render()
+        self.scene.tower.look_from(view, self.offset, self.scale)
         self.scene.tower.render()
         self.scene.embers.render()
         self.end()
-        glEnableClientState(GL_VERTEX_ARRAY)
-        glEnableClientState(GL_NORMAL_ARRAY)
-        glEnableClientState(GL_COLOR_ARRAY)
-        draw_mesh(*self.chair_mesh)
-        glDisableClientState(GL_COLOR_ARRAY)
-        glDisableClientState(GL_NORMAL_ARRAY)
-        glDisableClientState(GL_VERTEX_ARRAY)
-        self.sorcerer.render()
-        for figure in self.figures:
+        if view.distance(self.window) < self.indoor_distance:
+            glEnableClientState(GL_VERTEX_ARRAY)
+            glEnableClientState(GL_NORMAL_ARRAY)
+            glEnableClientState(GL_COLOR_ARRAY)
+            self.chairs_baked.draw()
+            glDisableClientState(GL_COLOR_ARRAY)
+            glDisableClientState(GL_NORMAL_ARRAY)
+            glDisableClientState(GL_VERTEX_ARRAY)
+            for figure in self.figures:
+                self.render_figure(figure, view)
+        self.render_figure(self.sorcerer, view)
+
+    @staticmethod
+    def render_figure(figure, view):
+        middle = numpy.asarray(figure.position) + (0.0, figure.height / 2.0, 0.0)
+        if figure.look_from(view, middle, figure.height):
             figure.render()
 
 
@@ -508,8 +578,15 @@ class BridgeRegion(Region):
 
     def __init__(self, offset, scale):
         scene = LavaBridgeScene()
+        scene.troll = self.replacement(scene.troll)
         super().__init__(scene, offset, scale, (scene.terrain_extent, (scene.river_start, scene.river_end)))
         self.troll_spot = self.to_world((scene.troll_spot, scene.deck_top, 0.0))
+
+    @staticmethod
+    def replacement(old_troll):
+        troll = BridgeTroll(old_troll.height)
+        troll.position, troll.yaw = old_troll.position, old_troll.yaw
+        return troll
 
     def lava_lights(self):
         return self.river_lights()
@@ -517,11 +594,136 @@ class BridgeRegion(Region):
     def static_meshes(self):
         return self.scene.terrain, self.scene.structures
 
-    def render_effects(self):
+    def update(self, seconds, eye):
+        scene = self.scene
+        if self.near_enough(eye, self.troll_spot):
+            scene.update(seconds)
+            return
+        scene.seconds += seconds
+        scene.lava.paint(scene.seconds)
+        scene.embers.update(seconds)
+
+    def upload(self):
+        super().upload()
+        self.scene.troll.upload()
+
+    def render_effects(self, view):
+        troll = self.scene.troll
+        size = troll.height * self.scale
+        middle = self.to_world(troll.position) + (0.0, size / 2.0, 0.0)
         self.begin()
         self.scene.lava.render()
-        self.scene.troll.render()
+        if troll.look_from(view, middle, size, 2.5 * size):
+            troll.render()
         self.scene.embers.render()
+        self.end()
+
+
+class TwilightRegion(Region):
+
+    def __init__(self, offset):
+        self.pazure_height = 1.5
+        self.gargoyle_height = 1.4
+        self.gargoyle_shades = ("grey", "brown", "light grey", "grey", "brown", "light grey")
+        self.step_length = 0.46
+        self.approach_seconds = 7.0
+        self.approach_eye = (-26.0, 3.4, 12.0)
+        self.approach_target = (-6.0, 1.4, 1.0)
+        self.route = SneakRoute(self.step_length)
+        scene = TwilightLand(self.route.points, self.route.waypoints[:-1], self.sight_lines)
+        super().__init__(scene, offset, 1.0, scene.terrain_extent)
+        self.story_seconds = 0.0
+        self.shown_seconds = None
+        self.sunlight_color = numpy.array((1.0, 0.58, 0.29))
+        self.shaded_share = 0.16
+        self.sunlight_share = 1.0
+        self.shafts = SunShafts(scene, self.route.points.mean(axis=0), scene.generator)
+        self.long_shadows = LongShadows(scene)
+        self.pazure = SneakingPazure(self.pazure_height, self.route)
+        models = {shade: WingedGargoyleModel(shade) for shade in dict.fromkeys(self.gargoyle_shades)}
+        self.gargoyles = tuple(HuntingGargoyle(self.gargoyle_height, models[shade], number)
+                               for number, shade in enumerate(self.gargoyle_shades))
+        self.hunt = Hunt(self.route, scene.boulders, scene.ground_height, self.gargoyles, self.camera_track(),
+                         scene.sun_direction)
+        self.posing = ThreadPoolExecutor(3)
+        self.act(0.0)
+
+    def local_keyframes(self, ground):
+        shots = HuntCamera(self.route, ground).keyframes()
+        return [(-self.approach_seconds, self.approach_eye, self.approach_target), *shots]
+
+    def local_flight(self, ground):
+        return CameraFlight([(seconds + self.approach_seconds, eye, target)
+                             for seconds, eye, target in self.local_keyframes(ground)])
+
+    def camera_track(self):
+        flight = self.local_flight(self.scene.ground_height)
+        times = numpy.arange(0.0, self.route.duration, 0.25)
+        return times, numpy.array([flight.view(seconds + self.approach_seconds)[0] for seconds in times])
+
+    def sight_lines(self, ground):
+        flight = self.local_flight(ground)
+        eyes, targets = [], []
+        for seconds in numpy.arange(self.approach_seconds, flight.duration, 0.2):
+            eye, _ = flight.view(seconds)
+            x, z = self.route.place(seconds - self.approach_seconds)
+            for height in (0.45, 1.2):
+                eyes.append(eye)
+                targets.append((x, float(ground(x, z)) + height, z))
+        return numpy.array(eyes), numpy.array(targets)
+
+    def story_keyframes(self, arrival):
+        return [(arrival + self.approach_seconds + seconds, tuple(self.to_world(eye)), tuple(self.to_world(target)))
+                for seconds, eye, target in self.local_keyframes(self.scene.ground_height)]
+
+    def lava_lights(self):
+        return [(self.to_world(place), color, attenuation) for place, color, attenuation in self.pazure.fire_lights()]
+
+    def static_meshes(self):
+        return self.scene.terrain, self.scene.scenery
+
+    def act(self, seconds):
+        hunt, story = self.hunt, self.story_seconds
+        turn = hunt.threat_turn(self.pazure, story)
+        menace = hunt.menace(story)
+        prey = self.pazure.whereabouts(story, self.scene.ground_height)
+        posed = [self.posing.submit(gargoyle.act, story, seconds, prey, menace) for gargoyle in self.gargoyles]
+        self.pazure.act(story, seconds, prey, turn)
+        for pose in posed:
+            pose.result()
+        self.shown_seconds = story
+
+    def update(self, seconds, eye):
+        if self.story_seconds > 0.0 or self.shown_seconds != self.story_seconds:
+            self.act(seconds)
+
+    def upload(self):
+        super().upload()
+        for figure in (self.pazure, *self.gargoyles):
+            figure.upload()
+
+    def sunlit_figures(self):
+        figures = (*self.gargoyles, self.pazure)
+        middles = [numpy.asarray(figure.position) + (0.0, 0.55 * figure.height, 0.0) for figure in figures]
+        return tuple(zip(figures, map(float, self.scene.shadows.sunlight_at(middles))))
+
+    def render_figure(self, figure, view, sunlight):
+        middle = self.to_world(figure.position) + (0.0, figure.height / 2.0, 0.0)
+        if not figure.look_from(view, middle, figure.height, 1.6 * figure.height):
+            return
+        share = self.sunlight_share * (self.shaded_share + (1.0 - self.shaded_share) * sunlight)
+        glLightfv(GL_LIGHT7, GL_DIFFUSE, (*(self.sunlight_color * share), 1.0))
+        glLightfv(GL_LIGHT7, GL_SPECULAR, (*(self.sunlight_color * share), 1.0))
+        figure.render()
+
+    def render_effects(self, view):
+        figures = self.sunlit_figures()
+        self.begin()
+        self.long_shadows.render([(figure.position, figure.height, 0.24 * figure.height, sunlight)
+                                  for figure, sunlight in figures])
+        for figure, sunlight in figures:
+            self.render_figure(figure, view, sunlight)
+        self.shafts.render(view.eye - self.offset, self.story_seconds)
         self.end()
 
 
@@ -533,25 +735,40 @@ class DividedWorld:
         self.dead_land = DeadLandScene()
         self.tower = TowerRegion((126.0, 0.0, 0.0), 2.5)
         self.bridge = BridgeRegion((265.0, 0.0, 0.0), 2.0)
-        self.regions = (DeadLandRegion(self.dead_land), self.tower, self.bridge)
-        self.extent = ((-215.0, 300.0), (-46.0, 26.0))
+        self.twilight = TwilightRegion((440.0, 0.0, 0.0))
+        self.regions = (DeadLandRegion(self.dead_land), self.tower, self.bridge, self.twilight)
+        self.extent = ((-215.0, 500.0), (-46.0, 26.0))
         self.filler_step = 1.0
         self.edge_blend = 10.0
-        self.world_ends = (-195.0, 285.0)
+        self.world_ends = (-195.0, 482.0)
         self.ground_color = (0.11, 0.10, 0.095)
         self.mountain_color = (0.09, 0.095, 0.11)
         self.mountain_line = -31.0
         self.mountain_retreat = 11.0
-        self.mountain_span = (-230.0, 320.0)
+        self.mountain_span = (-230.0, 520.0)
+        self.mountain_columns = 3270
         self.lava_light_slots = 6
+        self.governor = DetailGovernor()
         self.specular = (0.06, 0.06, 0.08, 1.0)
         self.ground_noise = SineNoise(self.generator, 5, 0.35, 2)
         self.detail_noise = SineNoise(self.generator, 4, 1.6, 2)
         self.ridge_noise = SineNoise(self.generator, 5, 1.0, 1)
         self.sky = self.dead_land.sky
+        self.twilight_sky = TwilightSky(self.twilight.scene.sun_direction, self.generator)
+        self.dusk = 0.0
+        self.dusk_edges = (325.0, 395.0)
+        self.dusk_fog_color = (0.33, 0.205, 0.215, 1.0)
+        self.dusk_fog_density = 0.021
+        self.dusk_ambient = (0.17, 0.13, 0.19, 1.0)
+        self.dusk_glow_direction = (-0.25, 1.0, 0.45)
+        self.dusk_glow_color = (0.30, 0.22, 0.34, 1.0)
+        self.hunt_start = 0.0
         self.filler = self.build_filler()
         self.mountains = self.build_mountains()
         self.flight = CameraFlight(self.flight_keyframes())
+        self.landscape = (StaticMesh(self.filler, 24.0), StaticMesh(self.mountains, 24.0))
+        for region in self.regions:
+            region.bake()
 
     def barren_height(self, x, z):
         left, right = self.world_ends
@@ -602,7 +819,7 @@ class DividedWorld:
     def build_mountains(self):
         mesh = StatueMesh()
         for retreat, peak, base, wiggle, offset in ((0.0, 7.5, 2.5, 0.22, 0.0), (6.0, 3.2, 1.2, 0.35, 1.7)):
-            x = numpy.linspace(*self.mountain_span, 2400)
+            x = numpy.linspace(*self.mountain_span, self.mountain_columns)
             rise = numpy.linspace(0.0, 1.0, 14)[:, None]
             ridge = 1.0 - numpy.abs(numpy.sin(x * wiggle + offset))
             noise = 0.5 + 0.5 * self.ridge_noise(x * 0.1 + offset)
@@ -642,8 +859,12 @@ class DividedWorld:
                   (120.0, (troll[0] - 3.0, troll[1] + 0.9, 5.5), tuple(troll + (0.0, 0.8, 0.0))),
                   (127.0, (troll[0] + 3.0, troll[1] + 1.6, 5.0), tuple(troll + (0.0, 0.8, 0.0))),
                   (134.0, (troll[0] + 8.0, troll[1] + 3.0, 10.0), bridge_middle),
-                  (138.0, (troll[0] + 8.0, troll[1] + 3.0, 10.0), bridge_middle)]
-        return dead_land_leg + [(last + time, eye, target) for time, eye, target in onward]
+                  (143.0, (310.0, 4.6, 12.5), (350.0, 2.6, 2.0)),
+                  (151.0, (358.0, 4.4, 13.0), (398.0, 2.4, 1.0))]
+        arrival = last + 159.0
+        self.hunt_start = arrival + self.twilight.approach_seconds
+        return (dead_land_leg + [(last + time, eye, target) for time, eye, target in onward]
+                + self.twilight.story_keyframes(arrival))
 
     def room_shot(self, start):
         tower = self.tower
@@ -672,6 +893,12 @@ class DividedWorld:
                  (27.0, window + outward * 0.8 + lift * 0.7, window + outward * 6.0 + lift * 0.8)]
         return [(start + time, tuple(eye), tuple(target)) for time, eye, target in shots]
 
+    def upload(self):
+        for mesh in self.landscape:
+            mesh.upload()
+        for region in self.regions:
+            region.upload()
+
     def camera_view(self):
         return self.flight.view(self.seconds)
 
@@ -681,26 +908,43 @@ class DividedWorld:
     def update(self, seconds):
         self.seconds += seconds
         eye, _ = self.camera_view()
+        self.twilight.story_seconds = max(self.seconds % self.flight.duration - self.hunt_start, 0.0)
         for region in self.regions:
             if region.awake(eye):
-                region.update(seconds)
+                region.update(seconds, eye)
 
     def setup_lights(self, eye):
         dead_land = self.dead_land
         for light in range(8):
             glDisable(GL_LIGHT0 + light)
-        glLightModelfv(GL_LIGHT_MODEL_AMBIENT, dead_land.ambient)
+        glLightModelfv(GL_LIGHT_MODEL_AMBIENT, self.at_dusk(dead_land.ambient, self.dusk_ambient))
         glEnable(GL_LIGHT0)
-        glLightfv(GL_LIGHT0, GL_POSITION, (*dead_land.moon_direction, 0.0))
-        glLightfv(GL_LIGHT0, GL_DIFFUSE, dead_land.moonlight_color)
-        glLightfv(GL_LIGHT0, GL_SPECULAR, dead_land.moonlight_specular)
+        glLightfv(GL_LIGHT0, GL_POSITION, (*self.at_dusk(dead_land.moon_direction, self.dusk_glow_direction), 0.0))
+        glLightfv(GL_LIGHT0, GL_DIFFUSE, self.at_dusk(dead_land.moonlight_color, self.dusk_glow_color))
+        glLightfv(GL_LIGHT0, GL_SPECULAR, self.at_dusk(dead_land.moonlight_specular, (0.0, 0.0, 0.0, 1.0)))
         glLightfv(GL_LIGHT0, GL_AMBIENT, (0.0, 0.0, 0.0, 1.0))
         lights = [light for region in self.regions for light in region.lava_lights()]
         lights.sort(key=lambda light: float(numpy.linalg.norm(light[0] - eye)))
         for number, (position, color, attenuation) in enumerate(lights[:self.lava_light_slots]):
             self.point_light(GL_LIGHT1 + number, position, color, attenuation)
-        self.point_light(GL_LIGHT7, self.tower.room_light, self.tower.room_light_color,
-                         self.tower.room_light_attenuation)
+        if self.dusk > 0.0:
+            self.sunlight()
+        else:
+            self.point_light(GL_LIGHT7, self.tower.room_light, self.tower.room_light_color,
+                             self.tower.room_light_attenuation)
+
+    def at_dusk(self, by_night, by_dusk):
+        by_night = numpy.asarray(by_night, dtype=numpy.float64)
+        return tuple(by_night + (numpy.asarray(by_dusk) - by_night) * self.dusk)
+
+    def sunlight(self):
+        self.twilight.sunlight_share = self.dusk
+        color = (*(self.twilight.sunlight_color * self.dusk), 1.0)
+        glEnable(GL_LIGHT7)
+        glLightfv(GL_LIGHT7, GL_POSITION, (*self.twilight.scene.sun_direction, 0.0))
+        glLightfv(GL_LIGHT7, GL_DIFFUSE, color)
+        glLightfv(GL_LIGHT7, GL_SPECULAR, color)
+        glLightfv(GL_LIGHT7, GL_AMBIENT, (0.0, 0.0, 0.0, 1.0))
 
     @staticmethod
     def point_light(light, position, color, attenuation):
@@ -716,6 +960,8 @@ class DividedWorld:
 
     def render(self, eye):
         dead_land = self.dead_land
+        first, last = self.dusk_edges
+        self.dusk = float(smoothstep((eye[0] - first) / (last - first)))
         glPushAttrib(GL_LIGHTING_BIT | GL_ENABLE_BIT | GL_FOG_BIT | GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT
                      | GL_POINT_BIT | GL_CURRENT_BIT)
         glEnable(GL_LIGHTING)
@@ -729,22 +975,24 @@ class DividedWorld:
         self.setup_lights(numpy.asarray(eye))
         glEnable(GL_FOG)
         glFogi(GL_FOG_MODE, GL_EXP2)
-        glFogf(GL_FOG_DENSITY, dead_land.fog_density)
-        glFogfv(GL_FOG_COLOR, dead_land.fog_color)
-        self.sky.render()
+        glFogf(GL_FOG_DENSITY, dead_land.fog_density + (self.dusk_fog_density - dead_land.fog_density) * self.dusk)
+        glFogfv(GL_FOG_COLOR, self.at_dusk(dead_land.fog_color, self.dusk_fog_color))
+        if self.dusk < 1.0:
+            self.sky.render()
+        if self.dusk > 0.0:
+            self.twilight_sky.render(self.dusk, self.seconds)
         glEnableClientState(GL_VERTEX_ARRAY)
         glEnableClientState(GL_NORMAL_ARRAY)
         glEnableClientState(GL_COLOR_ARRAY)
-        draw_mesh(*self.filler)
-        draw_mesh(*self.mountains)
+        view = View(self.governor.coarseness)
+        for mesh in self.landscape:
+            mesh.draw(view)
         for region in self.regions:
-            region.begin()
-            for mesh in region.static_meshes():
-                draw_mesh(*mesh)
-            region.end()
+            region.draw_static(view)
         glDisableClientState(GL_COLOR_ARRAY)
         glDisableClientState(GL_NORMAL_ARRAY)
         glDisableClientState(GL_VERTEX_ARRAY)
         for region in self.regions:
-            region.render_effects()
+            if region.seen_by(view):
+                region.render_effects(view)
         glPopAttrib()

@@ -48,6 +48,14 @@ class Reindeer:
         self.body_list = self._compile_body()
         self.leg_list = self._compile_leg()
 
+    def darken(self, brightness):
+        for name in ("coat_color", "belly_color", "muzzle_color", "ear_color"):
+            setattr(self, name, tuple(channel * brightness for channel in getattr(self, name)))
+        glDeleteLists(self.body_list, 1)
+        glDeleteLists(self.leg_list, 1)
+        self.body_list = self._compile_body()
+        self.leg_list = self._compile_leg()
+
     def update(self, dt):
         self.time += dt
 

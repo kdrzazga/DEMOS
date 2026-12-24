@@ -111,6 +111,8 @@ class WerewolfModel(VampireModel):
         self.coat_columns = 121
         self.coat_folds = 11.0
         self.coat_fold_depth = (0.004, 0.025)
+        self.shoulder_center = (0.26, 1.51, -0.03)
+        self.shoulder_reach = 0.11
         self.coat_leg_start = 1.0
         self.coat_leg_fade = 0.3
         self.coat_leg_share = 0.8
@@ -202,8 +204,9 @@ class WerewolfModel(VampireModel):
                               * smoothstep((self.coat_leg_start - positions[hanging, 1]) / self.coat_leg_fade))
 
     def surface_since(self, chunk):
-        return (numpy.concatenate(self.mesh.positions[chunk:]).astype(numpy.float64),
-                numpy.concatenate(self.mesh.normals[chunk:]).astype(numpy.float64))
+        span = chunk if isinstance(chunk, slice) else slice(chunk, None)
+        return (numpy.concatenate(self.mesh.positions[span]).astype(numpy.float64),
+                numpy.concatenate(self.mesh.normals[span]).astype(numpy.float64))
 
     def tuft(self, root, direction, length, radius, droop):
         bent = normalized(direction + numpy.array((0.0, -droop, 0.0)))
@@ -235,8 +238,7 @@ class WerewolfModel(VampireModel):
         self.use_bones("pelvis", "chest")
         chunk = len(self.mesh.positions)
         self.build_torso()
-        self.grow_fur(chunk, self.chest_fur, (0.0, -1.0, 0.1), (0.018, 0.035), (0.004, 0.007), 0.2,
-                      lambda points, normals: (points[:, 1] > 1.22) & (points[:, 1] < 1.52) & (normals[:, 2] > 0.4))
+        self.grow_chest_fur(chunk)
         chunk = len(self.mesh.positions)
         self.use_bones("chest", "head")
         self.sculptor.tube(((0.0, 1.50, -0.06), (0.0, 1.64, -0.03), (0.0, 1.76, 0.0)),
@@ -252,6 +254,26 @@ class WerewolfModel(VampireModel):
             self.build_hand(side)
             self.build_leg(side)
 
+    def grow_chest_fur(self, chunk):
+
+        def furry(points, normals):
+            return (points[:, 1] > 1.22) & (points[:, 1] < 1.52) & (normals[:, 2] > 0.4)
+
+        def on_shoulder(points, side):
+            return numpy.linalg.norm(points - mirrored(self.shoulder_center, side), axis=1) < self.shoulder_reach
+
+        shoulder_fur = self.chest_fur // 6
+        shape = ((0.0, -1.0, 0.1), (0.018, 0.035), (0.004, 0.007), 0.2)
+        end = len(self.mesh.positions)
+        self.use_bones("pelvis", "chest")
+        self.grow_fur(slice(chunk, end), self.chest_fur - 2 * shoulder_fur, *shape,
+                      lambda points, normals: furry(points, normals) & ~on_shoulder(points, 1.0)
+                      & ~on_shoulder(points, -1.0))
+        for side in (1.0, -1.0):
+            self.use_bones(side_name("upper_arm", side))
+            self.grow_fur(slice(chunk, end), shoulder_fur, *shape,
+                          lambda points, normals: furry(points, normals) & on_shoulder(points, side))
+
     def build_torso(self):
         sculptor = self.sculptor
         sculptor.tube(self.torso_points, self.torso_profile, self.fur_mid, up_hint=(0.0, 0.0, 1.0),
@@ -259,12 +281,14 @@ class WerewolfModel(VampireModel):
         self.use_bones("pelvis")
         sculptor.ellipsoid((0.0, 0.95, -0.01), (0.0, 1.0, 0.0), 0.06, 0.18, 0.12, self.rags,
                            up_hint=(0.0, 0.0, 1.0), mottle=0.05)
-        self.use_bones("pelvis", "chest", "upper_arm_r", "upper_arm_l")
         for side in (1.0, -1.0):
+            self.use_bones("chest")
             sculptor.ellipsoid(mirrored((0.12, 1.60, -0.05), side), (side, -0.35, 0.0), 0.12, 0.06, 0.06,
                                self.fur_mid, mottle=0.08)
-            sculptor.ellipsoid(mirrored((0.26, 1.51, -0.03), side), (side * 0.4, -1.0, 0.05), 0.10, 0.08, 0.08,
+            self.use_bones(side_name("upper_arm", side))
+            sculptor.ellipsoid(mirrored(self.shoulder_center, side), (side * 0.4, -1.0, 0.05), 0.10, 0.08, 0.08,
                                self.fur_mid, up_hint=(0.0, 0.0, 1.0), mottle=0.08)
+            self.use_bones("chest")
             sculptor.ellipsoid(mirrored((0.14, 1.30, -0.08), side), (side * -0.3, 1.0, -0.1), 0.17, 0.07, 0.07,
                                self.fur_mid, up_hint=(0.0, 0.0, 1.0), mottle=0.08)
 

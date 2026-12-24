@@ -376,6 +376,7 @@ class DeadLandScene:
 
     def __init__(self, seed=17):
         self.generator = numpy.random.default_rng(seed)
+        self.surface_turn = 0
         self.seconds = 0.0
         self.terrain_extent = ((-186.0, 26.0), (-24.0, 10.0))
         self.terrain_step = 0.2
@@ -734,9 +735,9 @@ class DeadLandScene:
 
     def update(self, seconds):
         self.seconds += seconds
-        self.lake.paint(self.seconds)
-        for water in self.waters:
-            water.paint(self.seconds)
+        surfaces = (self.lake, *self.waters)
+        surfaces[self.surface_turn % len(surfaces)].paint(self.seconds)
+        self.surface_turn += 1
         self.embers.update(seconds)
         self.crows.update(seconds)
         self.carrion_crows.update(seconds)

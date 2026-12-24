@@ -8,7 +8,7 @@ from OpenGL.GLU import *
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..", "..")))
 
-from demos.WinterDemo26.santa_ride import SantaRide
+from lib.winter_demo.santa_ride import SantaRide
 
 
 class SantaRideTest:

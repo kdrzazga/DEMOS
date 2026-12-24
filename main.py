@@ -48,6 +48,7 @@ from demos.WinterDemo27.main import WinterDemo27
 from demos.jack.main import JackDemo
 from demos.retro_glasses.main import RetroGlasses
 from demos.retro_neons.main import RetroNeons
+from demos.homm.main import CastleTownDemo
 
 
 def kna_demo(windowed, triggered, house_style):
@@ -101,6 +102,10 @@ def retro_neons(windowed, triggered, house_style):
     RetroNeons(windowed=windowed, triggered=triggered).run()
 
 
+def castle_town(windowed, triggered, house_style):
+    CastleTownDemo(windowed=windowed, triggered=triggered).run()
+
+
 # demo name -> launcher; every launcher takes the same (windowed, triggered, house_style)
 DEMOS = {
     "kna": kna_demo,
@@ -115,6 +120,7 @@ DEMOS = {
     "jack": jack_demo,
     "glasses": retro_glasses,
     "neons": retro_neons,
+    "homm": castle_town,
 }
 
 DEFAULT_DEMO = "winter27"

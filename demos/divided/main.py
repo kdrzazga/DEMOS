@@ -1,5 +1,6 @@
 import os
 import sys
+import time
 
 import pygame
 from pygame.locals import DOUBLEBUF, FULLSCREEN, K_ESCAPE, KEYDOWN, MOUSEBUTTONDOWN, OPENGL, QUIT
@@ -24,21 +25,28 @@ class DividedDemo(BaseDemo):
         self.near_clip = 0.05
         self.far_clip = 120.0
         self.longest_frame = 0.1
+        self.synchronized = False
+        self.runaway_fps = 240
         pygame.init()
         pygame.mouse.set_visible(False)
         self.init_display()
         self.clock = pygame.time.Clock()
         self.world = DividedWorld()
         self.setup_gl()
+        self.world.upload()
 
     def init_display(self):
         pygame.display.gl_set_attribute(pygame.GL_MULTISAMPLEBUFFERS, 1)
         pygame.display.gl_set_attribute(pygame.GL_MULTISAMPLESAMPLES, 4)
         flags = DOUBLEBUF | OPENGL
-        if self.windowed:
-            pygame.display.set_mode((self.width, self.height), flags)
-        else:
-            pygame.display.set_mode((0, 0), flags | FULLSCREEN)
+        size = (self.width, self.height)
+        if not self.windowed:
+            size, flags = (0, 0), flags | FULLSCREEN
+        try:
+            pygame.display.set_mode(size, flags, vsync=1)
+            self.synchronized = True
+        except pygame.error:
+            pygame.display.set_mode(size, flags)
         self.width, self.height = pygame.display.get_surface().get_size()
         pygame.display.set_caption(self.title)
 
@@ -62,14 +70,19 @@ class DividedDemo(BaseDemo):
 
     def run(self):
         running = True
+        previous = time.perf_counter()
         while running:
-            seconds = min(self.longest_frame, self.clock.tick(self.fps) / 1000.0)
+            self.clock.tick(self.runaway_fps if self.synchronized else self.fps)
+            now = time.perf_counter()
+            seconds = min(self.longest_frame, now - previous)
+            previous = now
             for event in pygame.event.get():
                 if event.type == QUIT or (event.type == KEYDOWN and event.key == K_ESCAPE):
                     running = False
                 elif event.type == MOUSEBUTTONDOWN:
                     self.trigger()
             if not self.paused:
+                self.world.governor.judge(seconds)
                 self.world.update(seconds)
             self.draw()
             pygame.display.flip()

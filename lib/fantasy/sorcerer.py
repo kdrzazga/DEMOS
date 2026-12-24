@@ -223,8 +223,11 @@ class SorcererModel:
         self.toes = (0.09, 0.03, 0.31)
         self.robe_leg_start = 1.0
         self.robe_leg_fade = 0.35
-        self.robe_leg_seam = 0.1
-        self.robe_leg_share = 0.75
+        self.robe_leg_seam = 0.16
+        self.robe_leg_share = 1.0
+        self.robe_knee_blend = 0.24
+        self.mantle_arm_start = 0.06
+        self.mantle_arm_span = 0.15
         self.stride = 0.5
         self.punching_side = 1.0
         self.standing_pose = {"forearm_r": (40.0, 0.0, 0.0), "forearm_l": (68.0, 0.0, 0.0)}
@@ -245,6 +248,7 @@ class SorcererModel:
         self.sculptor = Sculptor(self.mesh)
         self.cloth, self.cloth_bones = self.built(self.build_cloth)
         self.attach_robe_to_legs()
+        self.attach_mantle_to_arms()
         self.body, self.body_bones = self.built(self.build_body)
         self.staff, self.staff_bones = self.built(self.build_staff, ("staff",))
         self.eyes, self.eye_bones = self.built(self.build_eyes, ("head",))
@@ -271,12 +275,16 @@ class SorcererModel:
                               (self.elbows[side], self.wrists[side]), 0.10, 0.05))
             bones.append(Bone(side_name("hand", side), side_name("forearm", side),
                               (wrist, wrist + normalized(self.hand_directions[side]) * 0.12), 0.06, 0.025))
-            bones.append(Bone(side_name("thigh", side), "pelvis", mirrored_all((self.hips, self.knees), side), 0.08,
+            bones.append(Bone(side_name("thigh", side), "pelvis", mirrored_all((self.hips, self.knees), side), 0.06,
                               0.06))
             bones.append(Bone(side_name("shin", side), side_name("thigh", side),
                               mirrored_all((self.knees, self.ankles), side), 0.06, 0.04))
             bones.append(Bone(side_name("foot", side), side_name("shin", side),
                               mirrored_all((self.ankles, self.toes), side), 0.05, 0.03))
+        hips_center, knees_center, ankles_center = (numpy.asarray(point) * (0.0, 1.0, 1.0)
+                                                    for point in (self.hips, self.knees, self.ankles))
+        bones.append(Bone("skirt", "pelvis", (hips_center, knees_center), 0.25, 0.0))
+        bones.append(Bone("skirt_hem", "skirt", (knees_center, ankles_center), 0.25, 0.0))
         bones.append(Bone("staff", "hand_r", (self.staff_grip, self.staff_points[-1]), 0.05, 0.0))
         return Skeleton(bones)
 
@@ -321,9 +329,10 @@ class SorcererModel:
                            mottle=0.02)
         self.use_bones("chest")
         sculptor.ellipsoid((0.0, 1.43, 0.155), (0.0, 0.0, 1.0), 0.008, 0.035, 0.035, self.metal, mottle=0.02)
-        self.use_bones("chest", "upper_arm_r", "upper_arm_l")
+        mantle_start = self.mesh.vertex_count
         sculptor.tube(self.mantle_points, self.mantle_profile, self.mantle, up_hint=(0.0, 0.0, 1.0),
                       cap_start=False, cap_end=False, mottle=0.04, scales=self.mantle_folds)
+        self.mantle_span = slice(mantle_start, self.mesh.vertex_count)
         for side in (1.0, -1.0):
             self.build_sleeve(side)
         self.use_bones("head")
@@ -393,8 +402,25 @@ class SorcererModel:
         draped = numpy.nonzero(hanging)[0]
         lateral = positions[draped, 0]
         labels[draped] = numpy.where(lateral >= 0.0, right, left)
-        overrides[draped] = (self.robe_leg_share * smoothstep(numpy.abs(lateral) / self.robe_leg_seam)
-                             * smoothstep((self.robe_leg_start - positions[draped, 1]) / self.robe_leg_fade))
+        following = self.robe_leg_share * smoothstep((self.robe_leg_start - positions[draped, 1]) / self.robe_leg_fade)
+        beside_leg = smoothstep(numpy.abs(lateral) / self.robe_leg_seam)
+        overrides[draped] = following * beside_leg
+        below_knee = smoothstep((self.knees[1] - positions[draped, 1]) / self.robe_knee_blend + 0.5)
+        between_legs = following * (1.0 - beside_leg)
+        shins = following * beside_leg * below_knee
+        self.skirt_pulls = tuple((draped[pull > 0.0], pull[pull > 0.0, None].astype(numpy.float32), bone, origin)
+                                 for pull, bone, origin in
+                                 ((between_legs * (1.0 - below_knee), "skirt", "pelvis"),
+                                  (between_legs * below_knee, "skirt_hem", "pelvis"),
+                                  (shins * (lateral >= 0.0), "shin_r", "thigh_r"),
+                                  (shins * (lateral < 0.0), "shin_l", "thigh_l")))
+
+    def attach_mantle_to_arms(self):
+        labels, overrides, _ = self.cloth_bones
+        lateral = self.cloth[0][self.mantle_span, 0].astype(numpy.float64)
+        right, left = self.skeleton.index["upper_arm_r"], self.skeleton.index["upper_arm_l"]
+        labels[self.mantle_span] = numpy.where(lateral >= 0.0, right, left)
+        overrides[self.mantle_span] = smoothstep((numpy.abs(lateral) - self.mantle_arm_start) / self.mantle_arm_span)
 
     def build_leg(self, side):
         sculptor = self.sculptor
@@ -618,10 +644,14 @@ class Sorcerer:
         self.aim_staff(angles, aim)
         if self.talking:
             angles["jaw"] = (self.model.jaw.max_degrees * self.speech.openness(self.seconds), 0.0, 0.0)
+        angles["skirt"] = self.shared_angles(angles, "thigh")
+        angles["skirt_hem"] = self.shared_angles(angles, "shin")
         self.matrices = self.model.skeleton.matrices(angles, (0.0, 0.0, self.advance))
         staff = self.model.skeleton.index["staff"]
         self.matrices[staff] = self.matrices[staff] @ translation(self.model.staff_axis * slide)
         self.cloth_skin.deform(self.matrices, self.cloth_positions)
+        if self.acting:
+            self.drape_skirt()
         self.body_skin.deform(self.matrices)
         self.staff_skin.deform(self.matrices)
         self.eye_skin.deform(self.matrices)
@@ -629,6 +659,20 @@ class Sorcerer:
         self.orb_skin.deform(self.matrices)
         self.hair_skin.deform(self.matrices, self.hair_positions)
         self.ground = self.body_skin.lowest() if self.acting else self.model.bottom
+
+    @staticmethod
+    def shared_angles(angles, name):
+        return tuple(numpy.mean([angles.get(side_name(name, side), (0.0, 0.0, 0.0)) for side in (1.0, -1.0)], axis=0))
+
+    def drape_skirt(self):
+        skin, index = self.cloth_skin, self.model.skeleton.index
+        places = numpy.empty(len(skin.order), dtype=numpy.int64)
+        places[skin.order] = numpy.arange(len(places))
+        for source, pull, bone, origin in self.model.skirt_pulls:
+            target = places[source]
+            swing = (self.matrices[index[bone]] - self.matrices[index[origin]]).astype(numpy.float32)
+            skin.positions[target] += pull * (self.cloth_positions[source] @ swing[:3, :3].T + swing[:3, 3])
+            skin.normals[target] += pull * (self.model.cloth[1][source] @ swing[:3, :3].T)
 
     @staticmethod
     def cue(angles, name):

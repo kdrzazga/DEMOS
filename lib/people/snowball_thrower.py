@@ -59,7 +59,6 @@ class SnowballThrower:
         self.resume_delay_range = (0.2, 0.8)
         self.route = None
         self.route_heading = None
-        self.lift = 0.0
         self.route_ramp_speed = 5.0
         self.settle_speed = 4.0
         self.settled_pose = standing_pose()
@@ -251,7 +250,7 @@ class SnowballThrower:
             largest_change = self.route_ramp_speed * dt
             self.running_amount += max(-largest_change, min(largest_change, running_amount - self.running_amount))
             self._run_around(angular_speed, dt)
-        self.child.y = self._ground_at(self.child.x, self.child.z) + self.lift
+        self.child.y = self._ground_at(self.child.x, self.child.z)
         self.flinch_time = max(0.0, self.flinch_time - dt)
         if self.fighting:
             released = self._advance_throw_cycle(dt)

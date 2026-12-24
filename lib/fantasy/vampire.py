@@ -182,7 +182,7 @@ class VampireModel(PointedEars, SorcererModel):
     def build_skeleton(self):
         bones = [Bone("pelvis", None, ((0.0, 1.10, 0.0), (0.0, 0.5, 0.0)), 0.25, 0.0),
                  Bone("chest", "pelvis", ((0.0, 1.12, 0.0), (0.0, 1.40, 0.0), (0.0, 1.56, -0.01)), 0.22, 0.10),
-                 Bone("head", "chest", ((0.0, 1.56, -0.01), (0.0, 1.70, 0.03), (0.0, 1.82, 0.05)), 0.22, 0.05),
+                 Bone("head", "chest", ((0.0, 1.56, -0.01), (0.0, 1.70, 0.03), (0.0, 1.82, 0.05)), 0.12, 0.05),
                  jaw_bone(self.jaw, 0.03)]
         for side in (1.0, -1.0):
             wrist = numpy.asarray(self.wrists[side])
@@ -192,7 +192,7 @@ class VampireModel(PointedEars, SorcererModel):
                               (self.elbows[side], self.wrists[side]), 0.10, 0.05))
             bones.append(Bone(side_name("hand", side), side_name("forearm", side),
                               (wrist, wrist + normalized(self.hand_directions[side]) * 0.12), 0.06, 0.025))
-            bones.append(Bone(side_name("thigh", side), "pelvis", mirrored_all((self.hips, self.knees), side), 0.06,
+            bones.append(Bone(side_name("thigh", side), "pelvis", mirrored_all((self.hips, self.knees), side), 0.08,
                               0.06))
             bones.append(Bone(side_name("shin", side), side_name("thigh", side),
                               mirrored_all((self.knees, self.ankles), side), 0.06, 0.04))

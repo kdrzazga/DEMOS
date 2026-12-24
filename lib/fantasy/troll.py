@@ -131,7 +131,7 @@ class TrollModel:
         return tuple((point[0] - self.leg_inset, point[1], point[2]) for point in points)
 
     def build_skeleton(self):
-        radii = {"pelvis": 0.20, "chest": 0.27, "head": 0.13, "upper_arm": 0.10, "forearm": 0.09, "thigh": 0.12,
+        radii = {"pelvis": 0.20, "chest": 0.27, "head": 0.27, "upper_arm": 0.10, "forearm": 0.09, "thigh": 0.12,
                  "shin": 0.08, "foot": 0.07, "hand": 0.08, "waist_blend": 0.12, "neck_blend": 0.07,
                  "shoulder_blend": 0.08, "elbow_blend": 0.05, "wrist_blend": 0.04, "hip_blend": 0.08,
                  "knee_blend": 0.05, "ankle_blend": 0.03}
@@ -168,7 +168,7 @@ class TrollModel:
         colors *= tint.astype(numpy.float32)
 
     def build_body(self):
-        self.use_bones("pelvis", "chest", "head", "upper_arm_r", "upper_arm_l")
+        self.use_bones("pelvis", "chest", "head")
         self.build_torso()
         self.use_bones("head", "jaw")
         self.build_head()
@@ -198,8 +198,10 @@ class TrollModel:
             sculptor.ellipsoid((0.0, height, depth), (0.0, 1.0, 0.4), 0.035, 0.03, 0.025, self.skin,
                                up_hint=(0.0, 0.0, 1.0))
         for side in (1.0, -1.0):
+            self.use_bones("chest")
             sculptor.ellipsoid(mirrored((0.20, 0.85, -0.12), side), (side * -0.3, 1.0, -0.2), 0.18, 0.09, 0.08,
                                self.skin, up_hint=(0.0, 0.0, 1.0), scales=self.limb_lumps)
+            self.use_bones(side_name("upper_arm", side))
             sculptor.ellipsoid(mirrored(self.shoulder, side), (side * 0.3, -1.0, 0.3), 0.13, 0.13, 0.12, self.skin,
                                up_hint=(0.0, 0.0, 1.0), rings=20, segments=24, scales=self.body_lumps)
 
@@ -248,6 +250,7 @@ class TrollModel:
 
     def build_arm(self, side):
         sculptor = self.sculptor
+        self.use_bones(side_name("upper_arm", side))
         sculptor.tube(mirrored_all(self.upper_arm_points, side),
                       ((0.0, 0.11, 0.11), (0.5, 0.095, 0.095), (1.0, 0.08, 0.08)), self.skin, rings=16, segments=24,
                       up_hint=(0.0, 0.0, 1.0), scales=self.limb_lumps)
@@ -256,6 +259,7 @@ class TrollModel:
                            up_hint=(0.0, 0.0, 1.0), scales=self.limb_lumps)
         sculptor.ellipsoid(mirrored((0.43, 0.85, -0.01), side), arm_axis, 0.13, 0.07, 0.065, self.skin,
                            up_hint=(0.0, 0.0, 1.0), scales=self.limb_lumps)
+        self.use_bones(side_name("forearm", side))
         sculptor.ellipsoid(mirrored(self.forearm_points[0], side), (0.0, -1.0, 0.0), 0.085, 0.085, 0.085, self.skin,
                            scales=self.limb_lumps)
         sculptor.tube(mirrored_all(self.forearm_points, side),
@@ -287,9 +291,11 @@ class TrollModel:
 
     def build_leg(self, side):
         sculptor = self.sculptor
+        self.use_bones(side_name("thigh", side))
         sculptor.tube(mirrored_all(self.thigh_points, side),
                       ((0.0, 0.13, 0.13), (0.5, 0.12, 0.115), (1.0, 0.09, 0.09)), self.skin, rings=18, segments=26,
                       up_hint=(0.0, 1.0, 0.0), scales=self.limb_lumps)
+        self.use_bones(side_name("shin", side))
         sculptor.ellipsoid(mirrored(self.inward((0.25, 0.61, 0.27))[0], side), (0.0, 0.3, 1.0), 0.09, 0.095, 0.09, self.skin,
                            up_hint=(0.0, 1.0, 0.0), scales=self.limb_lumps)
         sculptor.tube(mirrored_all(self.shin_points, side),
@@ -374,12 +380,14 @@ class TrollModel:
             heading = direction + (0.0, 1.0, -0.2)
             self.add_strand(self.grown_strand(root, heading, int(generator.integers(3, 7)), 0.04), 0.8)
         for side in (1.0, -1.0):
-            self.use_bones(side_name("upper_arm", side), side_name("forearm", side))
             forearm = catmull_rom(mirrored_all(self.forearm_points, side), 12)
             upper_arm = catmull_rom(mirrored_all(self.upper_arm_points, side), 8)
             anchors = numpy.vstack((upper_arm[2:], forearm[:9]))
+            upper_count = len(upper_arm) - 2
             for _ in range(self.arm_hair_count):
-                anchor = anchors[generator.integers(len(anchors))]
+                number = int(generator.integers(len(anchors)))
+                anchor = anchors[number]
+                self.use_bones(side_name("upper_arm" if number < upper_count else "forearm", side))
                 root = anchor + (side * 0.06, -0.06, -0.03)
                 self.add_strand(self.grown_strand(root, (side * 0.3, -1.0, -0.2), int(generator.integers(3, 8)),
                                                   self.hair_gravity), 0.8)

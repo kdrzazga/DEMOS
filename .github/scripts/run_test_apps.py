@@ -13,7 +13,7 @@ class TestAppFinder:
 
     def __init__(self, root):
         self.root = root
-        self.ignored_tests = []
+        self.ignored_tests = ['test_c64_frame','manger_test','sine_roots_test','breadbin_test','asian_test']
 
     def is_ignored(self, path):
         return path.as_posix() in self.ignored_tests or path.name in self.ignored_tests

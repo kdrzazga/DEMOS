@@ -16,7 +16,8 @@ class TestAppFinder:
         self.ignored_tests = ['test_c64_frame','manger_test','sine_roots_test','breadbin_test','asian_test']
 
     def is_ignored(self, path):
-        return path.as_posix() in self.ignored_tests or path.name in self.ignored_tests
+        accepted_names = (path.stem, path.name, path.with_suffix("").as_posix(), path.as_posix())
+        return any(name in self.ignored_tests for name in accepted_names)
 
     def find(self):
         listed = subprocess.run(["git", "ls-files", "-z", "*.py"], cwd=self.root, capture_output=True, check=True)

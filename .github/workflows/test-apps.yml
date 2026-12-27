@@ -1,0 +1,66 @@
+name: Test apps
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "0 4 * * *"
+
+permissions:
+  contents: read
+
+jobs:
+  run-test-apps:
+    name: Test apps ${{ matrix.shard }}/4
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    env:
+      SDL_VIDEODRIVER: x11
+      SDL_AUDIODRIVER: dummy
+      LIBGL_ALWAYS_SOFTWARE: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+          cache: pip
+
+      - name: Install display, OpenGL and audio libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends xvfb xauth libgl1 libglx-mesa0 libgl1-mesa-dri libegl1 libglu1-mesa libportaudio2 ffmpeg fontconfig fonts-liberation
+
+      - name: Install Python packages
+        run: python -m pip install -r requirements.txt
+
+      - name: Run test apps
+        run: >
+          xvfb-run -a -s "-screen 0 1920x1080x24 +extension GLX"
+          python .github/scripts/run_test_apps.py --seconds 20 --shard ${{ matrix.shard }} --shards 4
+          --screenshot-second 19 --screenshots screens/pipeline-shots
+
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pipeline-shots-${{ matrix.shard }}
+          path: screens/pipeline-shots/*.png
+          if-no-files-found: warn
+
+  collect-screenshots:
+    name: Collect screenshots
+    needs: run-test-apps
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/upload-artifact/merge@v4
+        with:
+          name: pipeline-shots
+          pattern: pipeline-shots-*
+          delete-merged: true
+          retention-days: 30

@@ -5,7 +5,7 @@ from OpenGL.GL import *
 
 from demos.retro_neons.extended_neon_street import ExtendedNeonStreet
 from demos.retro_neons.flight import CameraKey, FlightCamera, FlightPath
-from demos.retro_neons.screen_tour import LampObstacles, ScreenTour, ScreenView
+from demos.retro_neons.screen_tour import LampObstacles, PulsingRetreat, ScreenApproach, ScreenTour, ScreenView
 from lib.specialFX.rain import Rain
 from lib.three_mirrors.mirror_renderer import ReflectorSet
 from lib.urban.glass import GreenDistrict
@@ -71,6 +71,12 @@ class NightCity:
         self.screen_tour_started = False
         self.seconds_after_screen_tour = 0.0
         self.newspaper_delay_after_screen_tour = 2.0
+        self.reading_seconds_before_kick = 1.0
+        self.kick_start_before_arrival_seconds = 2.0
+        self.letters_before_kick_pulsing = 8
+        self.square_middle = Vector3(18.0, 0.0, -32.0)
+        self.kick_approach = None
+        self.kick_retreat = None
         self.view_field_of_view = 55.0
         self.view_aspect = 16.0 / 9.0
         self.reveal = 0.0
@@ -190,6 +196,11 @@ class NightCity:
     def sky(self):
         return blend(self.night, self.neon.palette.fog, self.haze)
 
+    def jump_to_balcony(self):
+        self.camera.jump_to_balcony()
+        self.seconds_on_balcony = max(self.seconds_on_balcony, self.square_screen_delay)
+        self.screen_tour_started = True
+
     def start_rain(self):
         self.rain.enabled = True
         self.neon.rain.enabled = True
@@ -217,6 +228,38 @@ class NightCity:
             self.seconds_after_screen_tour += seconds
         if self.seconds_after_screen_tour >= self.newspaper_delay_after_screen_tour:
             self.neon.woman.fetch_newspaper()
+        if self.neon.kick_screen is not None:
+            self._present_kick_screen()
+
+    def _present_kick_screen(self):
+        if self.kick_approach is None:
+            if self.woman_reading_seconds >= self.reading_seconds_before_kick:
+                self.kick_approach = self._plan_kick_approach()
+                self.camera.start_screen_tour(self.kick_approach)
+        elif not self.neon.kick_screen.switched_on:
+            if (self.camera.screen_tour_seconds
+                    >= self.kick_approach.duration - self.kick_start_before_arrival_seconds):
+                self.neon.kick_screen.switch_on()
+        elif self.kick_retreat is None:
+            if self.neon.kick_screen.appeared_letter_count >= self.letters_before_kick_pulsing:
+                self.kick_retreat = PulsingRetreat(self.kick_approach, self._kick_view(), self.square_middle)
+                self.camera.start_screen_tour(self.kick_retreat)
+
+    def _kick_view(self):
+        kick_screen = self.neon.kick_screen
+        return ScreenView(kick_screen.corners, kick_screen.face.normal)
+
+    def _plan_kick_approach(self):
+        return ScreenApproach(self.camera.eye(), self.camera.target(), self._kick_view(),
+                              LampObstacles(self.neon.lamps), self.view_field_of_view, self.view_aspect)
+
+    @property
+    def kick_tune_due(self):
+        return self.neon.kick_screen is not None and self.neon.kick_screen.tune_due
+
+    @property
+    def kick_finished(self):
+        return self.neon.kick_screen is None or self.neon.kick_screen.finished
 
     @property
     def every_wall_clip_played(self):

@@ -26,6 +26,7 @@ from demos.retro_neons.brand_signs import (BrandedSignField, BrandRule, CaptionA
                                            VerticalCaptionPainter)
 from demos.retro_neons.butterfly_screen import ButterflyWallScreen
 from demos.retro_neons.c64_wall_screen import C64WallScreen
+from demos.retro_neons.kick_screen import KickWallScreen
 from demos.retro_neons.newspaper_woman import NewspaperWoman
 from demos.retro_neons.scene_mirror import SceneMirror
 from lib.urban.glass import GlassStreet
@@ -121,6 +122,7 @@ class ExtendedNeonStreet(NeonStreetScene):
         self.screen_edge_clearance = 0.3
         self.sign_wall_offset = 0.25
         self.butterfly_screen = None
+        self.kick_screen = None
         self.glow_region = None
         self.square_screen_face = None
         self.square_screen = None
@@ -178,6 +180,7 @@ class ExtendedNeonStreet(NeonStreetScene):
             return None
         sign, face, (left, bottom, wide, tall) = best
         self._remove_signs_under(face, (left, bottom, wide, tall))
+        self.kick_screen = KickWallScreen(face, left, bottom, wide, tall)
         return ButterflyWallScreen(face, left, bottom, wide, tall)
 
     def _remove_signs_under(self, face, rectangle):
@@ -288,6 +291,13 @@ class ExtendedNeonStreet(NeonStreetScene):
         self.centre_line.prepare()
         if self.butterfly_screen is not None:
             self.butterfly_screen.prepare()
+            self.kick_screen.prepare()
+
+    @property
+    def left_screen(self):
+        if self.kick_screen is not None and self.kick_screen.switched_on:
+            return self.kick_screen
+        return self.butterfly_screen
 
     def play_butterfly_screen(self, playing):
         if self.butterfly_screen is not None:
@@ -296,16 +306,16 @@ class ExtendedNeonStreet(NeonStreetScene):
     def update(self, seconds):
         super().update(seconds)
         self.square_screen.update(seconds)
-        if self.butterfly_screen is not None:
-            self.butterfly_screen.update(seconds)
+        if self.left_screen is not None:
+            self.left_screen.update(seconds)
 
     def draw_street_reflections(self):
         self._draw_wet_reflections()
         glPushMatrix()
         glScalef(1.0, -self.reflection_stretch, 1.0)
         self.square_screen.draw()
-        if self.butterfly_screen is not None:
-            self.butterfly_screen.draw()
+        if self.left_screen is not None:
+            self.left_screen.draw()
         glPopMatrix()
 
     def draw_street(self):
@@ -324,8 +334,8 @@ class ExtendedNeonStreet(NeonStreetScene):
         self.signs.draw_glows(self.atlas_texture)
         self.caption.draw()
         self.square_screen.draw()
-        if self.butterfly_screen is not None:
-            self.butterfly_screen.draw()
+        if self.left_screen is not None:
+            self.left_screen.draw()
         self.glows.draw(self.atlas_texture, self.camera.right(), self.camera.up())
         self.crowd.draw(self.atlas_texture, self.camera.right())
         self.rain.draw()

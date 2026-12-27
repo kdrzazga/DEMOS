@@ -67,25 +67,13 @@ class TourKey:
         return (*self.eye, *self.target)
 
 
-class ScreenTour:
+class LampDodgingFlight:
 
-    def __init__(self, balcony_eye, balcony_target, c64_view, credits_view, scroll_view, lamp_obstacles,
-                 field_of_view, view_aspect):
+    def __init__(self, lamp_obstacles, field_of_view, view_aspect):
         self.lamp_obstacles = lamp_obstacles
         self.field_of_view = field_of_view
         self.view_aspect = view_aspect
-        self.wide_share_of_view = 0.5
-        self.close_share_of_view = 0.95
-        self.c64_arrival_seconds = 5.0
-        self.c64_close_seconds = 8.0
-        self.c64_wide_again_seconds = 10.5
-        self.credits_close_seconds = 15.0
-        self.credits_wide_again_seconds = 17.5
-        self.scroll_close_seconds = 22.0
-        self.sequence_seconds = 25.0
-        self.return_seconds = 4.0
-        self.scroll_close_share_of_view = 0.6
-        self.scroll_drift_share_of_view = 0.66
+        self.holds_final_view = False
         self.viewpoint_lamp_clearance = 2.5
         self.screen_edge_lamp_margin = 0.8
         self.viewpoint_rise_step = 0.5
@@ -97,17 +85,12 @@ class ScreenTour:
         self.detour_overshoot = 0.6
         self.most_detours = 16
         self.closest_detour_to_key_seconds = 0.35
-        self.keys = [TourKey(0.0, balcony_eye, balcony_target),
-                     self._key(self.c64_arrival_seconds, c64_view, self.wide_share_of_view),
-                     self._key(self.c64_close_seconds, c64_view, self.close_share_of_view),
-                     self._key(self.c64_wide_again_seconds, c64_view, self.wide_share_of_view)]
-        if credits_view is not None:
-            self.keys.append(self._key(self.credits_close_seconds, credits_view, self.close_share_of_view))
-            self.keys.append(self._key(self.credits_wide_again_seconds, credits_view, self.wide_share_of_view))
-        self.keys.append(self._key(self.scroll_close_seconds, scroll_view, self.scroll_close_share_of_view))
-        self.keys.append(self._key(self.sequence_seconds, scroll_view, self.scroll_drift_share_of_view))
-        self.keys.append(TourKey(self.sequence_seconds + self.return_seconds, balcony_eye, balcony_target))
-        self.path = FlightPath(self.keys)
+        self.keys = []
+        self.path = None
+
+    def _plan_through(self, keys):
+        self.keys = keys
+        self.path = FlightPath(keys)
         self._bend_flight_around_lamps()
 
     def _key(self, seconds, view, share_of_view):
@@ -180,3 +163,105 @@ class ScreenTour:
     def eye_and_target(self, seconds):
         eye_x, eye_y, eye_z, target_x, target_y, target_z = self.path.sample(seconds)
         return Vector3(eye_x, eye_y, eye_z), Vector3(target_x, target_y, target_z)
+
+
+class ScreenTour(LampDodgingFlight):
+
+    def __init__(self, balcony_eye, balcony_target, c64_view, credits_view, scroll_view, lamp_obstacles,
+                 field_of_view, view_aspect):
+        super().__init__(lamp_obstacles, field_of_view, view_aspect)
+        self.wide_share_of_view = 0.5
+        self.close_share_of_view = 0.95
+        self.c64_arrival_seconds = 5.0
+        self.c64_close_seconds = 8.0
+        self.c64_wide_again_seconds = 10.5
+        self.credits_close_seconds = 15.0
+        self.credits_wide_again_seconds = 17.5
+        self.scroll_close_seconds = 22.0
+        self.sequence_seconds = 25.0
+        self.return_seconds = 4.0
+        self.scroll_close_share_of_view = 0.6
+        self.scroll_drift_share_of_view = 0.66
+        keys = [TourKey(0.0, balcony_eye, balcony_target),
+                self._key(self.c64_arrival_seconds, c64_view, self.wide_share_of_view),
+                self._key(self.c64_close_seconds, c64_view, self.close_share_of_view),
+                self._key(self.c64_wide_again_seconds, c64_view, self.wide_share_of_view)]
+        if credits_view is not None:
+            keys.append(self._key(self.credits_close_seconds, credits_view, self.close_share_of_view))
+            keys.append(self._key(self.credits_wide_again_seconds, credits_view, self.wide_share_of_view))
+        keys.append(self._key(self.scroll_close_seconds, scroll_view, self.scroll_close_share_of_view))
+        keys.append(self._key(self.sequence_seconds, scroll_view, self.scroll_drift_share_of_view))
+        keys.append(TourKey(self.sequence_seconds + self.return_seconds, balcony_eye, balcony_target))
+        self._plan_through(keys)
+
+
+class ScreenApproach(LampDodgingFlight):
+
+    def __init__(self, start_eye, start_target, screen_view, lamp_obstacles, field_of_view, view_aspect):
+        super().__init__(lamp_obstacles, field_of_view, view_aspect)
+        self.holds_final_view = True
+        self.travel_seconds = 5.0
+        self.share_of_view = 1.0
+        self.farthest_share_of_view = 0.25
+        farthest_distance = screen_view.distance_filling(self.farthest_share_of_view, field_of_view, view_aspect)
+        clear_viewpoint = self._viewpoint_clear_of_lamps(screen_view, farthest_distance)
+        self.direction_from_screen = (clear_viewpoint - screen_view.center).normalized()
+        distance = screen_view.distance_filling(self.share_of_view, field_of_view, view_aspect)
+        self._plan_through([TourKey(0.0, start_eye, start_target),
+                            TourKey(self.travel_seconds, screen_view.center + self.direction_from_screen * distance,
+                                    screen_view.center)])
+
+
+class PulsingRetreat:
+
+    def __init__(self, approach, screen_view, open_ground):
+        self.screen_view = screen_view
+        self.field_of_view = approach.field_of_view
+        self.view_aspect = approach.view_aspect
+        self.direction_from_screen = approach.direction_from_screen
+        self.holds_final_view = True
+        self.zoom_out_seconds = 1.5
+        self.pulse_share_ranges = ((0.5, 0.9), (0.3, 0.8))
+        self.pulse_range_seconds = 3.0
+        self.pulses_per_range = 2
+        self.retreat_seconds = 4.0
+        self.retreat_share_of_view = 0.25
+        self.retreat_angle_degrees = 45.0
+        toward_open_ground = (open_ground - screen_view.center).dot(screen_view.across)
+        self.sideways = screen_view.across * (1.0 if toward_open_ground > 0.0 else -1.0)
+        self.share_keys = self._plan_shares(approach.share_of_view)
+        self.retreat_start_seconds = self.share_keys[-2][0]
+
+    def _plan_shares(self, starting_share):
+        seconds = self.zoom_out_seconds
+        share_keys = [(0.0, starting_share), (seconds, self.pulse_share_ranges[0][0])]
+        half_pulse_seconds = self.pulse_range_seconds / self.pulses_per_range / 2.0
+        for smallest_share, largest_share in self.pulse_share_ranges:
+            for share in (largest_share, smallest_share) * self.pulses_per_range:
+                seconds += half_pulse_seconds
+                share_keys.append((seconds, share))
+        share_keys.append((seconds + self.retreat_seconds, self.retreat_share_of_view))
+        return share_keys
+
+    @property
+    def duration(self):
+        return self.share_keys[-1][0]
+
+    @staticmethod
+    def _eased_progress(seconds, start, end):
+        progress = min(max((seconds - start) / (end - start), 0.0), 1.0)
+        return progress * progress * (3.0 - 2.0 * progress)
+
+    def _share_of_view(self, seconds):
+        for (start, start_share), (end, end_share) in zip(self.share_keys, self.share_keys[1:]):
+            if seconds < end:
+                return start_share + (end_share - start_share) * self._eased_progress(seconds, start, end)
+        return self.share_keys[-1][1]
+
+    def eye_and_target(self, seconds):
+        angle = math.radians(self.retreat_angle_degrees
+                             * self._eased_progress(seconds, self.retreat_start_seconds, self.duration))
+        direction = (self.direction_from_screen * math.cos(angle) + self.sideways * math.sin(angle)).normalized()
+        distance = self.screen_view.distance_filling(self._share_of_view(seconds), self.field_of_view,
+                                                     self.view_aspect)
+        return self.screen_view.center + direction * distance, self.screen_view.center

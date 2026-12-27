@@ -42,6 +42,11 @@ class Soundtrack:
         self.rain_sound.play(loops=-1)
         self.rain_started = True
 
+    def skip_to_rain(self):
+        pygame.mixer.music.stop()
+        self.main_tune_started = True
+        self.start_rain()
+
     def play_kick_tune(self):
         if not self.rain_started:
             self.start_rain()
@@ -129,6 +134,13 @@ class RetroNeonsShow:
             self.landing_reported = True
             print("Camera at balcony " + str(Globals.get_duration()))
 
+    def jump_to_rain(self):
+        if self.soundtrack.rain_started:
+            return
+        self.time = max(self.time, self.graffiti.finish_seconds)
+        self.soundtrack.skip_to_rain()
+        self.city.jump_to_balcony()
+
     def observe(self, frame_seconds):
         self.governor.observe(frame_seconds)
 
@@ -195,6 +207,11 @@ class RetroNeons(PygameDemo):
         screen_width, screen_height = pygame.display.get_surface().get_size()
         self.show = RetroNeonsShow(screen_width, screen_height, self.fps)
         self.show.setup_gl()
+
+    def handle_event(self, event):
+        if event.type == pygame.KEYDOWN and event.key in (pygame.K_2, pygame.K_KP2):
+            self.trigger()
+            self.show.jump_to_rain()
 
     def step(self):
         frame_seconds = self.clock.get_time() / 1000.0

@@ -40,6 +40,10 @@ class KickWallScreen(WallScreen):
     def tune_due(self):
         return self.scene.frame >= self.tune_start_frame
 
+    @property
+    def appeared_letter_count(self):
+        return self.scene.scroll.appeared_letter_count
+
     def _painted(self):
         self.scene.draw(self.surface)
         top_row_first = pygame.image.tobytes(self.surface, "RGBA", False)

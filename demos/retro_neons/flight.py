@@ -90,6 +90,11 @@ class FlightCamera:
     def take_off(self):
         self.flying = True
 
+    def jump_to_balcony(self):
+        self.flying = True
+        self.elapsed = self.path.duration
+        self.screen_tour = None
+
     @property
     def landed(self):
         return self.elapsed >= self.path.duration

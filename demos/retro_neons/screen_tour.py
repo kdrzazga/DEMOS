@@ -201,6 +201,67 @@ class ScreenApproach(LampDodgingFlight):
         super().__init__(lamp_obstacles, field_of_view, view_aspect)
         self.holds_final_view = True
         self.travel_seconds = 5.0
-        self.share_of_view = 0.95
+        self.share_of_view = 1.0
+        self.farthest_share_of_view = 0.25
+        farthest_distance = screen_view.distance_filling(self.farthest_share_of_view, field_of_view, view_aspect)
+        clear_viewpoint = self._viewpoint_clear_of_lamps(screen_view, farthest_distance)
+        self.direction_from_screen = (clear_viewpoint - screen_view.center).normalized()
+        distance = screen_view.distance_filling(self.share_of_view, field_of_view, view_aspect)
         self._plan_through([TourKey(0.0, start_eye, start_target),
-                            self._key(self.travel_seconds, screen_view, self.share_of_view)])
+                            TourKey(self.travel_seconds, screen_view.center + self.direction_from_screen * distance,
+                                    screen_view.center)])
+
+
+class PulsingRetreat:
+
+    def __init__(self, approach, screen_view, open_ground):
+        self.screen_view = screen_view
+        self.field_of_view = approach.field_of_view
+        self.view_aspect = approach.view_aspect
+        self.direction_from_screen = approach.direction_from_screen
+        self.holds_final_view = True
+        self.zoom_out_seconds = 1.5
+        self.pulse_share_ranges = ((0.5, 0.9), (0.3, 0.8))
+        self.pulse_range_seconds = 3.0
+        self.pulses_per_range = 2
+        self.retreat_seconds = 4.0
+        self.retreat_share_of_view = 0.25
+        self.retreat_angle_degrees = 45.0
+        toward_open_ground = (open_ground - screen_view.center).dot(screen_view.across)
+        self.sideways = screen_view.across * (1.0 if toward_open_ground > 0.0 else -1.0)
+        self.share_keys = self._plan_shares(approach.share_of_view)
+        self.retreat_start_seconds = self.share_keys[-2][0]
+
+    def _plan_shares(self, starting_share):
+        seconds = self.zoom_out_seconds
+        share_keys = [(0.0, starting_share), (seconds, self.pulse_share_ranges[0][0])]
+        half_pulse_seconds = self.pulse_range_seconds / self.pulses_per_range / 2.0
+        for smallest_share, largest_share in self.pulse_share_ranges:
+            for share in (largest_share, smallest_share) * self.pulses_per_range:
+                seconds += half_pulse_seconds
+                share_keys.append((seconds, share))
+        share_keys.append((seconds + self.retreat_seconds, self.retreat_share_of_view))
+        return share_keys
+
+    @property
+    def duration(self):
+        return self.share_keys[-1][0]
+
+    @staticmethod
+    def _eased_progress(seconds, start, end):
+        progress = min(max((seconds - start) / (end - start), 0.0), 1.0)
+        return progress * progress * (3.0 - 2.0 * progress)
+
+    def _share_of_view(self, seconds):
+        for (start, start_share), (end, end_share) in zip(self.share_keys, self.share_keys[1:]):
+            if seconds < end:
+                return start_share + (end_share - start_share) * self._eased_progress(seconds, start, end)
+        return self.share_keys[-1][1]
+
+    def eye_and_target(self, seconds):
+        angle = math.radians(self.retreat_angle_degrees
+                             * self._eased_progress(seconds, self.retreat_start_seconds, self.duration))
+        direction = (self.direction_from_screen * math.cos(angle) + self.sideways * math.sin(angle)).normalized()
+        distance = self.screen_view.distance_filling(self._share_of_view(seconds), self.field_of_view,
+                                                     self.view_aspect)
+        return self.screen_view.center + direction * distance, self.screen_view.center

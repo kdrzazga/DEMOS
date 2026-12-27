@@ -46,6 +46,7 @@ class BootAlphabetScroll:
         self.outline_blink_frames = 60
         self.letter_images = {}
         self.white_outline_images = {}
+        self.appeared_letter_count = 0
         self.letters = [self._create_letter(character) for character in text.lower()]
         self.frames_before_first_letter = -7 * self.speed
         self.frames_between_letters = 0.1 * self.letters[0].width
@@ -78,6 +79,7 @@ class BootAlphabetScroll:
         for index, letter in enumerate(self.letters):
             if scroll_frame <= self.frames_before_first_letter + index * self.frames_between_letters:
                 break
+            self.appeared_letter_count = max(self.appeared_letter_count, index + 1)
             if self.end_x < letter.left < self.start_x:
                 self._move(letter)
 

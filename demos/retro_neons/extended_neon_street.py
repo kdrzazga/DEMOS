@@ -30,6 +30,7 @@ from demos.retro_neons.kick_screen import KickWallScreen
 from demos.retro_neons.newspaper_woman import NewspaperWoman
 from demos.retro_neons.picture_screens import PictureScreens
 from demos.retro_neons.scene_mirror import SceneMirror
+from demos.retro_neons.wide_signs import WideSigns
 from lib.urban.glass import GlassStreet
 from demos.retro_neons.matte_caption_screen import MatteCaptionScreen
 from lib.urban.neon.neon_street import BlockPlanner, NeonStreetScene
@@ -130,6 +131,11 @@ class ExtendedNeonStreet(NeonStreetScene):
         self.picture_randomness = random.Random(seed + 2)
         self.dragon_billboard_spot = Vector3(37.7, 22.6, -63.8)
         self.dragon_seconds = 5.0
+        self.wide_glyph_arts = []
+        self.wide_signs = None
+        self.logo_sign_spots = (Vector3(45.8, 9.2, -37.4), Vector3(37.7, 26.9, -63.8),
+                                Vector3(28.5, 11.2, -63.8), Vector3(15.1, 15.7, -63.8))
+        self.balloon_sign_spots = (Vector3(26.0, 26.9, -63.8), Vector3(38.2, 18.6, -63.8))
         self.square_screen_face = None
         self.square_screen = None
         self.square_screen_tower = 0
@@ -220,6 +226,7 @@ class ExtendedNeonStreet(NeonStreetScene):
                     dresser.dress(face, road_signs, self.road_sign_density)
         self.butterfly_screen = self._take_over_screen(dresser.library)
         self.glow_region = dresser.library.glow_region
+        self.wide_glyph_arts = dresser.library.kinds["horizontal"]
         self.shape_arts = dresser.library.kinds["screen"] + dresser.library.kinds["billboard"]
 
     def _street_face_of(self, tower):
@@ -299,6 +306,9 @@ class ExtendedNeonStreet(NeonStreetScene):
         self.picture_screens = self._replace_shapes_with_pictures()
         self.picture_screens.prepare()
         self.picture_screens.hold_picture("dragon.png", self.dragon_billboard_spot, self.dragon_seconds)
+        glyph_signs = [sign for sign in self.signs.signs if sign.art in self.wide_glyph_arts]
+        self.wide_signs = WideSigns(glyph_signs, self.logo_sign_spots, self.balloon_sign_spots)
+        self.wide_signs.prepare()
         self.street.far = self.street_far
         self.street.prepare()
         self.centre_line = CentreLine(sum(self.avenue) / 2.0, self.centre_line_near, self.centre_line_far)
@@ -321,6 +331,7 @@ class ExtendedNeonStreet(NeonStreetScene):
         super().update(seconds)
         self.square_screen.update(seconds)
         self.picture_screens.update(seconds)
+        self.wide_signs.update(seconds)
         if self.left_screen is not None:
             self.left_screen.update(seconds)
 
@@ -329,6 +340,7 @@ class ExtendedNeonStreet(NeonStreetScene):
         glPushMatrix()
         glScalef(1.0, -self.reflection_stretch, 1.0)
         self.picture_screens.draw()
+        self.wide_signs.draw()
         self.square_screen.draw()
         if self.left_screen is not None:
             self.left_screen.draw()
@@ -349,6 +361,7 @@ class ExtendedNeonStreet(NeonStreetScene):
         self.signs.draw_signs(self.atlas_texture)
         self.signs.draw_glows(self.atlas_texture)
         self.picture_screens.draw()
+        self.wide_signs.draw()
         self.caption.draw()
         self.square_screen.draw()
         if self.left_screen is not None:

@@ -240,6 +240,7 @@ class NightCity:
             if (self.camera.screen_tour_seconds
                     >= self.kick_approach.duration - self.kick_start_before_arrival_seconds):
                 self.neon.kick_screen.switch_on()
+                self.camera.start_swaying()
         elif self.kick_retreat is None:
             if self.neon.kick_screen.appeared_letter_count >= self.letters_before_kick_pulsing:
                 self.kick_retreat = PulsingRetreat(self.kick_approach, self._kick_view(), self.square_middle)

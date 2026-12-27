@@ -26,7 +26,7 @@ class StageSprite:
         self.bottom = bottom
 
     def draw(self, surface):
-        area = self._area_on(surface)
+        area = self.area_on(surface)
         if not area.colliderect(surface.get_rect()):
             return
         if self.scaled_image.get_size() != area.size:
@@ -34,7 +34,11 @@ class StageSprite:
         self.scaled_image.set_alpha(round(255 * self.opacity))
         surface.blit(self.scaled_image, area)
 
-    def _area_on(self, surface):
-        area = pygame.Rect(0, 0, max(1, round(self.width * self.scale_across)), max(1, round(self.height * self.scale_up)))
+    @property
+    def drawn_size(self):
+        return max(1, round(self.width * self.scale_across)), max(1, round(self.height * self.scale_up))
+
+    def area_on(self, surface):
+        area = pygame.Rect((0, 0), self.drawn_size)
         area.center = (round(self.left + self.width / 2), round(surface.get_height() - self.bottom - self.height / 2))
         return area

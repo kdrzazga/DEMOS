@@ -13,8 +13,8 @@ from lib.petscii_image import PetsciiImage
 
 #file_name = "mosaic.txt"
 #file_name = "kna.txt"
-#file_name = "petscii.txt"
-file_name = "market_in_poland.txt"
+file_name = "petscii.txt"
+#file_name = "market_in_poland.txt"
 WIDTH, HEIGHT = 800, 600
 GREEN = (51, 255, 102)
 CHAR_SIZE = 16

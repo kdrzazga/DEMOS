@@ -79,7 +79,7 @@ class FlightCamera:
 
     def _update_screen_tour(self, seconds):
         self.screen_tour_seconds += seconds
-        if self.screen_tour_seconds >= self.screen_tour.duration:
+        if self.screen_tour_seconds >= self.screen_tour.duration and not self.screen_tour.holds_final_view:
             self.screen_tour = None
 
     @staticmethod

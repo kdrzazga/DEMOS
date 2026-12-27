@@ -5,7 +5,7 @@ from OpenGL.GL import *
 
 from demos.retro_neons.extended_neon_street import ExtendedNeonStreet
 from demos.retro_neons.flight import CameraKey, FlightCamera, FlightPath
-from demos.retro_neons.screen_tour import LampObstacles, ScreenTour, ScreenView
+from demos.retro_neons.screen_tour import LampObstacles, ScreenApproach, ScreenTour, ScreenView
 from lib.specialFX.rain import Rain
 from lib.three_mirrors.mirror_renderer import ReflectorSet
 from lib.urban.glass import GreenDistrict
@@ -71,6 +71,9 @@ class NightCity:
         self.screen_tour_started = False
         self.seconds_after_screen_tour = 0.0
         self.newspaper_delay_after_screen_tour = 2.0
+        self.reading_seconds_before_kick = 1.0
+        self.kick_start_before_arrival_seconds = 2.0
+        self.kick_approach = None
         self.view_field_of_view = 55.0
         self.view_aspect = 16.0 / 9.0
         self.reveal = 0.0
@@ -217,6 +220,31 @@ class NightCity:
             self.seconds_after_screen_tour += seconds
         if self.seconds_after_screen_tour >= self.newspaper_delay_after_screen_tour:
             self.neon.woman.fetch_newspaper()
+        if self.neon.kick_screen is not None:
+            self._present_kick_screen()
+
+    def _present_kick_screen(self):
+        if self.kick_approach is None:
+            if self.woman_reading_seconds >= self.reading_seconds_before_kick:
+                self.kick_approach = self._plan_kick_approach()
+                self.camera.start_screen_tour(self.kick_approach)
+        elif (self.camera.screen_tour_seconds
+              >= self.kick_approach.duration - self.kick_start_before_arrival_seconds):
+            self.neon.kick_screen.switch_on()
+
+    def _plan_kick_approach(self):
+        kick_screen = self.neon.kick_screen
+        return ScreenApproach(self.camera.eye(), self.camera.target(),
+                              ScreenView(kick_screen.corners, kick_screen.face.normal),
+                              LampObstacles(self.neon.lamps), self.view_field_of_view, self.view_aspect)
+
+    @property
+    def kick_tune_due(self):
+        return self.neon.kick_screen is not None and self.neon.kick_screen.tune_due
+
+    @property
+    def kick_finished(self):
+        return self.neon.kick_screen is None or self.neon.kick_screen.finished
 
     @property
     def every_wall_clip_played(self):

@@ -22,11 +22,14 @@ class Soundtrack:
     def __init__(self):
         resources = os.path.join(os.path.dirname(os.path.abspath(__file__)), "resources")
         self.path = os.path.join(resources, "PleszewWodnik.mp3")
-        self.rain_path = os.path.join(resources, "rain.mp3")
+        self.rain_sound = pygame.mixer.Sound(os.path.join(resources, "rain.mp3"))
+        self.kick_tune_path = os.path.join(resources, "kickass", "audio", "PieceSzit2.mp3")
         self.volume = 1.0
         self.rain_volume = 1.0
         self.main_tune_started = False
         self.rain_started = False
+        self.kick_tune_volume = 1.0
+        self.kick_tune_started = False
 
     def play_once(self):
         pygame.mixer.music.load(self.path)
@@ -34,12 +37,22 @@ class Soundtrack:
         pygame.mixer.music.play(loops=0)
         self.main_tune_started = True
 
+    def start_rain(self):
+        self.rain_sound.set_volume(self.rain_volume)
+        self.rain_sound.play(loops=-1)
+        self.rain_started = True
+
+    def play_kick_tune(self):
+        if not self.rain_started:
+            self.start_rain()
+        pygame.mixer.music.load(self.kick_tune_path)
+        pygame.mixer.music.set_volume(self.kick_tune_volume)
+        pygame.mixer.music.play(loops=-1)
+        self.kick_tune_started = True
+
     def update(self):
         if self.main_tune_started and not self.rain_started and not pygame.mixer.music.get_busy():
-            self.rain_started = True
-            pygame.mixer.music.load(self.rain_path)
-            pygame.mixer.music.set_volume(self.rain_volume)
-            pygame.mixer.music.play(loops=-1)
+            self.start_rain()
 
 
 class RetroNeonsShow:
@@ -75,6 +88,7 @@ class RetroNeonsShow:
     @property
     def finished(self):
         return (self.city.every_wall_clip_played
+                and self.city.kick_finished
                 and self.city.woman_reading_seconds >= self.reading_seconds_before_end)
 
     def setup_gl(self):
@@ -109,6 +123,8 @@ class RetroNeonsShow:
         if self.graffiti.finished and not self.city.camera.flying:
             self.city.camera.take_off()
         self.city.update(seconds)
+        if self.city.kick_tune_due and not self.soundtrack.kick_tune_started:
+            self.soundtrack.play_kick_tune()
         if not self.landing_reported and self.city.camera.landed:
             self.landing_reported = True
             print("Camera at balcony " + str(Globals.get_duration()))

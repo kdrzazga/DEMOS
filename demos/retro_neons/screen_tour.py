@@ -67,25 +67,13 @@ class TourKey:
         return (*self.eye, *self.target)
 
 
-class ScreenTour:
+class LampDodgingFlight:
 
-    def __init__(self, balcony_eye, balcony_target, c64_view, credits_view, scroll_view, lamp_obstacles,
-                 field_of_view, view_aspect):
+    def __init__(self, lamp_obstacles, field_of_view, view_aspect):
         self.lamp_obstacles = lamp_obstacles
         self.field_of_view = field_of_view
         self.view_aspect = view_aspect
-        self.wide_share_of_view = 0.5
-        self.close_share_of_view = 0.95
-        self.c64_arrival_seconds = 5.0
-        self.c64_close_seconds = 8.0
-        self.c64_wide_again_seconds = 10.5
-        self.credits_close_seconds = 15.0
-        self.credits_wide_again_seconds = 17.5
-        self.scroll_close_seconds = 22.0
-        self.sequence_seconds = 25.0
-        self.return_seconds = 4.0
-        self.scroll_close_share_of_view = 0.6
-        self.scroll_drift_share_of_view = 0.66
+        self.holds_final_view = False
         self.viewpoint_lamp_clearance = 2.5
         self.screen_edge_lamp_margin = 0.8
         self.viewpoint_rise_step = 0.5
@@ -97,17 +85,12 @@ class ScreenTour:
         self.detour_overshoot = 0.6
         self.most_detours = 16
         self.closest_detour_to_key_seconds = 0.35
-        self.keys = [TourKey(0.0, balcony_eye, balcony_target),
-                     self._key(self.c64_arrival_seconds, c64_view, self.wide_share_of_view),
-                     self._key(self.c64_close_seconds, c64_view, self.close_share_of_view),
-                     self._key(self.c64_wide_again_seconds, c64_view, self.wide_share_of_view)]
-        if credits_view is not None:
-            self.keys.append(self._key(self.credits_close_seconds, credits_view, self.close_share_of_view))
-            self.keys.append(self._key(self.credits_wide_again_seconds, credits_view, self.wide_share_of_view))
-        self.keys.append(self._key(self.scroll_close_seconds, scroll_view, self.scroll_close_share_of_view))
-        self.keys.append(self._key(self.sequence_seconds, scroll_view, self.scroll_drift_share_of_view))
-        self.keys.append(TourKey(self.sequence_seconds + self.return_seconds, balcony_eye, balcony_target))
-        self.path = FlightPath(self.keys)
+        self.keys = []
+        self.path = None
+
+    def _plan_through(self, keys):
+        self.keys = keys
+        self.path = FlightPath(keys)
         self._bend_flight_around_lamps()
 
     def _key(self, seconds, view, share_of_view):
@@ -180,3 +163,44 @@ class ScreenTour:
     def eye_and_target(self, seconds):
         eye_x, eye_y, eye_z, target_x, target_y, target_z = self.path.sample(seconds)
         return Vector3(eye_x, eye_y, eye_z), Vector3(target_x, target_y, target_z)
+
+
+class ScreenTour(LampDodgingFlight):
+
+    def __init__(self, balcony_eye, balcony_target, c64_view, credits_view, scroll_view, lamp_obstacles,
+                 field_of_view, view_aspect):
+        super().__init__(lamp_obstacles, field_of_view, view_aspect)
+        self.wide_share_of_view = 0.5
+        self.close_share_of_view = 0.95
+        self.c64_arrival_seconds = 5.0
+        self.c64_close_seconds = 8.0
+        self.c64_wide_again_seconds = 10.5
+        self.credits_close_seconds = 15.0
+        self.credits_wide_again_seconds = 17.5
+        self.scroll_close_seconds = 22.0
+        self.sequence_seconds = 25.0
+        self.return_seconds = 4.0
+        self.scroll_close_share_of_view = 0.6
+        self.scroll_drift_share_of_view = 0.66
+        keys = [TourKey(0.0, balcony_eye, balcony_target),
+                self._key(self.c64_arrival_seconds, c64_view, self.wide_share_of_view),
+                self._key(self.c64_close_seconds, c64_view, self.close_share_of_view),
+                self._key(self.c64_wide_again_seconds, c64_view, self.wide_share_of_view)]
+        if credits_view is not None:
+            keys.append(self._key(self.credits_close_seconds, credits_view, self.close_share_of_view))
+            keys.append(self._key(self.credits_wide_again_seconds, credits_view, self.wide_share_of_view))
+        keys.append(self._key(self.scroll_close_seconds, scroll_view, self.scroll_close_share_of_view))
+        keys.append(self._key(self.sequence_seconds, scroll_view, self.scroll_drift_share_of_view))
+        keys.append(TourKey(self.sequence_seconds + self.return_seconds, balcony_eye, balcony_target))
+        self._plan_through(keys)
+
+
+class ScreenApproach(LampDodgingFlight):
+
+    def __init__(self, start_eye, start_target, screen_view, lamp_obstacles, field_of_view, view_aspect):
+        super().__init__(lamp_obstacles, field_of_view, view_aspect)
+        self.holds_final_view = True
+        self.travel_seconds = 5.0
+        self.share_of_view = 0.95
+        self._plan_through([TourKey(0.0, start_eye, start_target),
+                            self._key(self.travel_seconds, screen_view, self.share_of_view)])

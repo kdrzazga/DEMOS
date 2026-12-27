@@ -56,12 +56,29 @@ class LetterboxedClip:
         if not self.player.update():
             return
         video_height, video_width = self.player.current_image.shape[:2]
-        self.pixels[self.top:self.top + video_height, self.left:self.left + video_width, :3] = self.player.current_image
+        self.pixels[self.top:self.top + video_height, self.left:self.left + video_width, :3] = self._picture()
         self.texture.update(self.pixels)
+
+    def _picture(self):
+        return self.player.current_image
 
     def destroy(self):
         self.player.close()
         glDeleteTextures([self.texture.id])
+
+
+class FadingInClip(LetterboxedClip):
+
+    def __init__(self, video_path, screen_aspect, picture_width, fade_in_seconds):
+        super().__init__(video_path, screen_aspect, picture_width)
+        self.fade_in_seconds = fade_in_seconds
+
+    def _picture(self):
+        shown_seconds = self.player.frames_shown_in_this_loop / self.player.frames_per_second
+        if shown_seconds >= self.fade_in_seconds:
+            return self.player.current_image
+        brightness = int(256 * shown_seconds / self.fade_in_seconds)
+        return (self.player.current_image.astype(numpy.uint16) * brightness) >> 8
 
 
 class C64WallScreen(WallScreen):

@@ -5,7 +5,8 @@ from OpenGL.GL import *
 
 from demos.retro_neons.extended_neon_street import ExtendedNeonStreet
 from demos.retro_neons.flight import CameraKey, FlightCamera, FlightPath
-from demos.retro_neons.screen_tour import LampObstacles, PulsingRetreat, ScreenApproach, ScreenTour, ScreenView
+from demos.retro_neons.screen_tour import (CameraTurn, LampObstacles, PulsingRetreat, ScreenApproach, ScreenTour,
+                                           ScreenView)
 from lib.specialFX.rain import Rain
 from lib.three_mirrors.mirror_renderer import ReflectorSet
 from lib.urban.glass import GreenDistrict
@@ -77,6 +78,13 @@ class NightCity:
         self.square_middle = Vector3(18.0, 0.0, -32.0)
         self.kick_approach = None
         self.kick_retreat = None
+        self.scrolled_share_before_lettering = 0.25
+        self.lettering_eye = Vector3(14.0, 17.0, -38.0)
+        self.lettering_target = Vector3(14.0, 20.0, 6.0)
+        self.lettering_turn = None
+        self.seconds_after_lettering = 0.0
+        self.lettering_admiring_seconds = 3.0
+        self.return_to_kick_screen = None
         self.view_field_of_view = 55.0
         self.view_aspect = 16.0 / 9.0
         self.reveal = 0.0
@@ -229,9 +237,9 @@ class NightCity:
         if self.seconds_after_screen_tour >= self.newspaper_delay_after_screen_tour:
             self.neon.woman.fetch_newspaper()
         if self.neon.kick_screen is not None:
-            self._present_kick_screen()
+            self._present_kick_screen(seconds)
 
-    def _present_kick_screen(self):
+    def _present_kick_screen(self, seconds):
         if self.kick_approach is None:
             if self.woman_reading_seconds >= self.reading_seconds_before_kick:
                 self.kick_approach = self._plan_kick_approach()
@@ -245,6 +253,24 @@ class NightCity:
             if self.neon.kick_screen.appeared_letter_count >= self.letters_before_kick_pulsing:
                 self.kick_retreat = PulsingRetreat(self.kick_approach, self._kick_view(), self.square_middle)
                 self.camera.start_screen_tour(self.kick_retreat)
+        elif self.lettering_turn is None:
+            if self.neon.kick_screen.scrolled_share >= self.scrolled_share_before_lettering:
+                eye, target = self.kick_retreat.eye_and_target(self.camera.screen_tour_seconds)
+                self.lettering_turn = CameraTurn(eye, target, self.lettering_eye, self.lettering_target)
+                self.camera.start_screen_tour(self.lettering_turn)
+        elif self.return_to_kick_screen is None:
+            self._present_window_lettering(seconds)
+
+    def _present_window_lettering(self, seconds):
+        lettering = self.neon.window_lettering
+        if self.camera.screen_tour_seconds >= self.lettering_turn.duration:
+            lettering.switch_on()
+        if lettering.finished:
+            self.seconds_after_lettering += seconds
+        if self.seconds_after_lettering >= self.lettering_admiring_seconds:
+            final_kick_view = self.kick_retreat.eye_and_target(self.kick_retreat.duration)
+            self.return_to_kick_screen = CameraTurn(self.lettering_eye, self.lettering_target, *final_kick_view)
+            self.camera.start_screen_tour(self.return_to_kick_screen)
 
     def _kick_view(self):
         kick_screen = self.neon.kick_screen

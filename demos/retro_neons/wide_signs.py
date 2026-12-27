@@ -80,21 +80,41 @@ class SlidingPictureSign(WideSign):
 
 class WideSigns:
 
-    def __init__(self, glyph_signs, logo_spots, balloon_spots):
-        resources = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "lib", "resources")
+    def __init__(self, glyph_signs, shape_signs):
+        folder = os.path.dirname(os.path.abspath(__file__))
+        resources = os.path.join(folder, "..", "..", "lib", "resources")
+        billboards = os.path.join(folder, "resources", "billboards")
         self.logo_path = os.path.join(resources, "K&Alogo.png")
         self.balloon_path = os.path.join(resources, "baloon.png")
-        self.logo_background = (0.0, 0.0, 0.0)
+        self.long_flashparty_path = os.path.join(billboards, "FlashpartyLN.png")
+        self.square_flashparty_path = os.path.join(billboards, "flashpartySQ.png")
+        self.black_background = (0.0, 0.0, 0.0)
         self.balloon_background = (1.0, 1.0, 1.0)
-        self.free_signs = list(glyph_signs)
-        self.signs = [WideSign(self._take_nearest(spot), self.logo_path, self.logo_background)
-                      for spot in logo_spots]
-        self.signs += [SlidingPictureSign(self._take_nearest(spot), self.balloon_path, self.balloon_background)
-                       for spot in balloon_spots]
+        self.free_glyph_signs = list(glyph_signs)
+        self.free_shape_signs = list(shape_signs)
+        self.signs = []
 
-    def _take_nearest(self, spot):
-        nearest = min(self.free_signs, key=lambda sign: ((sign.corners[0] + sign.corners[2]) * 0.5 - spot).length())
-        self.free_signs.remove(nearest)
+    def add_logos(self, spots):
+        self._add_still_pictures(self.free_glyph_signs, spots, self.logo_path)
+
+    def add_long_flashparty(self, spots):
+        self._add_still_pictures(self.free_glyph_signs, spots, self.long_flashparty_path)
+
+    def add_square_flashparty(self, spots):
+        self._add_still_pictures(self.free_shape_signs, spots, self.square_flashparty_path)
+
+    def add_balloons(self, spots):
+        self.signs += [SlidingPictureSign(self._take_nearest(self.free_glyph_signs, spot), self.balloon_path,
+                                          self.balloon_background) for spot in spots]
+
+    def _add_still_pictures(self, free_signs, spots, picture_path):
+        self.signs += [WideSign(self._take_nearest(free_signs, spot), picture_path, self.black_background)
+                       for spot in spots]
+
+    @staticmethod
+    def _take_nearest(free_signs, spot):
+        nearest = min(free_signs, key=lambda sign: ((sign.corners[0] + sign.corners[2]) * 0.5 - spot).length())
+        free_signs.remove(nearest)
         return nearest
 
     def prepare(self):

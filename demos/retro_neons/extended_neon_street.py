@@ -31,6 +31,7 @@ from demos.retro_neons.newspaper_woman import NewspaperWoman
 from demos.retro_neons.picture_screens import PictureScreens
 from demos.retro_neons.scene_mirror import SceneMirror
 from demos.retro_neons.wide_signs import WideSigns
+from demos.retro_neons.window_lettering import WindowLettering
 from lib.urban.glass import GlassStreet
 from demos.retro_neons.matte_caption_screen import MatteCaptionScreen
 from lib.urban.neon.neon_street import BlockPlanner, NeonStreetScene
@@ -136,11 +137,47 @@ class ExtendedNeonStreet(NeonStreetScene):
         self.logo_sign_spots = (Vector3(45.8, 9.2, -37.4), Vector3(37.7, 26.9, -63.8),
                                 Vector3(28.5, 11.2, -63.8), Vector3(15.1, 15.7, -63.8))
         self.balloon_sign_spots = (Vector3(26.0, 26.9, -63.8), Vector3(38.2, 18.6, -63.8))
+        self.long_flashparty_spots = (Vector3(-8.8, 7.6, -12.9), Vector3(-8.8, 8.8, -25.4),
+                                      Vector3(37.7, 34.2, -63.8), Vector3(27.8, 8.2, -63.8),
+                                      Vector3(50.0, 6.8, -63.8), Vector3(49.7, 22.3, -63.8))
+        self.square_flashparty_spots = (Vector3(48.9, 27.4, -63.8), Vector3(38.7, 10.7, -63.8),
+                                        Vector3(-9.8, 30.3, -68.1), Vector3(-9.8, 17.3, -73.6))
         self.square_screen_face = None
         self.square_screen = None
         self.square_screen_tower = 0
         self.ticker_tower = 1
         self.house_door_depth = 0.6
+        self.next_door = None
+        self.window_lettering = None
+        self.farthest_sign_reach = 3.0
+
+    def _raise_next_door(self, styles):
+        self.next_door = super()._raise_next_door(styles)
+        return self.next_door
+
+    def _raise_home(self, styles):
+        home = super()._raise_home(styles)
+        self.window_lettering = WindowLettering(self._front_facade(home), self._front_facade(self.next_door))
+        return home
+
+    @staticmethod
+    def _front_facade(building):
+        return max(building.reflectors(), key=lambda facade: facade.plane.normal.dot(building.facing))
+
+    def _remove_signs_over_lettering(self):
+        for facade in self.window_lettering.facades:
+            face = FacadeFace.of_glass_facade(facade)
+            lowest, highest = self.window_lettering.dark_band(facade)
+            self.signs.signs = [sign for sign in self.signs.signs
+                                if not self._sign_reaches_into_band(sign, face, lowest, highest)]
+
+    def _sign_reaches_into_band(self, sign, face, lowest, highest):
+        reach = [(corner - face.origin).dot(face.normal) for corner in sign.corners]
+        across = [(corner - face.origin).dot(face.right) for corner in sign.corners]
+        rise = [(corner - face.origin).dot(face.up) for corner in sign.corners]
+        return (min(reach) > 0.0 and max(reach) < self.farthest_sign_reach
+                and max(across) > 0.0 and min(across) < face.width
+                and max(rise) > lowest and min(rise) < highest)
 
     def _side_row_faces(self):
         toward_square = Vector3(-1.0, 0.0, 0.0)
@@ -244,8 +281,21 @@ class ExtendedNeonStreet(NeonStreetScene):
 
     def _clear_wall_behind_square_screen(self):
         self._remove_signs_under(self.square_screen_face, self.square_screen.covered_rectangle)
+        self._remove_signs_over_lettering()
         self.signs.seal(self.glow_region)
         SceneMirror().unflip_signs(self.signs)
+
+    def _hang_wide_signs(self):
+        glyph_signs = [sign for sign in self.signs.signs if sign.art in self.wide_glyph_arts]
+        shape_signs = [sign for sign in self.signs.signs if sign.art in self.shape_arts]
+        wide_signs = WideSigns(glyph_signs, shape_signs)
+        wide_signs.add_logos(self.logo_sign_spots)
+        wide_signs.add_balloons(self.balloon_sign_spots)
+        wide_signs.add_long_flashparty(self.long_flashparty_spots)
+        for spot in self.square_flashparty_spots:
+            self.picture_screens.hide_screen(spot)
+        wide_signs.add_square_flashparty(self.square_flashparty_spots)
+        return wide_signs
 
     def _replace_shapes_with_pictures(self):
         shape_signs = [sign for sign in self.signs.signs if sign.art in self.shape_arts]
@@ -306,8 +356,7 @@ class ExtendedNeonStreet(NeonStreetScene):
         self.picture_screens = self._replace_shapes_with_pictures()
         self.picture_screens.prepare()
         self.picture_screens.hold_picture("dragon.png", self.dragon_billboard_spot, self.dragon_seconds)
-        glyph_signs = [sign for sign in self.signs.signs if sign.art in self.wide_glyph_arts]
-        self.wide_signs = WideSigns(glyph_signs, self.logo_sign_spots, self.balloon_sign_spots)
+        self.wide_signs = self._hang_wide_signs()
         self.wide_signs.prepare()
         self.street.far = self.street_far
         self.street.prepare()
@@ -332,6 +381,7 @@ class ExtendedNeonStreet(NeonStreetScene):
         self.square_screen.update(seconds)
         self.picture_screens.update(seconds)
         self.wide_signs.update(seconds)
+        self.window_lettering.update(seconds)
         if self.left_screen is not None:
             self.left_screen.update(seconds)
 
@@ -341,6 +391,7 @@ class ExtendedNeonStreet(NeonStreetScene):
         glScalef(1.0, -self.reflection_stretch, 1.0)
         self.picture_screens.draw()
         self.wide_signs.draw()
+        self.window_lettering.draw()
         self.square_screen.draw()
         if self.left_screen is not None:
             self.left_screen.draw()
@@ -362,6 +413,7 @@ class ExtendedNeonStreet(NeonStreetScene):
         self.signs.draw_glows(self.atlas_texture)
         self.picture_screens.draw()
         self.wide_signs.draw()
+        self.window_lettering.draw()
         self.caption.draw()
         self.square_screen.draw()
         if self.left_screen is not None:

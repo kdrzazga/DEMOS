@@ -1,6 +1,6 @@
 import math
 
-from demos.retro_neons.flight import FlightPath
+from demos.retro_neons.flight import FlightCamera, FlightPath
 from lib.vector3 import Vector3
 
 
@@ -210,6 +210,30 @@ class ScreenApproach(LampDodgingFlight):
         self._plan_through([TourKey(0.0, start_eye, start_target),
                             TourKey(self.travel_seconds, screen_view.center + self.direction_from_screen * distance,
                                     screen_view.center)])
+
+
+class CameraTurn:
+
+    def __init__(self, start_eye, start_target, end_eye, end_target):
+        self.duration = 4.0
+        self.holds_final_view = True
+        self.start_eye = start_eye
+        self.end_eye = end_eye
+        self.start_distance = (start_target - start_eye).length()
+        self.end_distance = (end_target - end_eye).length()
+        self.start_yaw_degrees, self.start_pitch_degrees = FlightCamera.heading_of(start_target - start_eye)
+        end_yaw_degrees, self.end_pitch_degrees = FlightCamera.heading_of(end_target - end_eye)
+        self.turn_degrees = (end_yaw_degrees - self.start_yaw_degrees + 180.0) % 360.0 - 180.0
+
+    def eye_and_target(self, seconds):
+        progress = min(max(seconds / self.duration, 0.0), 1.0)
+        eased = progress * progress * (3.0 - 2.0 * progress)
+        eye = self.start_eye + (self.end_eye - self.start_eye) * eased
+        yaw = math.radians(self.start_yaw_degrees + self.turn_degrees * eased)
+        pitch = math.radians(self.start_pitch_degrees + (self.end_pitch_degrees - self.start_pitch_degrees) * eased)
+        distance = self.start_distance + (self.end_distance - self.start_distance) * eased
+        direction = Vector3(math.sin(yaw) * math.cos(pitch), math.sin(pitch), math.cos(yaw) * math.cos(pitch))
+        return eye, eye + direction * distance
 
 
 class PulsingRetreat:

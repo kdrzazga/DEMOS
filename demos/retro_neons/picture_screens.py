@@ -43,6 +43,7 @@ class PictureCollection:
         self.billboards_directory = os.path.join(folder, "resources", "billboards")
         self.shared_directory = os.path.join(folder, "..", "..", "lib", "resources")
         self.shared_file_names = ("K&Alogo.png", "dragon.png", "amiga-500-bootscreen.jpg", "amos-logo.png")
+        self.reserved_file_names = ("FlashpartyLN.png", "flashpartySQ.png")
         self.picture_extensions = (".png", ".jpg", ".jpeg", ".bmp")
         self.atlas_size = 2048
         self.screen_aspect = 1.55
@@ -52,7 +53,8 @@ class PictureCollection:
 
     def paths(self):
         billboard_names = sorted(name for name in os.listdir(self.billboards_directory)
-                                 if name.lower().endswith(self.picture_extensions))
+                                 if name.lower().endswith(self.picture_extensions)
+                                 and name not in self.reserved_file_names)
         return ([os.path.join(self.shared_directory, name) for name in self.shared_file_names]
                 + [os.path.join(self.billboards_directory, name) for name in billboard_names])
 
@@ -167,6 +169,9 @@ class PictureScreens:
         turn = list(self.playlists[screen]).index(picture)
         self.playlist_slots[screen, turn] = seconds * self.rates[screen]
         self._start_playlists()
+
+    def hide_screen(self, near_point):
+        self.positions.reshape(-1, 4, 3)[self._screen_nearest(near_point)] = 0.0
 
     def _screen_nearest(self, point):
         centers = self.positions.reshape(-1, 4, 3).mean(axis=1)

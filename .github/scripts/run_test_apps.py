@@ -41,11 +41,30 @@ class AppResult:
         self.output = output
 
 
+class ScreenCamera:
+
+    def __init__(self, folder):
+        self.folder = folder
+        self.longest_capture_seconds = 15
+
+    def capture(self, app_path):
+        self.folder.mkdir(parents=True, exist_ok=True)
+        picture_path = self.folder / ("_".join(app_path.with_suffix("").parts) + ".png")
+        command = ["ffmpeg", "-y", "-loglevel", "error", "-f", "x11grab", "-draw_mouse", "0",
+                   "-i", os.environ.get("DISPLAY", ":0"), "-frames:v", "1", str(picture_path)]
+        try:
+            subprocess.run(command, stdin=subprocess.DEVNULL, check=True, timeout=self.longest_capture_seconds)
+        except (OSError, subprocess.SubprocessError) as error:
+            print(f"::warning file={app_path.as_posix()}::No screenshot: {error}", flush=True)
+
+
 class AppRunner:
 
-    def __init__(self, root, seconds):
+    def __init__(self, root, seconds, screenshot_second, camera):
         self.root = root
         self.seconds = seconds
+        self.screenshot_second = min(screenshot_second, seconds)
+        self.camera = camera
         self.seconds_to_stop = 5
         self.environment = dict(os.environ, PYTHONPATH=str(root), PYTHONUNBUFFERED="1", PYTHONFAULTHANDLER="1",
                                 PYTHONIOENCODING="utf-8")
@@ -57,7 +76,7 @@ class AppRunner:
                                        stderr=subprocess.STDOUT, start_new_session=True)
             started = time.monotonic()
             try:
-                exit_code = process.wait(self.seconds)
+                exit_code = self._wait_and_capture(process, path)
             except subprocess.TimeoutExpired:
                 exit_code = None
                 self._stop(process)
@@ -67,6 +86,15 @@ class AppRunner:
         if exit_code is None:
             return AppResult(path, True, f"still running after {self.seconds} s, stopped", output)
         return AppResult(path, exit_code == 0, f"exited with code {exit_code} after {elapsed:.1f} s", output)
+
+    def _wait_and_capture(self, process, path):
+        if self.camera is None:
+            return process.wait(self.seconds)
+        try:
+            return process.wait(self.screenshot_second)
+        except subprocess.TimeoutExpired:
+            self.camera.capture(path)
+        return process.wait(self.seconds - self.screenshot_second)
 
     def _stop(self, process):
         self._signal(process, "SIGTERM")
@@ -117,6 +145,8 @@ class Report:
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--seconds", type=int, default=20)
+    parser.add_argument("--screenshot-second", type=int, default=19)
+    parser.add_argument("--screenshots", type=Path)
     parser.add_argument("--shard", type=int, default=1)
     parser.add_argument("--shards", type=int, default=1)
     parser.add_argument("--list", action="store_true")
@@ -128,7 +158,8 @@ def main():
     if options.list:
         print("\n".join(path.as_posix() for path in apps))
         return
-    runner = AppRunner(root, options.seconds)
+    camera = ScreenCamera(options.screenshots) if options.screenshots else None
+    runner = AppRunner(root, options.seconds, options.screenshot_second, camera)
     report = Report()
     for path in apps:
         report.add(runner.run(path))

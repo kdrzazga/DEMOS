@@ -42,3 +42,25 @@ jobs:
         run: >
           xvfb-run -a -s "-screen 0 1920x1080x24 +extension GLX"
           python .github/scripts/run_test_apps.py --seconds 20 --shard ${{ matrix.shard }} --shards 4
+          --screenshot-second 19 --screenshots screens/pipeline-shots
+
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pipeline-shots-${{ matrix.shard }}
+          path: screens/pipeline-shots/*.png
+          if-no-files-found: warn
+
+  collect-screenshots:
+    name: Collect screenshots
+    needs: run-test-apps
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/upload-artifact/merge@v4
+        with:
+          name: pipeline-shots
+          pattern: pipeline-shots-*
+          delete-merged: true
+          retention-days: 30

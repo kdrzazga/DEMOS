@@ -25,6 +25,7 @@ from OpenGL.GL import (
 from demos.retro_neons.brand_signs import (BrandedSignField, BrandRule, CaptionArtShelf, CaptionStyle,
                                            VerticalCaptionPainter)
 from demos.retro_neons.butterfly_screen import ButterflyWallScreen
+from demos.retro_neons.butterfly_swarm import ButterflySwarm
 from demos.retro_neons.c64_wall_screen import C64WallScreen
 from demos.retro_neons.kick_screen import KickWallScreen
 from demos.retro_neons.newspaper_woman import NewspaperWoman
@@ -125,6 +126,8 @@ class ExtendedNeonStreet(NeonStreetScene):
         self.screen_edge_clearance = 0.3
         self.sign_wall_offset = 0.25
         self.butterfly_screen = None
+        self.butterfly_swarm = None
+        self.butterfly_randomness = random.Random(seed + 3)
         self.kick_screen = None
         self.glow_region = None
         self.shape_arts = []
@@ -229,7 +232,6 @@ class ExtendedNeonStreet(NeonStreetScene):
             return None
         sign, face, (left, bottom, wide, tall) = best
         self._remove_signs_under(face, (left, bottom, wide, tall))
-        self.kick_screen = KickWallScreen(face, left, bottom, wide, tall)
         return ButterflyWallScreen(face, left, bottom, wide, tall)
 
     def _remove_signs_under(self, face, rectangle):
@@ -352,6 +354,8 @@ class ExtendedNeonStreet(NeonStreetScene):
         self.woman.prepare()
         self.square_screen = self._hang_square_screen()
         self.square_screen.prepare()
+        self.kick_screen = KickWallScreen(self.square_screen_face, *self.square_screen.covered_rectangle)
+        self.kick_screen.prepare()
         self._clear_wall_behind_square_screen()
         self.picture_screens = self._replace_shapes_with_pictures()
         self.picture_screens.prepare()
@@ -364,13 +368,16 @@ class ExtendedNeonStreet(NeonStreetScene):
         self.centre_line.prepare()
         if self.butterfly_screen is not None:
             self.butterfly_screen.prepare()
-            self.kick_screen.prepare()
+            self.butterfly_swarm = ButterflySwarm(self.butterfly_screen, self.butterfly_randomness)
+            self.butterfly_swarm.prepare()
 
     @property
-    def left_screen(self):
-        if self.kick_screen is not None and self.kick_screen.switched_on:
-            return self.kick_screen
-        return self.butterfly_screen
+    def screen_on_square(self):
+        return self.kick_screen if self.kick_screen.switched_on else self.square_screen
+
+    def start_kick_scene(self):
+        self.square_screen.switch_off()
+        self.kick_screen.switch_on()
 
     def play_butterfly_screen(self, playing):
         if self.butterfly_screen is not None:
@@ -378,12 +385,13 @@ class ExtendedNeonStreet(NeonStreetScene):
 
     def update(self, seconds):
         super().update(seconds)
-        self.square_screen.update(seconds)
+        self.screen_on_square.update(seconds)
         self.picture_screens.update(seconds)
         self.wide_signs.update(seconds)
         self.window_lettering.update(seconds)
-        if self.left_screen is not None:
-            self.left_screen.update(seconds)
+        if self.butterfly_screen is not None:
+            self.butterfly_screen.update(seconds)
+            self.butterfly_swarm.update(seconds, self.camera)
 
     def draw_street_reflections(self):
         self._draw_wet_reflections()
@@ -392,9 +400,10 @@ class ExtendedNeonStreet(NeonStreetScene):
         self.picture_screens.draw()
         self.wide_signs.draw()
         self.window_lettering.draw()
-        self.square_screen.draw()
-        if self.left_screen is not None:
-            self.left_screen.draw()
+        self.screen_on_square.draw()
+        if self.butterfly_screen is not None:
+            self.butterfly_screen.draw()
+            self.butterfly_swarm.draw()
         glPopMatrix()
 
     def draw_street(self):
@@ -415,9 +424,10 @@ class ExtendedNeonStreet(NeonStreetScene):
         self.wide_signs.draw()
         self.window_lettering.draw()
         self.caption.draw()
-        self.square_screen.draw()
-        if self.left_screen is not None:
-            self.left_screen.draw()
+        self.screen_on_square.draw()
+        if self.butterfly_screen is not None:
+            self.butterfly_screen.draw()
+            self.butterfly_swarm.draw()
         self.glows.draw(self.atlas_texture, self.camera.right(), self.camera.up())
         self.crowd.draw(self.atlas_texture, self.camera.right())
         self.rain.draw()

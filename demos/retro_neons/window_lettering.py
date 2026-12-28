@@ -38,7 +38,7 @@ class WindowLettering:
         self.bottom_row = 8
         self.letter_height = 5
         self.dark_margin_rows = 1
-        self.windows_per_second = 3.0
+        self.windows_per_second = 6.0
         self.next_door_caption_columns = 10
         self.lights_off_seconds = 1.0
         self.lights_off_stages = 3

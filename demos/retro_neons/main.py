@@ -42,6 +42,11 @@ class Soundtrack:
         self.rain_sound.play(loops=-1)
         self.rain_started = True
 
+    def quieten_rain(self, rain_strength):
+        self.rain_sound.set_volume(self.rain_volume * rain_strength)
+        if rain_strength == 0.0:
+            self.rain_sound.stop()
+
     def skip_to_rain(self):
         pygame.mixer.music.stop()
         self.main_tune_started = True
@@ -92,8 +97,7 @@ class RetroNeonsShow:
 
     @property
     def finished(self):
-        return (self.city.every_wall_clip_played
-                and self.city.kick_finished
+        return (self.city.kick_finished
                 and self.city.woman_reading_seconds >= self.reading_seconds_before_end)
 
     def setup_gl(self):
@@ -128,6 +132,8 @@ class RetroNeonsShow:
         if self.graffiti.finished and not self.city.camera.flying:
             self.city.camera.take_off()
         self.city.update(seconds)
+        if self.city.rain_strength < 1.0:
+            self.soundtrack.quieten_rain(self.city.rain_strength)
         if self.city.kick_tune_due and not self.soundtrack.kick_tune_started:
             self.soundtrack.play_kick_tune()
         if not self.landing_reported and self.city.camera.landed:

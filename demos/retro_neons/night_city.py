@@ -5,8 +5,8 @@ from OpenGL.GL import *
 
 from demos.retro_neons.extended_neon_street import ExtendedNeonStreet
 from demos.retro_neons.flight import CameraKey, FlightCamera, FlightPath
-from demos.retro_neons.screen_tour import (CameraTurn, LampObstacles, PulsingRetreat, ScreenApproach, ScreenTour,
-                                           ScreenView)
+from demos.retro_neons.screen_tour import (CameraTurn, LampObstacles, PulsingRetreat, ScreenApproach, ScreenArcs,
+                                           ScreenTour, ScreenView)
 from lib.specialFX.rain import Rain
 from lib.three_mirrors.mirror_renderer import ReflectorSet
 from lib.urban.glass import GreenDistrict
@@ -27,6 +27,20 @@ class TravellingRain(Rain):
 
     def follow(self, displacement):
         self.drops -= numpy.array(tuple(displacement), dtype=numpy.float32)
+
+
+class DryingRain:
+
+    def __init__(self, rain):
+        self.rain = rain
+        self.full_drop_count = len(rain.drops)
+
+    def thin_out(self, strength):
+        drop_count = round(self.full_drop_count * strength)
+        self.rain.drops = self.rain.drops[:drop_count]
+        self.rain.segments = self.rain.segments[:2 * drop_count]
+        if drop_count == 0:
+            self.rain.enabled = False
 
 
 class BareGround:
@@ -84,7 +98,13 @@ class NightCity:
         self.lettering_turn = None
         self.seconds_after_lettering = 0.0
         self.lettering_admiring_seconds = 3.0
+        self.visit_to_credits = None
+        self.credits_share_of_view = 0.6
+        self.release_before_arrival_seconds = 0.5
+        self.watching_escape_seconds = 2.5
+        self.seconds_after_escape = 0.0
         self.return_to_kick_screen = None
+        self.kick_arcs = None
         self.view_field_of_view = 55.0
         self.view_aspect = 16.0 / 9.0
         self.reveal = 0.0
@@ -93,6 +113,9 @@ class NightCity:
         self.brightness = 0.0
         self.light_slots = (GL_LIGHT0, GL_LIGHT1, GL_LIGHT2, GL_LIGHT3, GL_LIGHT4, GL_LIGHT5, GL_LIGHT6, GL_LIGHT7)
         self.rain_drops = 3500
+        self.rain_fading_seconds = 15.0
+        self.seconds_since_first_butterfly = 0.0
+        self.drying_rains = ()
         self.rain_low = Vector3(-40.0, -25.0, -40.0)
         self.rain_high = Vector3(40.0, 30.0, 40.0)
         self.haze = 0.0
@@ -127,6 +150,7 @@ class NightCity:
         self.neon.rain.enabled = False
         self.rain = TravellingRain(self.rain_drops, self.rain_low, self.rain_high, random.Random(11))
         self.rain.enabled = False
+        self.drying_rains = (DryingRain(self.rain), DryingRain(self.neon.rain))
         path = self._plan_flight()
         reveal_start = self._time_reaching(path, self.district_origin.z - self.start_distance / 2.0)
         self.reveal_window = (reveal_start, reveal_start + self.reveal_seconds)
@@ -213,9 +237,21 @@ class NightCity:
         self.rain.enabled = True
         self.neon.rain.enabled = True
 
+    @property
+    def rain_strength(self):
+        return 1.0 - smoothstep(self.seconds_since_first_butterfly / self.rain_fading_seconds)
+
+    def _dry_up(self, seconds):
+        if self.neon.butterfly_swarm.released_count == 0 or self.rain_strength == 0.0:
+            return
+        self.seconds_since_first_butterfly += seconds
+        for drying_rain in self.drying_rains:
+            drying_rain.thin_out(self.rain_strength)
+
     def update(self, seconds):
         self.green.update(seconds)
         self.neon.update(seconds)
+        self._dry_up(seconds)
         eye = self.camera.eye()
         self.rain.follow(eye - self.rain_anchor)
         self.rain_anchor = eye
@@ -236,8 +272,7 @@ class NightCity:
             self.seconds_after_screen_tour += seconds
         if self.seconds_after_screen_tour >= self.newspaper_delay_after_screen_tour:
             self.neon.woman.fetch_newspaper()
-        if self.neon.kick_screen is not None:
-            self._present_kick_screen(seconds)
+        self._present_kick_screen(seconds)
 
     def _present_kick_screen(self, seconds):
         if self.kick_approach is None:
@@ -247,7 +282,7 @@ class NightCity:
         elif not self.neon.kick_screen.switched_on:
             if (self.camera.screen_tour_seconds
                     >= self.kick_approach.duration - self.kick_start_before_arrival_seconds):
-                self.neon.kick_screen.switch_on()
+                self.neon.start_kick_scene()
                 self.camera.start_swaying()
         elif self.kick_retreat is None:
             if self.neon.kick_screen.appeared_letter_count >= self.letters_before_kick_pulsing:
@@ -258,8 +293,14 @@ class NightCity:
                 eye, target = self.kick_retreat.eye_and_target(self.camera.screen_tour_seconds)
                 self.lettering_turn = CameraTurn(eye, target, self.lettering_eye, self.lettering_target)
                 self.camera.start_screen_tour(self.lettering_turn)
-        elif self.return_to_kick_screen is None:
+        elif self.visit_to_credits is None:
             self._present_window_lettering(seconds)
+        elif self.return_to_kick_screen is None:
+            self._present_butterfly_escape(seconds)
+        elif self.kick_arcs is None:
+            if self.camera.screen_tour_seconds >= self.return_to_kick_screen.duration:
+                self.kick_arcs = ScreenArcs(self.kick_retreat)
+                self.camera.start_screen_tour(self.kick_arcs)
 
     def _present_window_lettering(self, seconds):
         lettering = self.neon.window_lettering
@@ -268,9 +309,28 @@ class NightCity:
         if lettering.finished:
             self.seconds_after_lettering += seconds
         if self.seconds_after_lettering >= self.lettering_admiring_seconds:
+            self.visit_to_credits = CameraTurn(self.lettering_eye, self.lettering_target, *self._credits_viewpoint())
+            self.camera.start_screen_tour(self.visit_to_credits)
+
+    def _credits_viewpoint(self):
+        credits_view = self._credits_view()
+        distance = credits_view.distance_filling(self.credits_share_of_view, self.view_field_of_view, self.view_aspect)
+        return credits_view.center + credits_view.normal * distance, credits_view.center
+
+    def _present_butterfly_escape(self, seconds):
+        swarm = self.neon.butterfly_swarm
+        if self.camera.screen_tour_seconds >= self.visit_to_credits.duration - self.release_before_arrival_seconds:
+            swarm.start_releasing()
+        if swarm.first_group_released:
+            self.seconds_after_escape += seconds
+        if self.seconds_after_escape >= self.watching_escape_seconds:
             final_kick_view = self.kick_retreat.eye_and_target(self.kick_retreat.duration)
-            self.return_to_kick_screen = CameraTurn(self.lettering_eye, self.lettering_target, *final_kick_view)
+            self.return_to_kick_screen = CameraTurn(*self._credits_viewpoint(), *final_kick_view)
             self.camera.start_screen_tour(self.return_to_kick_screen)
+
+    def _credits_view(self):
+        butterfly_screen = self.neon.butterfly_screen
+        return ScreenView(butterfly_screen.corners, butterfly_screen.face.normal)
 
     def _kick_view(self):
         kick_screen = self.neon.kick_screen
@@ -282,22 +342,18 @@ class NightCity:
 
     @property
     def kick_tune_due(self):
-        return self.neon.kick_screen is not None and self.neon.kick_screen.tune_due
+        return self.neon.kick_screen.tune_due
 
     @property
     def kick_finished(self):
-        return self.neon.kick_screen is None or self.neon.kick_screen.finished
-
-    @property
-    def every_wall_clip_played(self):
-        return self.neon.square_screen.every_clip_played
+        return self.neon.kick_screen.finished
 
     def _plan_screen_tour(self):
         neon = self.neon
         c64_view = ScreenView(neon.square_screen.corners, neon.square_screen.face.normal)
         credits_view = None
         if neon.butterfly_screen is not None:
-            credits_view = ScreenView(neon.butterfly_screen.corners, neon.butterfly_screen.face.normal)
+            credits_view = self._credits_view()
         scroll_view = ScreenView(neon.caption.corners, neon.caption.facing)
         return ScreenTour(self.camera.eye(), self.camera.target(), c64_view, credits_view, scroll_view, LampObstacles(neon.lamps),
                           self.view_field_of_view, self.view_aspect)

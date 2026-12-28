@@ -289,3 +289,33 @@ class PulsingRetreat:
         distance = self.screen_view.distance_filling(self._share_of_view(seconds), self.field_of_view,
                                                      self.view_aspect)
         return self.screen_view.center + direction * distance, self.screen_view.center
+
+
+class ScreenArcs:
+
+    def __init__(self, retreat):
+        self.screen_view = retreat.screen_view
+        self.field_of_view = retreat.field_of_view
+        self.view_aspect = retreat.view_aspect
+        self.direction_from_screen = retreat.direction_from_screen
+        self.sideways = retreat.sideways
+        self.near_edge_degrees = retreat.retreat_angle_degrees
+        self.far_edge_degrees = -40.0
+        self.near_edge_share_of_view = retreat.retreat_share_of_view
+        self.far_edge_share_of_view = 0.4
+        self.middle_share_of_view = 0.55
+        self.there_and_back_seconds = 18.0
+        self.holds_final_view = True
+        self.duration = math.inf
+
+    def eye_and_target(self, seconds):
+        edge_to_edge = math.cos(2.0 * math.pi * seconds / self.there_and_back_seconds)
+        middle_degrees = (self.near_edge_degrees + self.far_edge_degrees) / 2.0
+        reach_degrees = (self.near_edge_degrees - self.far_edge_degrees) / 2.0
+        angle = math.radians(middle_degrees + reach_degrees * edge_to_edge)
+        direction = (self.direction_from_screen * math.cos(angle) + self.sideways * math.sin(angle)).normalized()
+        edge_share_of_view = self.near_edge_share_of_view if edge_to_edge > 0.0 else self.far_edge_share_of_view
+        share_of_view = (self.middle_share_of_view
+                         + (edge_share_of_view - self.middle_share_of_view) * edge_to_edge * edge_to_edge)
+        distance = self.screen_view.distance_filling(share_of_view, self.field_of_view, self.view_aspect)
+        return self.screen_view.center + direction * distance, self.screen_view.center

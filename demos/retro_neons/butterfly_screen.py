@@ -1,6 +1,7 @@
 import numpy
 import pygame
 
+from demos.retro_neons.butterfly_swarm import EscapingButterflies
 from demos.retro_neons.scene_mirror import SceneMirror
 from lib.wall_screen import WallScreen
 from lib.butterfly_credits import ButterflyCredits
@@ -20,7 +21,9 @@ class ButterflyWallScreen(WallScreen):
         self.pixel_width = round(self.pixel_height * width / height)
         self.surface = pygame.Surface((self.pixel_width, self.pixel_height), pygame.SRCALPHA)
         self.credits = ButterflyCredits(0, 0, self.pixel_width, self.pixel_height)
-        self.credits.butterflies.speed_factor = 2.0
+        self.escaping_butterflies = EscapingButterflies(0, 0, self.pixel_width, self.pixel_height)
+        self.escaping_butterflies.speed_factor = 2.0
+        self.credits.butterflies = self.escaping_butterflies
         self.texture = None
         self.playing = False
         self.has_frame = False

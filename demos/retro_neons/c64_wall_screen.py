@@ -100,15 +100,10 @@ class C64WallScreen(WallScreen):
         self.c64_seconds_shown = 0.0
         self.next_clip_index = 0
         self.playing_clip = None
-        self.finished_clip_count = 0
 
     @property
     def playing_clip_name(self):
         return None if self.playing_clip is None else os.path.basename(self.playing_clip.video_path)
-
-    @property
-    def every_clip_played(self):
-        return self.finished_clip_count >= len(self.clip_paths)
 
     def prepare(self):
         self.c64 = C64Screen()
@@ -119,6 +114,12 @@ class C64WallScreen(WallScreen):
         self.showing_c64 = True
         self.c64_seconds_shown = 0.0
         self.c64.restart_typing()
+
+    def switch_off(self):
+        self.showing_c64 = False
+        if self.playing_clip is not None:
+            self.playing_clip.destroy()
+            self.playing_clip = None
 
     def update(self, seconds):
         if self.playing_clip is not None:
@@ -145,7 +146,6 @@ class C64WallScreen(WallScreen):
         if self.playing_clip.finished:
             self.playing_clip.destroy()
             self.playing_clip = None
-            self.finished_clip_count += 1
             self.c64_seconds_shown = 0.0
 
     def draw(self):

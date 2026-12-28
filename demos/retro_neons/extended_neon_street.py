@@ -31,7 +31,7 @@ from demos.retro_neons.kick_screen import KickWallScreen
 from demos.retro_neons.newspaper_woman import NewspaperWoman
 from demos.retro_neons.picture_screens import PictureScreens
 from demos.retro_neons.scene_mirror import SceneMirror
-from demos.retro_neons.town_square_neons import NeonPictureShelf, TownSquareNeons
+from demos.retro_neons.town_square_neons import NeonFlash, NeonPictureShelf, TownSquareNeons
 from demos.retro_neons.wide_signs import WideSigns
 from demos.retro_neons.window_lettering import WindowLettering
 from lib.urban.glass import GlassStreet
@@ -140,6 +140,9 @@ class ExtendedNeonStreet(NeonStreetScene):
         self.vertical_glyph_arts = []
         self.neon_picture_arts = []
         self.town_square_neons = None
+        self.retro_picture_number = 1
+        self.white_retro_art = None
+        self.retro_flash = None
         self.wide_signs = None
         self.logo_sign_spots = (Vector3(45.8, 9.2, -37.4), Vector3(37.7, 26.9, -63.8),
                                 Vector3(28.5, 11.2, -63.8), Vector3(15.1, 15.7, -63.8))
@@ -254,7 +257,9 @@ class ExtendedNeonStreet(NeonStreetScene):
 
     def _add_extra_art(self, atlas):
         self.brand_arts = VerticalCaptionPainter().store_all(atlas, self.brand_rules)
-        self.neon_picture_arts = NeonPictureShelf().store(atlas)
+        picture_shelf = NeonPictureShelf()
+        self.neon_picture_arts = picture_shelf.store(atlas)
+        self.white_retro_art = picture_shelf.store_white_retro(atlas)
         self.caption_shelf = CaptionArtShelf()
         self.caption_arts = self.caption_shelf.store(atlas, self.road_caption_cycle)
 
@@ -295,6 +300,9 @@ class ExtendedNeonStreet(NeonStreetScene):
         self.signs.seal(self.glow_region)
         SceneMirror().unflip_signs(self.signs)
         self.town_square_neons.make_readable_from(self.camera.base_eye, self.signs)
+        retro_art = self.neon_picture_arts[self.retro_picture_number]
+        self.retro_flash = NeonFlash(self.town_square_neons.showing(retro_art), self.signs, retro_art,
+                                     self.white_retro_art)
 
     def _hang_wide_signs(self):
         glyph_signs = [sign for sign in self.signs.signs if sign.art in self.wide_glyph_arts]
@@ -394,6 +402,7 @@ class ExtendedNeonStreet(NeonStreetScene):
 
     def update(self, seconds):
         super().update(seconds)
+        self.retro_flash.update(seconds)
         self.screen_on_square.update(seconds)
         self.picture_screens.update(seconds)
         self.wide_signs.update(seconds)

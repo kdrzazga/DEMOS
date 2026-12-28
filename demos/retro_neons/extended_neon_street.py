@@ -31,6 +31,7 @@ from demos.retro_neons.kick_screen import KickWallScreen
 from demos.retro_neons.newspaper_woman import NewspaperWoman
 from demos.retro_neons.picture_screens import PictureScreens
 from demos.retro_neons.scene_mirror import SceneMirror
+from demos.retro_neons.town_square_neons import NeonPictureShelf, TownSquareNeons
 from demos.retro_neons.wide_signs import WideSigns
 from demos.retro_neons.window_lettering import WindowLettering
 from lib.urban.glass import GlassStreet
@@ -136,6 +137,9 @@ class ExtendedNeonStreet(NeonStreetScene):
         self.dragon_billboard_spot = Vector3(37.7, 22.6, -63.8)
         self.dragon_seconds = 5.0
         self.wide_glyph_arts = []
+        self.vertical_glyph_arts = []
+        self.neon_picture_arts = []
+        self.town_square_neons = None
         self.wide_signs = None
         self.logo_sign_spots = (Vector3(45.8, 9.2, -37.4), Vector3(37.7, 26.9, -63.8),
                                 Vector3(28.5, 11.2, -63.8), Vector3(15.1, 15.7, -63.8))
@@ -250,6 +254,7 @@ class ExtendedNeonStreet(NeonStreetScene):
 
     def _add_extra_art(self, atlas):
         self.brand_arts = VerticalCaptionPainter().store_all(atlas, self.brand_rules)
+        self.neon_picture_arts = NeonPictureShelf().store(atlas)
         self.caption_shelf = CaptionArtShelf()
         self.caption_arts = self.caption_shelf.store(atlas, self.road_caption_cycle)
 
@@ -266,6 +271,7 @@ class ExtendedNeonStreet(NeonStreetScene):
         self.butterfly_screen = self._take_over_screen(dresser.library)
         self.glow_region = dresser.library.glow_region
         self.wide_glyph_arts = dresser.library.kinds["horizontal"]
+        self.vertical_glyph_arts = dresser.library.kinds["vertical"] + dresser.library.kinds["banner"]
         self.shape_arts = dresser.library.kinds["screen"] + dresser.library.kinds["billboard"]
 
     def _street_face_of(self, tower):
@@ -284,8 +290,11 @@ class ExtendedNeonStreet(NeonStreetScene):
     def _clear_wall_behind_square_screen(self):
         self._remove_signs_under(self.square_screen_face, self.square_screen.covered_rectangle)
         self._remove_signs_over_lettering()
+        self.town_square_neons = TownSquareNeons(self.signs.signs, self.vertical_glyph_arts)
+        self.town_square_neons.show_pictures(self.neon_picture_arts)
         self.signs.seal(self.glow_region)
         SceneMirror().unflip_signs(self.signs)
+        self.town_square_neons.make_readable_from(self.camera.base_eye, self.signs)
 
     def _hang_wide_signs(self):
         glyph_signs = [sign for sign in self.signs.signs if sign.art in self.wide_glyph_arts]

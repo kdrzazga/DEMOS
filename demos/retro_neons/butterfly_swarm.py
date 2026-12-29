@@ -117,6 +117,24 @@ class Wandering:
         return self.place
 
 
+class ParadePlace:
+
+    def __init__(self, leader, number):
+        self.leader = leader
+        self.seconds_behind_leader = 1.3 + 0.32 * number
+        self.angle = 2.4 * number
+        self.distance_from_track = 1.7
+
+    def wanted_velocity(self, position):
+        velocity = self.leader.track_velocity(self.seconds_behind_leader)
+        flat = Vector3(velocity.x, 0.0, velocity.z)
+        sideways = flat.cross(Vector3(0.0, 1.0, 0.0)).normalized() if flat.length() > 0.01 else Vector3(1.0, 0.0, 0.0)
+        place = (self.leader.track_position(self.seconds_behind_leader)
+                 + sideways * (self.distance_from_track * math.cos(self.angle))
+                 + Vector3(0.0, self.distance_from_track * math.sin(self.angle), 0.0))
+        return velocity + (place - position) * 1.2
+
+
 class FreeButterfly:
 
     def __init__(self, butterfly, velocity, screen_normal, open_air, randomness):
@@ -144,7 +162,12 @@ class FreeButterfly:
         self.errand = CameraPass(randomness)
         self.visits_camera_next = False
         self.departing = False
+        self.parade_place = None
+        self.balloons = ()
+        self.balloon_push = 3.0
+        self.fastest_catching_up = 16.0
         self.departure_height = 70.0
+        self.departure_nearest_wall_z = -54.0
 
     @property
     def gone(self):
@@ -165,19 +188,33 @@ class FreeButterfly:
     def _wanted_velocity(self, seconds, camera):
         if self.age < self.leaving_seconds:
             return self.screen_normal * self.leaving_speed
+        wanted = self._velocity_in_parade() if self.parade_place else self._velocity_on_errand(seconds, camera)
+        wanted = wanted + self._push_away_from(camera.eye(), self.camera_clearance)
+        for balloon in self.balloons:
+            wanted = wanted + self._push_away_from(balloon.position, balloon.clearance) * self.balloon_push
+        return wanted
+
+    def _velocity_in_parade(self):
+        wanted = self.parade_place.wanted_velocity(self.position)
+        return wanted * min(1.0, self.fastest_catching_up / max(wanted.length(), 0.01))
+
+    def _velocity_on_errand(self, seconds, camera):
         toward_goal = self._goal(seconds, camera) - self.position
         distance = toward_goal.length()
         cruise = min(self.slowest_cruise + self.cruise_gain * distance, self.fastest_cruise)
-        wanted = toward_goal.normalized() * min(cruise, 2.0 * distance)
-        from_camera = self.position - camera.eye()
-        closeness = 1.0 - from_camera.length() / self.camera_clearance
-        if closeness > 0.0:
-            wanted = wanted + from_camera.normalized() * (self.fastest_cruise * closeness)
-        return wanted
+        return toward_goal.normalized() * min(cruise, 2.0 * distance)
+
+    def _push_away_from(self, obstacle, clearance):
+        away = self.position - obstacle
+        closeness = 1.0 - away.length() / clearance
+        if closeness <= 0.0:
+            return Vector3(0.0, 0.0, 0.0)
+        return away.normalized() * (self.fastest_cruise * closeness)
 
     def _goal(self, seconds, camera):
         if self.departing:
-            return Vector3(self.position.x, self.departure_height + 10.0, self.position.z - 10.0)
+            return Vector3(self.position.x, self.departure_height + 10.0,
+                           max(self.position.z - 10.0, self.departure_nearest_wall_z))
         if self.errand.finished:
             self.errand = (CameraPass(self.randomness) if self.visits_camera_next
                            else Wandering(self.randomness, self.open_air))
@@ -216,8 +253,14 @@ class ButterflySwarm:
         self.first_group_size = 5
         self.seconds_between_first = 0.7
         self.seconds_between_later = 1.0
-        self.most_in_the_air = 20
+        self.most_in_the_air = 24
+        self.most_in_parade = 16
+        self.parade_start_delay = 2.0
+        self.seconds_between_joining = 0.6
+        self.seconds_to_next_joining = self.parade_start_delay
+        self.parade_count = 0
         self.releasing = False
+        self.fast_forward_step_seconds = 0.05
         self.released_count = 0
         self.seconds_to_next = 0.0
         self.free_butterflies = []
@@ -229,6 +272,14 @@ class ButterflySwarm:
 
     def start_releasing(self):
         self.releasing = True
+
+    def stop_releasing(self):
+        self.releasing = False
+
+    def fast_forward(self, seconds, camera):
+        for _ in range(round(seconds / self.fast_forward_step_seconds)):
+            self.wall_screen.escaping_butterflies.update(self.fast_forward_step_seconds)
+            self.update(self.fast_forward_step_seconds, camera)
 
     @property
     def first_group_released(self):
@@ -243,6 +294,25 @@ class ButterflySwarm:
             free_butterfly.update(seconds, camera)
         self.free_butterflies = [free for free in self.free_butterflies if not free.gone]
 
+    def keep_clear_of(self, balloons):
+        for free in self.free_butterflies:
+            free.balloons = balloons
+
+    def join_parade(self, leader, seconds):
+        self.seconds_to_next_joining -= seconds
+        if self.seconds_to_next_joining > 0.0 or self.parade_count >= self.most_in_parade:
+            return
+        candidates = [free for free in self.free_butterflies
+                      if not free.departing and free.parade_place is None and free.age >= free.turning_upright_seconds]
+        if not candidates:
+            return
+        place = ParadePlace(leader, self.parade_count)
+        track_position = leader.track_position(place.seconds_behind_leader)
+        nearest = min(candidates, key=lambda free: (free.position - track_position).length())
+        nearest.parade_place = place
+        self.parade_count += 1
+        self.seconds_to_next_joining = self.seconds_between_joining
+
     def _release_one(self):
         escapee = self.wall_screen.escaping_butterflies.let_one_out()
         if escapee is None:
@@ -253,7 +323,7 @@ class ButterflySwarm:
                                 else self.seconds_between_first)
         staying = [free for free in self.free_butterflies if not free.departing]
         if len(staying) > self.most_in_the_air:
-            staying[0].depart()
+            next(free for free in staying if free.parade_place is None).depart()
 
     def _freed(self, escapee):
         velocity = self.surface.direction(escapee.pixel_velocity)

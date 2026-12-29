@@ -22,6 +22,7 @@ from OpenGL.GL import (
     glVertex3f,
 )
 
+from demos.retro_neons.amiga_ball_guest import AmigaBallGuest
 from demos.retro_neons.brand_signs import (BrandedSignField, BrandRule, CaptionArtShelf, CaptionStyle,
                                            VerticalCaptionPainter)
 from demos.retro_neons.butterfly_screen import ButterflyWallScreen
@@ -30,6 +31,7 @@ from demos.retro_neons.c64_wall_screen import C64WallScreen
 from demos.retro_neons.kick_screen import KickWallScreen
 from demos.retro_neons.newspaper_woman import NewspaperWoman
 from demos.retro_neons.picture_screens import PictureScreens
+from demos.retro_neons.rainbow_balloon import CompanionBalloon, RainbowBalloon
 from demos.retro_neons.scene_mirror import SceneMirror
 from demos.retro_neons.town_square_neons import NeonFlash, NeonPictureShelf, TownSquareNeons
 from demos.retro_neons.wide_signs import WideSigns
@@ -144,6 +146,9 @@ class ExtendedNeonStreet(NeonStreetScene):
         self.white_retro_art = None
         self.retro_flash = None
         self.wide_signs = None
+        self.rainbow_balloon = None
+        self.companion_balloon = None
+        self.amiga_ball = None
         self.logo_sign_spots = (Vector3(45.8, 9.2, -37.4), Vector3(37.7, 26.9, -63.8),
                                 Vector3(28.5, 11.2, -63.8), Vector3(15.1, 15.7, -63.8))
         self.balloon_sign_spots = (Vector3(26.0, 26.9, -63.8), Vector3(38.2, 18.6, -63.8))
@@ -379,6 +384,10 @@ class ExtendedNeonStreet(NeonStreetScene):
         self.picture_screens.hold_picture("dragon.png", self.dragon_billboard_spot, self.dragon_seconds)
         self.wide_signs = self._hang_wide_signs()
         self.wide_signs.prepare()
+        self.rainbow_balloon = RainbowBalloon(self.wide_signs.lower_balloon_sign)
+        self.rainbow_balloon.prepare()
+        self.companion_balloon = CompanionBalloon(self.wide_signs.upper_balloon_sign, self.rainbow_balloon)
+        self.companion_balloon.prepare()
         self.street.far = self.street_far
         self.street.prepare()
         self.centre_line = CentreLine(sum(self.avenue) / 2.0, self.centre_line_near, self.centre_line_far)
@@ -387,6 +396,11 @@ class ExtendedNeonStreet(NeonStreetScene):
             self.butterfly_screen.prepare()
             self.butterfly_swarm = ButterflySwarm(self.butterfly_screen, self.butterfly_randomness)
             self.butterfly_swarm.prepare()
+            self.amiga_ball = AmigaBallGuest(self.butterfly_screen, self.rainbow_balloon)
+
+    @property
+    def flying_guests(self):
+        return [guest for guest in (self.rainbow_balloon, self.companion_balloon, self.amiga_ball) if guest.flying]
 
     @property
     def screen_on_square(self):
@@ -406,10 +420,16 @@ class ExtendedNeonStreet(NeonStreetScene):
         self.screen_on_square.update(seconds)
         self.picture_screens.update(seconds)
         self.wide_signs.update(seconds)
+        self.rainbow_balloon.update(seconds)
+        self.companion_balloon.update(seconds)
         self.window_lettering.update(seconds)
         if self.butterfly_screen is not None:
             self.butterfly_screen.update(seconds)
+            self.amiga_ball.update(seconds)
             self.butterfly_swarm.update(seconds, self.camera)
+            if self.rainbow_balloon.flying:
+                self.butterfly_swarm.join_parade(self.rainbow_balloon, seconds)
+                self.butterfly_swarm.keep_clear_of(self.flying_guests)
 
     def draw_street_reflections(self):
         self._draw_wet_reflections()
@@ -422,6 +442,9 @@ class ExtendedNeonStreet(NeonStreetScene):
         if self.butterfly_screen is not None:
             self.butterfly_screen.draw()
             self.butterfly_swarm.draw()
+            self.amiga_ball.draw()
+        self.rainbow_balloon.draw(self.camera)
+        self.companion_balloon.draw(self.camera)
         glPopMatrix()
 
     def draw_street(self):
@@ -446,6 +469,9 @@ class ExtendedNeonStreet(NeonStreetScene):
         if self.butterfly_screen is not None:
             self.butterfly_screen.draw()
             self.butterfly_swarm.draw()
+            self.amiga_ball.draw()
+        self.rainbow_balloon.draw(self.camera)
+        self.companion_balloon.draw(self.camera)
         self.glows.draw(self.atlas_texture, self.camera.right(), self.camera.up())
         self.crowd.draw(self.atlas_texture, self.camera.right())
         self.rain.draw()

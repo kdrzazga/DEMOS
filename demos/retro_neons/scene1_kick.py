@@ -57,6 +57,9 @@ class Scene1Kick:
     def finished(self):
         return self.frame >= self.end_frame
 
+    def skip_to_end(self):
+        self.frame = self.end_frame
+
     def update(self):
         self.frame += 1
         if self.frame == self.tuff_guy_frame:

@@ -41,6 +41,9 @@ class WideSign:
         bottom = 0.5 * (1.0 - self.picture_share_up)
         return self._corners(left, bottom, self.picture_share_across, self.picture_share_up, self.picture_lift)
 
+    def frame_corners(self):
+        return self._corners(0.0, 0.0, 1.0, 1.0, 0.0)
+
     def _corners(self, left, bottom, width, height, lift):
         start = self.bottom_left + self.facing * lift + self.across * left + self.upward * bottom
         across = self.across * width
@@ -93,6 +96,7 @@ class WideSigns:
         self.free_glyph_signs = list(glyph_signs)
         self.free_shape_signs = list(shape_signs)
         self.signs = []
+        self.balloon_signs = []
 
     def add_logos(self, spots):
         self._add_still_pictures(self.free_glyph_signs, spots, self.logo_path)
@@ -104,8 +108,17 @@ class WideSigns:
         self._add_still_pictures(self.free_shape_signs, spots, self.square_flashparty_path)
 
     def add_balloons(self, spots):
-        self.signs += [SlidingPictureSign(self._take_nearest(self.free_glyph_signs, spot), self.balloon_path,
-                                          self.balloon_background) for spot in spots]
+        self.balloon_signs = [SlidingPictureSign(self._take_nearest(self.free_glyph_signs, spot), self.balloon_path,
+                                                 self.balloon_background) for spot in spots]
+        self.signs += self.balloon_signs
+
+    @property
+    def lower_balloon_sign(self):
+        return min(self.balloon_signs, key=lambda sign: sign.bottom_left.y)
+
+    @property
+    def upper_balloon_sign(self):
+        return max(self.balloon_signs, key=lambda sign: sign.bottom_left.y)
 
     def _add_still_pictures(self, free_signs, spots, picture_path):
         self.signs += [WideSign(self._take_nearest(free_signs, spot), picture_path, self.black_background)

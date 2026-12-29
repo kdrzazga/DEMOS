@@ -3,7 +3,9 @@ import random
 import numpy
 from OpenGL.GL import *
 
+from demos.retro_neons.balloon_tour import BalloonTour
 from demos.retro_neons.extended_neon_street import ExtendedNeonStreet
+from demos.retro_neons.finale import Finale
 from demos.retro_neons.flight import CameraKey, FlightCamera, FlightPath
 from demos.retro_neons.screen_tour import (CameraTurn, LampObstacles, PulsingRetreat, ScreenApproach, ScreenArcs,
                                            ScreenTour, ScreenView)
@@ -105,6 +107,10 @@ class NightCity:
         self.seconds_after_escape = 0.0
         self.return_to_kick_screen = None
         self.kick_arcs = None
+        self.seconds_of_arcs_over_video = 0.0
+        self.balloon_tour = None
+        self.finale = None
+        self.butterfly_head_start_seconds = 18.0
         self.view_field_of_view = 55.0
         self.view_aspect = 16.0 / 9.0
         self.reveal = 0.0
@@ -233,7 +239,39 @@ class NightCity:
         self.seconds_on_balcony = max(self.seconds_on_balcony, self.square_screen_delay)
         self.screen_tour_started = True
 
+    def jump_to_balloon(self):
+        self.jump_to_balcony()
+        self.square_screen_on = True
+        self.neon.woman.fetch_newspaper()
+        self.neon.window_lettering.switch_on()
+        self.neon.start_kick_scene()
+        self.neon.kick_screen.skip_to_video()
+        self._skip_rain()
+        self._start_arcs_ending_at_balloon()
+        self._let_butterflies_out()
+
+    def _skip_rain(self):
+        self.seconds_since_first_butterfly = self.rain_fading_seconds
+        for drying_rain in self.drying_rains:
+            drying_rain.thin_out(0.0)
+
+    def _start_arcs_ending_at_balloon(self):
+        self.kick_approach = self._plan_kick_approach()
+        self.kick_retreat = PulsingRetreat(self.kick_approach, self._kick_view(), self.square_middle)
+        self.kick_arcs = ScreenArcs(self.kick_retreat)
+        self.seconds_of_arcs_over_video = self.kick_arcs.there_and_back_seconds
+        self.camera.start_screen_tour(self.kick_arcs)
+        self.camera.start_swaying()
+
+    def _let_butterflies_out(self):
+        swarm = self.neon.butterfly_swarm
+        if swarm.released_count == 0:
+            swarm.start_releasing()
+            swarm.fast_forward(self.butterfly_head_start_seconds, self.camera)
+
     def start_rain(self):
+        if self.rain_strength == 0.0:
+            return
         self.rain.enabled = True
         self.neon.rain.enabled = True
 
@@ -275,7 +313,9 @@ class NightCity:
         self._present_kick_screen(seconds)
 
     def _present_kick_screen(self, seconds):
-        if self.kick_approach is None:
+        if self.kick_arcs is not None:
+            self._present_balloon(seconds)
+        elif self.kick_approach is None:
             if self.woman_reading_seconds >= self.reading_seconds_before_kick:
                 self.kick_approach = self._plan_kick_approach()
                 self.camera.start_screen_tour(self.kick_approach)
@@ -297,10 +337,30 @@ class NightCity:
             self._present_window_lettering(seconds)
         elif self.return_to_kick_screen is None:
             self._present_butterfly_escape(seconds)
-        elif self.kick_arcs is None:
+        else:
             if self.camera.screen_tour_seconds >= self.return_to_kick_screen.duration:
                 self.kick_arcs = ScreenArcs(self.kick_retreat)
                 self.camera.start_screen_tour(self.kick_arcs)
+
+    def _present_balloon(self, seconds):
+        if self.balloon_tour is None:
+            if self.neon.kick_screen.video_playing:
+                self.seconds_of_arcs_over_video += seconds
+            if self.seconds_of_arcs_over_video >= self.kick_arcs.there_and_back_seconds:
+                self.balloon_tour = BalloonTour(self.kick_arcs, self.camera.screen_tour_seconds,
+                                                self._balloon_sign_view(), self.neon.rainbow_balloon,
+                                                self.neon.companion_balloon)
+                self.camera.start_screen_tour(self.balloon_tour)
+                self.finale = Finale(self.neon, self.camera, self.balloon_tour, self._credits_view(),
+                                     self.view_field_of_view, self.view_aspect)
+            return
+        if self.camera.screen_tour_seconds >= self.balloon_tour.glowing_start_seconds:
+            self.neon.rainbow_balloon.start_glowing()
+        self.finale.update(seconds)
+
+    def _balloon_sign_view(self):
+        sign = self.neon.wide_signs.lower_balloon_sign
+        return ScreenView(sign.frame_corners(), sign.facing)
 
     def _present_window_lettering(self, seconds):
         lettering = self.neon.window_lettering
@@ -341,12 +401,20 @@ class NightCity:
                               LampObstacles(self.neon.lamps), self.view_field_of_view, self.view_aspect)
 
     @property
+    def balloon_part_started(self):
+        return self.balloon_tour is not None
+
+    @property
     def kick_tune_due(self):
         return self.neon.kick_screen.tune_due
 
     @property
-    def kick_finished(self):
-        return self.neon.kick_screen.finished
+    def music_strength(self):
+        return 1.0 if self.finale is None else self.finale.music_strength
+
+    @property
+    def finished(self):
+        return self.finale is not None and self.finale.finished
 
     def _plan_screen_tour(self):
         neon = self.neon

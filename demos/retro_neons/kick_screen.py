@@ -39,9 +39,16 @@ class KickWallScreen(WallScreen):
     def switch_on(self):
         self.switched_on = True
 
+    def skip_to_video(self):
+        self.scene.skip_to_end()
+
     @property
     def finished(self):
         return self.video is not None and self.video.finished
+
+    @property
+    def video_playing(self):
+        return self.video is not None
 
     @property
     def tune_due(self):

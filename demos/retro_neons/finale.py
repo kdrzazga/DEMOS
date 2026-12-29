@@ -25,12 +25,14 @@ class FinaleSchedule:
         self.parading_seconds = 5.0
         self.zooming_seconds = 4.0
         self.writing_before_arrival_seconds = 0.5
-        self.reading_seconds = 3.0
+        self.reading_seconds = 9.0
+        self.gathering_after_zooming_start = 1.0
         self.rising_seconds = 4.0
         self.muting_seconds = 4.0
         self.take_off_start = self.ball_on_screen_seconds
         self.zooming_start = self.take_off_start + self.ball_joining_seconds + self.parading_seconds
         self.writing_start = self.zooming_start + self.zooming_seconds - self.writing_before_arrival_seconds
+        self.gathering_start = self.zooming_start + self.gathering_after_zooming_start
         self.rising_start = self.zooming_start + self.zooming_seconds + self.reading_seconds
         self.end = self.rising_start + max(self.rising_seconds, self.muting_seconds)
 
@@ -72,6 +74,8 @@ class Finale:
             self.closing_tour = ClosingTour(self.balloon_tour, self.camera.screen_tour_seconds, self.screen_view,
                                             self.field_of_view, self.view_aspect, self.schedule)
             self.camera.start_screen_tour(self.closing_tour)
+        if self.elapsed >= self.schedule.gathering_start:
+            self.neon.butterfly_swarm.dance_over_screen()
         if self.elapsed >= self.schedule.writing_start:
             self.neon.butterfly_screen.write_thanks()
 

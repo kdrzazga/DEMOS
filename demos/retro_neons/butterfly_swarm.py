@@ -1,5 +1,6 @@
 import math
 
+from demos.retro_neons.billboard_dance import BillboardDance
 from demos.retro_neons.butterfly_model import Butterfly, ButterflyModel, WingPaint
 from lib.animals.butterfly import Butterfly2D
 from lib.butterfly_credits import ButterfliesAnim
@@ -163,6 +164,7 @@ class FreeButterfly:
         self.visits_camera_next = False
         self.departing = False
         self.parade_place = None
+        self.dance_place = None
         self.balloons = ()
         self.balloon_push = 3.0
         self.fastest_catching_up = 16.0
@@ -178,7 +180,8 @@ class FreeButterfly:
 
     def update(self, seconds, camera):
         self.age += seconds
-        change = (self._wanted_velocity(seconds, camera) - self.velocity) * min(self.responsiveness * seconds, 1.0)
+        responsiveness = self.responsiveness if self.dance_place is None else self.dance_place.responsiveness
+        change = (self._wanted_velocity(seconds, camera) - self.velocity) * min(responsiveness * seconds, 1.0)
         self.velocity = self.velocity + change
         self.position = self.position + self.velocity * seconds
         acceleration = change * (1.0 / seconds) if seconds > 0.0 else Vector3(0.0, 0.0, 0.0)
@@ -188,14 +191,15 @@ class FreeButterfly:
     def _wanted_velocity(self, seconds, camera):
         if self.age < self.leaving_seconds:
             return self.screen_normal * self.leaving_speed
-        wanted = self._velocity_in_parade() if self.parade_place else self._velocity_on_errand(seconds, camera)
+        place = self.dance_place or self.parade_place
+        wanted = self._velocity_toward(place) if place else self._velocity_on_errand(seconds, camera)
         wanted = wanted + self._push_away_from(camera.eye(), self.camera_clearance)
         for balloon in self.balloons:
             wanted = wanted + self._push_away_from(balloon.position, balloon.clearance) * self.balloon_push
         return wanted
 
-    def _velocity_in_parade(self):
-        wanted = self.parade_place.wanted_velocity(self.position)
+    def _velocity_toward(self, place):
+        wanted = place.wanted_velocity(self.position)
         return wanted * min(1.0, self.fastest_catching_up / max(wanted.length(), 0.01))
 
     def _velocity_on_errand(self, seconds, camera):
@@ -228,8 +232,19 @@ class FreeButterfly:
         self.butterfly.heading = self._heading(upright)
         self.butterfly.size = (self.start_size + (self.free_size - self.start_size)
                                * eased(self.age / self.growing_seconds))
+        if self.dance_place is not None:
+            self._pose_for_dance(self.dance_place.closeness(self.position))
         flutter = self.flutter_height * self.butterfly.size * upright * -math.cos(self.butterfly.flap_phase)
         self.butterfly.position = self.position + Vector3(0.0, flutter, 0.0)
+
+    def _pose_for_dance(self, closeness):
+        normal = self.dance_place.normal
+        self.butterfly.size += (self.dance_place.size - self.butterfly.size) * closeness
+        self.butterfly.upward = (self.butterfly.upward * (1.0 - closeness) + normal * closeness).normalized()
+        along_screen = self.velocity - normal * self.velocity.dot(normal)
+        if along_screen.length() > 0.3:
+            self.butterfly.heading = (self.butterfly.heading * (1.0 - closeness)
+                                      + along_screen.normalized() * closeness).normalized()
 
     def _heading(self, upright):
         flat = Vector3(self.velocity.x, 0.0, self.velocity.z)
@@ -260,6 +275,7 @@ class ButterflySwarm:
         self.seconds_to_next_joining = self.parade_start_delay
         self.parade_count = 0
         self.releasing = False
+        self.dance = None
         self.fast_forward_step_seconds = 0.05
         self.released_count = 0
         self.seconds_to_next = 0.0
@@ -276,6 +292,14 @@ class ButterflySwarm:
     def stop_releasing(self):
         self.releasing = False
 
+    def dance_over_screen(self):
+        if self.dance is not None:
+            return
+        self.dance = BillboardDance(self.wall_screen)
+        dancers = [free for free in self.free_butterflies if not free.departing]
+        for dancer, place in zip(dancers, self.dance.places(len(dancers))):
+            dancer.dance_place = place
+
     def fast_forward(self, seconds, camera):
         for _ in range(round(seconds / self.fast_forward_step_seconds)):
             self.wall_screen.escaping_butterflies.update(self.fast_forward_step_seconds)
@@ -290,6 +314,8 @@ class ButterflySwarm:
             self.seconds_to_next -= seconds
             if self.seconds_to_next <= 0.0:
                 self._release_one()
+        if self.dance is not None:
+            self.dance.update(seconds)
         for free_butterfly in self.free_butterflies:
             free_butterfly.update(seconds, camera)
         self.free_butterflies = [free for free in self.free_butterflies if not free.gone]

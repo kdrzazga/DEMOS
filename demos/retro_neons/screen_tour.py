@@ -1,6 +1,6 @@
 import math
 
-from demos.retro_neons.flight import FlightPath
+from demos.retro_neons.flight import FlightCamera, FlightPath
 from lib.vector3 import Vector3
 
 
@@ -212,6 +212,30 @@ class ScreenApproach(LampDodgingFlight):
                                     screen_view.center)])
 
 
+class CameraTurn:
+
+    def __init__(self, start_eye, start_target, end_eye, end_target):
+        self.duration = 4.0
+        self.holds_final_view = True
+        self.start_eye = start_eye
+        self.end_eye = end_eye
+        self.start_distance = (start_target - start_eye).length()
+        self.end_distance = (end_target - end_eye).length()
+        self.start_yaw_degrees, self.start_pitch_degrees = FlightCamera.heading_of(start_target - start_eye)
+        end_yaw_degrees, self.end_pitch_degrees = FlightCamera.heading_of(end_target - end_eye)
+        self.turn_degrees = (end_yaw_degrees - self.start_yaw_degrees + 180.0) % 360.0 - 180.0
+
+    def eye_and_target(self, seconds):
+        progress = min(max(seconds / self.duration, 0.0), 1.0)
+        eased = progress * progress * (3.0 - 2.0 * progress)
+        eye = self.start_eye + (self.end_eye - self.start_eye) * eased
+        yaw = math.radians(self.start_yaw_degrees + self.turn_degrees * eased)
+        pitch = math.radians(self.start_pitch_degrees + (self.end_pitch_degrees - self.start_pitch_degrees) * eased)
+        distance = self.start_distance + (self.end_distance - self.start_distance) * eased
+        direction = Vector3(math.sin(yaw) * math.cos(pitch), math.sin(pitch), math.cos(yaw) * math.cos(pitch))
+        return eye, eye + direction * distance
+
+
 class PulsingRetreat:
 
     def __init__(self, approach, screen_view, open_ground):
@@ -264,4 +288,34 @@ class PulsingRetreat:
         direction = (self.direction_from_screen * math.cos(angle) + self.sideways * math.sin(angle)).normalized()
         distance = self.screen_view.distance_filling(self._share_of_view(seconds), self.field_of_view,
                                                      self.view_aspect)
+        return self.screen_view.center + direction * distance, self.screen_view.center
+
+
+class ScreenArcs:
+
+    def __init__(self, retreat):
+        self.screen_view = retreat.screen_view
+        self.field_of_view = retreat.field_of_view
+        self.view_aspect = retreat.view_aspect
+        self.direction_from_screen = retreat.direction_from_screen
+        self.sideways = retreat.sideways
+        self.near_edge_degrees = retreat.retreat_angle_degrees
+        self.far_edge_degrees = -40.0
+        self.near_edge_share_of_view = retreat.retreat_share_of_view
+        self.far_edge_share_of_view = 0.4
+        self.middle_share_of_view = 0.55
+        self.there_and_back_seconds = 18.0
+        self.holds_final_view = True
+        self.duration = math.inf
+
+    def eye_and_target(self, seconds):
+        edge_to_edge = math.cos(2.0 * math.pi * seconds / self.there_and_back_seconds)
+        middle_degrees = (self.near_edge_degrees + self.far_edge_degrees) / 2.0
+        reach_degrees = (self.near_edge_degrees - self.far_edge_degrees) / 2.0
+        angle = math.radians(middle_degrees + reach_degrees * edge_to_edge)
+        direction = (self.direction_from_screen * math.cos(angle) + self.sideways * math.sin(angle)).normalized()
+        edge_share_of_view = self.near_edge_share_of_view if edge_to_edge > 0.0 else self.far_edge_share_of_view
+        share_of_view = (self.middle_share_of_view
+                         + (edge_share_of_view - self.middle_share_of_view) * edge_to_edge * edge_to_edge)
+        distance = self.screen_view.distance_filling(share_of_view, self.field_of_view, self.view_aspect)
         return self.screen_view.center + direction * distance, self.screen_view.center

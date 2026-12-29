@@ -42,10 +42,21 @@ class Soundtrack:
         self.rain_sound.play(loops=-1)
         self.rain_started = True
 
+    def quieten_rain(self, rain_strength):
+        self.rain_sound.set_volume(self.rain_volume * rain_strength)
+        if rain_strength == 0.0:
+            self.rain_sound.stop()
+
     def skip_to_rain(self):
         pygame.mixer.music.stop()
         self.main_tune_started = True
         self.start_rain()
+
+    def skip_rain(self):
+        pygame.mixer.music.stop()
+        self.rain_sound.stop()
+        self.main_tune_started = True
+        self.rain_started = True
 
     def play_kick_tune(self):
         if not self.rain_started:
@@ -54,6 +65,9 @@ class Soundtrack:
         pygame.mixer.music.set_volume(self.kick_tune_volume)
         pygame.mixer.music.play(loops=-1)
         self.kick_tune_started = True
+
+    def quieten_kick_tune(self, strength):
+        pygame.mixer.music.set_volume(self.kick_tune_volume * strength)
 
     def update(self):
         if self.main_tune_started and not self.rain_started and not pygame.mixer.music.get_busy():
@@ -69,7 +83,6 @@ class RetroNeonsShow:
         self.near_plane = 0.3
         self.far_plane = 2000.0
         self.appear_seconds = 3.0
-        self.reading_seconds_before_end = 20.0
         self.ground_blur_pixels = 8.0
         self.ground_blur = ScreenBlur()
         self.graffiti = TurningGraffiti(fps, self.field_of_view, screen_width / screen_height)
@@ -92,9 +105,7 @@ class RetroNeonsShow:
 
     @property
     def finished(self):
-        return (self.city.every_wall_clip_played
-                and self.city.kick_finished
-                and self.city.woman_reading_seconds >= self.reading_seconds_before_end)
+        return self.city.finished
 
     def setup_gl(self):
         glViewport(0, 0, self.screen_width, self.screen_height)
@@ -128,8 +139,12 @@ class RetroNeonsShow:
         if self.graffiti.finished and not self.city.camera.flying:
             self.city.camera.take_off()
         self.city.update(seconds)
+        if self.city.rain_strength < 1.0:
+            self.soundtrack.quieten_rain(self.city.rain_strength)
         if self.city.kick_tune_due and not self.soundtrack.kick_tune_started:
             self.soundtrack.play_kick_tune()
+        if self.city.music_strength < 1.0:
+            self.soundtrack.quieten_kick_tune(self.city.music_strength)
         if not self.landing_reported and self.city.camera.landed:
             self.landing_reported = True
             print("Camera at balcony " + str(Globals.get_duration()))
@@ -140,6 +155,13 @@ class RetroNeonsShow:
         self.time = max(self.time, self.graffiti.finish_seconds)
         self.soundtrack.skip_to_rain()
         self.city.jump_to_balcony()
+
+    def jump_to_balloon(self):
+        if self.city.balloon_part_started:
+            return
+        self.time = max(self.time, self.graffiti.finish_seconds)
+        self.soundtrack.skip_rain()
+        self.city.jump_to_balloon()
 
     def observe(self, frame_seconds):
         self.governor.observe(frame_seconds)
@@ -212,6 +234,9 @@ class RetroNeons(PygameDemo):
         if event.type == pygame.KEYDOWN and event.key in (pygame.K_2, pygame.K_KP2):
             self.trigger()
             self.show.jump_to_rain()
+        if event.type == pygame.KEYDOWN and event.key in (pygame.K_3, pygame.K_KP3):
+            self.trigger()
+            self.show.jump_to_balloon()
 
     def step(self):
         frame_seconds = self.clock.get_time() / 1000.0
@@ -220,6 +245,7 @@ class RetroNeons(PygameDemo):
         self.show.observe(frame_seconds)
         if self.show.finished:
             self.running = False
+            print("Demo duration " + str(Globals.get_duration()))
 
 
 if __name__ == "__main__":

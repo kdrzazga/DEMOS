@@ -58,6 +58,39 @@ class FlightPath:
                                                                    self.tangents[index + 1]))
 
 
+class CameraSway:
+
+    def __init__(self):
+        self.sideways_share = 0.06
+        self.upward_share = 0.035
+        self.target_share = 0.02
+        self.sideways_period_seconds = 5.0
+        self.upward_period_seconds = 7.0
+        self.build_up_seconds = 2.0
+        self.elapsed = 0.0
+
+    def update(self, seconds):
+        self.elapsed += seconds
+
+    def _strength(self):
+        progress = min(self.elapsed / self.build_up_seconds, 1.0)
+        return progress * progress * (3.0 - 2.0 * progress)
+
+    def _waves(self):
+        return (self._strength() * math.sin(2.0 * math.pi * self.elapsed / self.sideways_period_seconds),
+                self._strength() * math.sin(2.0 * math.pi * self.elapsed / self.upward_period_seconds))
+
+    def swayed(self, eye, target):
+        sight = target - eye
+        distance = sight.length()
+        right = sight.cross(Vector3(0.0, 1.0, 0.0)).normalized()
+        up = right.cross(sight).normalized()
+        sideways, upward = self._waves()
+        eye_shift = right * (sideways * self.sideways_share) + up * (upward * self.upward_share)
+        target_shift = right * (upward * self.target_share) + up * (sideways * self.target_share)
+        return eye + eye_shift * distance, target + target_shift * distance
+
+
 class FlightCamera:
 
     def __init__(self, path, landing_camera):
@@ -68,6 +101,10 @@ class FlightCamera:
         self.flying = False
         self.screen_tour = None
         self.screen_tour_seconds = 0.0
+        self.sway = None
+
+    def start_swaying(self):
+        self.sway = CameraSway()
 
     def start_screen_tour(self, screen_tour):
         self.screen_tour = screen_tour
@@ -100,6 +137,8 @@ class FlightCamera:
         return self.elapsed >= self.path.duration
 
     def update(self, seconds):
+        if self.sway is not None:
+            self.sway.update(seconds)
         if self.touring_screens:
             self._update_screen_tour(seconds)
         elif self.landed:
@@ -107,12 +146,16 @@ class FlightCamera:
         elif self.flying:
             self.elapsed = min(self.elapsed + seconds, self.path.duration)
 
+    def _tour_eye_and_target(self):
+        eye, target = self.screen_tour.eye_and_target(self.screen_tour_seconds)
+        return (eye, target) if self.sway is None else self.sway.swayed(eye, target)
+
     def toggle_pause(self):
         self.landing_camera.toggle_pause()
 
     def eye(self):
         if self.touring_screens:
-            return self.screen_tour.eye_and_target(self.screen_tour_seconds)[0]
+            return self._tour_eye_and_target()[0]
         if self.landed:
             return self.landing_camera.eye()
         x, y, z, _, _ = self.path.sample(self.elapsed)
@@ -120,7 +163,7 @@ class FlightCamera:
 
     def target(self):
         if self.touring_screens:
-            return self.screen_tour.eye_and_target(self.screen_tour_seconds)[1]
+            return self._tour_eye_and_target()[1]
         if self.landed:
             return self.landing_camera.target()
         _, _, _, yaw_degrees, pitch_degrees = self.path.sample(self.elapsed)

@@ -1,6 +1,9 @@
+import os
+
 import numpy
 import pygame
 
+from demos.retro_neons.c64_wall_screen import FadingInClip
 from demos.retro_neons.scene1_kick import Scene1Kick
 from demos.retro_neons.scene_mirror import SceneMirror
 from lib.particles import Texture2D
@@ -24,6 +27,10 @@ class KickWallScreen(WallScreen):
         self.texture = None
         self.switched_on = False
         self.pending_frames = 0.0
+        self.video_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "resources", "KA+.mp4")
+        self.video_picture_width = 960
+        self.video_fade_in_seconds = 3.0
+        self.video = None
 
     def prepare(self):
         self.scene = Scene1Kick(self.pixel_width, self.pixel_height)
@@ -32,9 +39,16 @@ class KickWallScreen(WallScreen):
     def switch_on(self):
         self.switched_on = True
 
+    def skip_to_video(self):
+        self.scene.skip_to_end()
+
     @property
     def finished(self):
-        return self.scene.finished
+        return self.video is not None and self.video.finished
+
+    @property
+    def video_playing(self):
+        return self.video is not None
 
     @property
     def tune_due(self):
@@ -44,6 +58,10 @@ class KickWallScreen(WallScreen):
     def appeared_letter_count(self):
         return self.scene.scroll.appeared_letter_count
 
+    @property
+    def scrolled_share(self):
+        return self.appeared_letter_count / len(self.scene.scroll.letters)
+
     def _painted(self):
         self.scene.draw(self.surface)
         top_row_first = pygame.image.tobytes(self.surface, "RGBA", False)
@@ -52,14 +70,27 @@ class KickWallScreen(WallScreen):
     def update(self, seconds):
         if not self.switched_on or self.finished:
             return
+        if self.scene.finished:
+            self._play_video()
+        else:
+            self._play_scene(seconds)
+
+    def _play_video(self):
+        if self.video is None:
+            self.video = FadingInClip(self.video_path, self.width / self.height, self.video_picture_width,
+                                      self.video_fade_in_seconds)
+        self.video.update()
+
+    def _play_scene(self, seconds):
         self.pending_frames += seconds * self.scene_frames_per_second
         if self.pending_frames < 1.0:
             return
-        while self.pending_frames >= 1.0 and not self.finished:
+        while self.pending_frames >= 1.0 and not self.scene.finished:
             self.pending_frames -= 1.0
             self.scene.update()
         self.texture.update(self._painted())
 
     def draw(self):
+        shown_texture = self.texture if self.video is None else self.video.texture
         with SceneMirror().readable_texturing():
-            self.draw_picture(self.texture.id, self.glow_color)
+            self.draw_picture(shown_texture.id, self.glow_color)

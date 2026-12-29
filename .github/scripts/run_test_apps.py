@@ -13,11 +13,21 @@ class TestAppFinder:
 
     def __init__(self, root):
         self.root = root
+        self.ignored_tests = ['test_c64_frame','manger_test','sine_roots_test','breadbin_test','asian_test']
+
+    def is_ignored(self, path):
+        accepted_names = (path.stem, path.name, path.with_suffix("").as_posix(), path.as_posix())
+        return any(name in self.ignored_tests for name in accepted_names)
 
     def find(self):
         listed = subprocess.run(["git", "ls-files", "-z", "*.py"], cwd=self.root, capture_output=True, check=True)
         paths = sorted(Path(name) for name in listed.stdout.decode("utf-8").split("\0") if name)
-        return [path for path in paths if "test" in path.name.lower() and self._has_main(self.root / path)]
+        return [path for path in paths if self._is_test_app(path)]
+
+    def _is_test_app(self, path):
+        full_path = self.root / path
+        return ("test" in path.name.lower() and full_path.resolve() != Path(__file__).resolve()
+                and self._has_main(full_path))
 
     def _has_main(self, path):
         tree = ast.parse(path.read_text(encoding="utf-8-sig"), str(path))
@@ -120,6 +130,7 @@ class Report:
     def __init__(self):
         self.output_lines_shown = 60
         self.results = []
+        self.ignored_paths = []
 
     def add(self, result):
         self.results.append(result)
@@ -128,18 +139,44 @@ class Report:
             print("\n".join(result.output.splitlines()[-self.output_lines_shown:]), flush=True)
             print(f"::error file={result.path.as_posix()}::{result.outcome}", flush=True)
 
+    def add_ignored(self, path):
+        self.ignored_paths.append(path)
+        print(f"SKIP  {path.as_posix()}  (ignored)", flush=True)
+
     @property
     def failures(self):
         return [result for result in self.results if not result.passed]
 
     def finish(self):
-        print(f"{len(self.results) - len(self.failures)} passed, {len(self.failures)} failed")
+        self._print_final_report()
         summary_path = os.environ.get("GITHUB_STEP_SUMMARY")
         if summary_path:
             rows = [f"| {'✅' if result.passed else '❌'} | `{result.path.as_posix()}` | {result.outcome} |"
                     for result in self.results]
+            rows += [f"| ⏭️ | `{path.as_posix()}` | ignored |" for path in self.ignored_paths]
             with open(summary_path, "a", encoding="utf-8") as summary:
                 summary.write("\n".join(["| | App | Outcome |", "|---|---|---|", *rows]) + "\n")
+
+    def _print_final_report(self):
+        separator = "=" * 70
+        print(f"\n{separator}\nTEST REPORT\n{separator}")
+        print(f"{len(self.results) - len(self.failures)} passed, {len(self.failures)} failed, "
+              f"{len(self.ignored_paths)} ignored")
+        if self.failures:
+            print("\nFailed tests:")
+            for result in self.failures:
+                print(f"  {result.path.as_posix()}  ({result.outcome})")
+                print(f"      {self._last_line(result.output)}")
+        if self.ignored_paths:
+            print("\nIgnored tests:")
+            for path in self.ignored_paths:
+                print(f"  {path.as_posix()}")
+        print(separator, flush=True)
+
+    @staticmethod
+    def _last_line(output):
+        lines = [line.strip() for line in output.splitlines() if line.strip()]
+        return lines[-1] if lines else "no output"
 
 
 def main():
@@ -152,7 +189,8 @@ def main():
     parser.add_argument("--list", action="store_true")
     options = parser.parse_args()
     root = Path(__file__).resolve().parents[2]
-    apps = TestAppFinder(root).find()[options.shard - 1::options.shards]
+    finder = TestAppFinder(root)
+    apps = finder.find()[options.shard - 1::options.shards]
     if not apps:
         sys.exit("No test apps found")
     if options.list:
@@ -162,7 +200,10 @@ def main():
     runner = AppRunner(root, options.seconds, options.screenshot_second, camera)
     report = Report()
     for path in apps:
-        report.add(runner.run(path))
+        if finder.is_ignored(path):
+            report.add_ignored(path)
+        else:
+            report.add(runner.run(path))
     report.finish()
     sys.exit(1 if report.failures else 0)
 

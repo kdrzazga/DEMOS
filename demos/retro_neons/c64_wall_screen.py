@@ -56,12 +56,29 @@ class LetterboxedClip:
         if not self.player.update():
             return
         video_height, video_width = self.player.current_image.shape[:2]
-        self.pixels[self.top:self.top + video_height, self.left:self.left + video_width, :3] = self.player.current_image
+        self.pixels[self.top:self.top + video_height, self.left:self.left + video_width, :3] = self._picture()
         self.texture.update(self.pixels)
+
+    def _picture(self):
+        return self.player.current_image
 
     def destroy(self):
         self.player.close()
         glDeleteTextures([self.texture.id])
+
+
+class FadingInClip(LetterboxedClip):
+
+    def __init__(self, video_path, screen_aspect, picture_width, fade_in_seconds):
+        super().__init__(video_path, screen_aspect, picture_width)
+        self.fade_in_seconds = fade_in_seconds
+
+    def _picture(self):
+        shown_seconds = self.player.frames_shown_in_this_loop / self.player.frames_per_second
+        if shown_seconds >= self.fade_in_seconds:
+            return self.player.current_image
+        brightness = int(256 * shown_seconds / self.fade_in_seconds)
+        return (self.player.current_image.astype(numpy.uint16) * brightness) >> 8
 
 
 class C64WallScreen(WallScreen):
@@ -83,15 +100,10 @@ class C64WallScreen(WallScreen):
         self.c64_seconds_shown = 0.0
         self.next_clip_index = 0
         self.playing_clip = None
-        self.finished_clip_count = 0
 
     @property
     def playing_clip_name(self):
         return None if self.playing_clip is None else os.path.basename(self.playing_clip.video_path)
-
-    @property
-    def every_clip_played(self):
-        return self.finished_clip_count >= len(self.clip_paths)
 
     def prepare(self):
         self.c64 = C64Screen()
@@ -102,6 +114,12 @@ class C64WallScreen(WallScreen):
         self.showing_c64 = True
         self.c64_seconds_shown = 0.0
         self.c64.restart_typing()
+
+    def switch_off(self):
+        self.showing_c64 = False
+        if self.playing_clip is not None:
+            self.playing_clip.destroy()
+            self.playing_clip = None
 
     def update(self, seconds):
         if self.playing_clip is not None:
@@ -128,7 +146,6 @@ class C64WallScreen(WallScreen):
         if self.playing_clip.finished:
             self.playing_clip.destroy()
             self.playing_clip = None
-            self.finished_clip_count += 1
             self.c64_seconds_shown = 0.0
 
     def draw(self):

@@ -3,6 +3,7 @@ import os
 import pygame
 
 from demos.retro_neons.boot_alphabet_scroll import BootAlphabetScroll
+from demos.retro_neons.neon_shimmer import NeonShimmer
 from demos.retro_neons.rosette import Rosette
 from demos.retro_neons.stage_sprite import StageSprite
 
@@ -40,6 +41,7 @@ class Scene1Kick:
         self.boot.left = self.kick.left
         self.big_boot = self._load_centered_sprite("leftboot.png", 1.2 * height)
         self.big_boot.set_scale(1.3)
+        self.boot_shimmer = NeonShimmer(self.big_boot, self.squash_frame)
         self.scroll = BootAlphabetScroll(self.scroll_text, 480, width, height)
         self.rosette = Rosette(3300, self.background_color, width, height)
 
@@ -55,6 +57,9 @@ class Scene1Kick:
     def finished(self):
         return self.frame >= self.end_frame
 
+    def skip_to_end(self):
+        self.frame = self.end_frame
+
     def update(self):
         self.frame += 1
         if self.frame == self.tuff_guy_frame:
@@ -66,6 +71,7 @@ class Scene1Kick:
             self.kick.opacity -= self.kick_fade_step
         if self.frame > self.big_boot_frame and self.big_boot.bottom > self.big_boot_landing_bottom:
             self._stomp()
+        self.boot_shimmer.update(self.frame)
         self.rosette.update(self.frame)
 
     def _stomp(self):
@@ -87,4 +93,5 @@ class Scene1Kick:
             self.scroll.draw(surface)
             self.boot.draw(surface)
             self.big_boot.draw(surface)
+            self.boot_shimmer.draw(surface)
         self.rosette.draw(surface)

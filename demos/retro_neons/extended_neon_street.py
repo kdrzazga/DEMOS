@@ -22,13 +22,20 @@ from OpenGL.GL import (
     glVertex3f,
 )
 
+from demos.retro_neons.amiga_ball_guest import AmigaBallGuest
 from demos.retro_neons.brand_signs import (BrandedSignField, BrandRule, CaptionArtShelf, CaptionStyle,
                                            VerticalCaptionPainter)
 from demos.retro_neons.butterfly_screen import ButterflyWallScreen
+from demos.retro_neons.butterfly_swarm import ButterflySwarm
 from demos.retro_neons.c64_wall_screen import C64WallScreen
 from demos.retro_neons.kick_screen import KickWallScreen
 from demos.retro_neons.newspaper_woman import NewspaperWoman
+from demos.retro_neons.picture_screens import PictureScreens
+from demos.retro_neons.rainbow_balloon import CompanionBalloon, RainbowBalloon
 from demos.retro_neons.scene_mirror import SceneMirror
+from demos.retro_neons.town_square_neons import NeonFlash, NeonPictureShelf, TownSquareNeons
+from demos.retro_neons.wide_signs import WideSigns
+from demos.retro_neons.window_lettering import WindowLettering
 from lib.urban.glass import GlassStreet
 from demos.retro_neons.matte_caption_screen import MatteCaptionScreen
 from lib.urban.neon.neon_street import BlockPlanner, NeonStreetScene
@@ -122,13 +129,70 @@ class ExtendedNeonStreet(NeonStreetScene):
         self.screen_edge_clearance = 0.3
         self.sign_wall_offset = 0.25
         self.butterfly_screen = None
+        self.butterfly_swarm = None
+        self.butterfly_randomness = random.Random(seed + 3)
         self.kick_screen = None
         self.glow_region = None
+        self.shape_arts = []
+        self.picture_screens = None
+        self.picture_randomness = random.Random(seed + 2)
+        self.dragon_billboard_spot = Vector3(37.7, 22.6, -63.8)
+        self.dragon_seconds = 5.0
+        self.wide_glyph_arts = []
+        self.vertical_glyph_arts = []
+        self.neon_picture_arts = []
+        self.town_square_neons = None
+        self.retro_picture_number = 1
+        self.white_retro_art = None
+        self.retro_flash = None
+        self.wide_signs = None
+        self.rainbow_balloon = None
+        self.companion_balloon = None
+        self.amiga_ball = None
+        self.logo_sign_spots = (Vector3(45.8, 9.2, -37.4), Vector3(37.7, 26.9, -63.8),
+                                Vector3(28.5, 11.2, -63.8), Vector3(15.1, 15.7, -63.8))
+        self.balloon_sign_spots = (Vector3(26.0, 26.9, -63.8), Vector3(38.2, 18.6, -63.8))
+        self.long_flashparty_spots = (Vector3(-8.8, 7.6, -12.9), Vector3(-8.8, 8.8, -25.4),
+                                      Vector3(37.7, 34.2, -63.8), Vector3(27.8, 8.2, -63.8),
+                                      Vector3(50.0, 6.8, -63.8), Vector3(49.7, 22.3, -63.8))
+        self.square_flashparty_spots = (Vector3(48.9, 27.4, -63.8), Vector3(38.7, 10.7, -63.8),
+                                        Vector3(-9.8, 30.3, -68.1), Vector3(-9.8, 17.3, -73.6))
         self.square_screen_face = None
         self.square_screen = None
         self.square_screen_tower = 0
         self.ticker_tower = 1
         self.house_door_depth = 0.6
+        self.next_door = None
+        self.window_lettering = None
+        self.farthest_sign_reach = 3.0
+
+    def _raise_next_door(self, styles):
+        self.next_door = super()._raise_next_door(styles)
+        return self.next_door
+
+    def _raise_home(self, styles):
+        home = super()._raise_home(styles)
+        self.window_lettering = WindowLettering(self._front_facade(home), self._front_facade(self.next_door))
+        return home
+
+    @staticmethod
+    def _front_facade(building):
+        return max(building.reflectors(), key=lambda facade: facade.plane.normal.dot(building.facing))
+
+    def _remove_signs_over_lettering(self):
+        for facade in self.window_lettering.facades:
+            face = FacadeFace.of_glass_facade(facade)
+            lowest, highest = self.window_lettering.dark_band(facade)
+            self.signs.signs = [sign for sign in self.signs.signs
+                                if not self._sign_reaches_into_band(sign, face, lowest, highest)]
+
+    def _sign_reaches_into_band(self, sign, face, lowest, highest):
+        reach = [(corner - face.origin).dot(face.normal) for corner in sign.corners]
+        across = [(corner - face.origin).dot(face.right) for corner in sign.corners]
+        rise = [(corner - face.origin).dot(face.up) for corner in sign.corners]
+        return (min(reach) > 0.0 and max(reach) < self.farthest_sign_reach
+                and max(across) > 0.0 and min(across) < face.width
+                and max(rise) > lowest and min(rise) < highest)
 
     def _side_row_faces(self):
         toward_square = Vector3(-1.0, 0.0, 0.0)
@@ -180,7 +244,6 @@ class ExtendedNeonStreet(NeonStreetScene):
             return None
         sign, face, (left, bottom, wide, tall) = best
         self._remove_signs_under(face, (left, bottom, wide, tall))
-        self.kick_screen = KickWallScreen(face, left, bottom, wide, tall)
         return ButterflyWallScreen(face, left, bottom, wide, tall)
 
     def _remove_signs_under(self, face, rectangle):
@@ -199,6 +262,9 @@ class ExtendedNeonStreet(NeonStreetScene):
 
     def _add_extra_art(self, atlas):
         self.brand_arts = VerticalCaptionPainter().store_all(atlas, self.brand_rules)
+        picture_shelf = NeonPictureShelf()
+        self.neon_picture_arts = picture_shelf.store(atlas)
+        self.white_retro_art = picture_shelf.store_white_retro(atlas)
         self.caption_shelf = CaptionArtShelf()
         self.caption_arts = self.caption_shelf.store(atlas, self.road_caption_cycle)
 
@@ -214,6 +280,9 @@ class ExtendedNeonStreet(NeonStreetScene):
                     dresser.dress(face, road_signs, self.road_sign_density)
         self.butterfly_screen = self._take_over_screen(dresser.library)
         self.glow_region = dresser.library.glow_region
+        self.wide_glyph_arts = dresser.library.kinds["horizontal"]
+        self.vertical_glyph_arts = dresser.library.kinds["vertical"] + dresser.library.kinds["banner"]
+        self.shape_arts = dresser.library.kinds["screen"] + dresser.library.kinds["billboard"]
 
     def _street_face_of(self, tower):
         return FacadeFace.of_glass_facade(tower.reflectors()[0])
@@ -230,8 +299,31 @@ class ExtendedNeonStreet(NeonStreetScene):
 
     def _clear_wall_behind_square_screen(self):
         self._remove_signs_under(self.square_screen_face, self.square_screen.covered_rectangle)
+        self._remove_signs_over_lettering()
+        self.town_square_neons = TownSquareNeons(self.signs.signs, self.vertical_glyph_arts)
+        self.town_square_neons.show_pictures(self.neon_picture_arts)
         self.signs.seal(self.glow_region)
         SceneMirror().unflip_signs(self.signs)
+        self.town_square_neons.make_readable_from(self.camera.base_eye, self.signs)
+        retro_art = self.neon_picture_arts[self.retro_picture_number]
+        self.retro_flash = NeonFlash(self.town_square_neons.showing(retro_art), self.signs, retro_art,
+                                     self.white_retro_art)
+
+    def _hang_wide_signs(self):
+        glyph_signs = [sign for sign in self.signs.signs if sign.art in self.wide_glyph_arts]
+        shape_signs = [sign for sign in self.signs.signs if sign.art in self.shape_arts]
+        wide_signs = WideSigns(glyph_signs, shape_signs)
+        wide_signs.add_logos(self.logo_sign_spots)
+        wide_signs.add_balloons(self.balloon_sign_spots)
+        wide_signs.add_long_flashparty(self.long_flashparty_spots)
+        for spot in self.square_flashparty_spots:
+            self.picture_screens.hide_screen(spot)
+        wide_signs.add_square_flashparty(self.square_flashparty_spots)
+        return wide_signs
+
+    def _replace_shapes_with_pictures(self):
+        shape_signs = [sign for sign in self.signs.signs if sign.art in self.shape_arts]
+        return PictureScreens(shape_signs, self.picture_randomness)
 
     def switch_square_screen(self):
         self.square_screen.switch_on()
@@ -284,20 +376,39 @@ class ExtendedNeonStreet(NeonStreetScene):
         self.woman.prepare()
         self.square_screen = self._hang_square_screen()
         self.square_screen.prepare()
+        self.kick_screen = KickWallScreen(self.square_screen_face, *self.square_screen.covered_rectangle)
+        self.kick_screen.prepare()
         self._clear_wall_behind_square_screen()
+        self.picture_screens = self._replace_shapes_with_pictures()
+        self.picture_screens.prepare()
+        self.picture_screens.hold_picture("dragon.png", self.dragon_billboard_spot, self.dragon_seconds)
+        self.wide_signs = self._hang_wide_signs()
+        self.wide_signs.prepare()
+        self.rainbow_balloon = RainbowBalloon(self.wide_signs.lower_balloon_sign)
+        self.rainbow_balloon.prepare()
+        self.companion_balloon = CompanionBalloon(self.wide_signs.upper_balloon_sign, self.rainbow_balloon)
+        self.companion_balloon.prepare()
         self.street.far = self.street_far
         self.street.prepare()
         self.centre_line = CentreLine(sum(self.avenue) / 2.0, self.centre_line_near, self.centre_line_far)
         self.centre_line.prepare()
         if self.butterfly_screen is not None:
             self.butterfly_screen.prepare()
-            self.kick_screen.prepare()
+            self.butterfly_swarm = ButterflySwarm(self.butterfly_screen, self.butterfly_randomness)
+            self.butterfly_swarm.prepare()
+            self.amiga_ball = AmigaBallGuest(self.butterfly_screen, self.rainbow_balloon)
 
     @property
-    def left_screen(self):
-        if self.kick_screen is not None and self.kick_screen.switched_on:
-            return self.kick_screen
-        return self.butterfly_screen
+    def flying_guests(self):
+        return [guest for guest in (self.rainbow_balloon, self.companion_balloon, self.amiga_ball) if guest.flying]
+
+    @property
+    def screen_on_square(self):
+        return self.kick_screen if self.kick_screen.switched_on else self.square_screen
+
+    def start_kick_scene(self):
+        self.square_screen.switch_off()
+        self.kick_screen.switch_on()
 
     def play_butterfly_screen(self, playing):
         if self.butterfly_screen is not None:
@@ -305,17 +416,35 @@ class ExtendedNeonStreet(NeonStreetScene):
 
     def update(self, seconds):
         super().update(seconds)
-        self.square_screen.update(seconds)
-        if self.left_screen is not None:
-            self.left_screen.update(seconds)
+        self.retro_flash.update(seconds)
+        self.screen_on_square.update(seconds)
+        self.picture_screens.update(seconds)
+        self.wide_signs.update(seconds)
+        self.rainbow_balloon.update(seconds)
+        self.companion_balloon.update(seconds)
+        self.window_lettering.update(seconds)
+        if self.butterfly_screen is not None:
+            self.butterfly_screen.update(seconds)
+            self.amiga_ball.update(seconds)
+            self.butterfly_swarm.update(seconds, self.camera)
+            if self.rainbow_balloon.flying:
+                self.butterfly_swarm.join_parade(self.rainbow_balloon, seconds)
+                self.butterfly_swarm.keep_clear_of(self.flying_guests)
 
     def draw_street_reflections(self):
         self._draw_wet_reflections()
         glPushMatrix()
         glScalef(1.0, -self.reflection_stretch, 1.0)
-        self.square_screen.draw()
-        if self.left_screen is not None:
-            self.left_screen.draw()
+        self.picture_screens.draw()
+        self.wide_signs.draw()
+        self.window_lettering.draw()
+        self.screen_on_square.draw()
+        if self.butterfly_screen is not None:
+            self.butterfly_screen.draw()
+            self.butterfly_swarm.draw()
+            self.amiga_ball.draw()
+        self.rainbow_balloon.draw(self.camera)
+        self.companion_balloon.draw(self.camera)
         glPopMatrix()
 
     def draw_street(self):
@@ -332,10 +461,17 @@ class ExtendedNeonStreet(NeonStreetScene):
         self.woman.draw()
         self.signs.draw_signs(self.atlas_texture)
         self.signs.draw_glows(self.atlas_texture)
+        self.picture_screens.draw()
+        self.wide_signs.draw()
+        self.window_lettering.draw()
         self.caption.draw()
-        self.square_screen.draw()
-        if self.left_screen is not None:
-            self.left_screen.draw()
+        self.screen_on_square.draw()
+        if self.butterfly_screen is not None:
+            self.butterfly_screen.draw()
+            self.butterfly_swarm.draw()
+            self.amiga_ball.draw()
+        self.rainbow_balloon.draw(self.camera)
+        self.companion_balloon.draw(self.camera)
         self.glows.draw(self.atlas_texture, self.camera.right(), self.camera.up())
         self.crowd.draw(self.atlas_texture, self.camera.right())
         self.rain.draw()

@@ -2,7 +2,7 @@ name: Test apps
 
 on:
   push:
-    branches: [main]
+    branches: [main, retro-neons-3]
   schedule:
     - cron: "0 4 * * *"
 
@@ -64,3 +64,31 @@ jobs:
           pattern: pipeline-shots-*
           delete-merged: true
           retention-days: 30
+
+  report-sunday-success:
+    name: Report Sunday success
+    needs: run-test-apps
+    runs-on: ubuntu-24.04
+    permissions:
+      issues: write
+    steps:
+      - name: Notify the owner by e-mail through an issue mention
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          OWNER: ${{ github.repository_owner }}
+          BRANCH: ${{ github.ref_name }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          ISSUE_TITLE: Sunday test report
+        run: |
+          if [ "$(TZ=Europe/Warsaw date +%u)" != "7" ]; then
+            echo "Not Sunday, nothing to send"
+            exit 0
+          fi
+          message="@$OWNER All test apps passed on $BRANCH: $RUN_URL"
+          number=$(gh issue list --state all --limit 500 --json number,title --jq 'map(select(.title == env.ISSUE_TITLE)) | .[0].number // empty')
+          if [ -z "$number" ]; then
+            gh issue create --title "$ISSUE_TITLE" --body "$message"
+          else
+            gh issue comment "$number" --body "$message"
+          fi

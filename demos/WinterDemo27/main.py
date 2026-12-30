@@ -28,6 +28,7 @@ from demos.WinterDemo27.penguin_parade import PenguinParade
 from demos.WinterDemo27.sky_sleigh import SkySleighGlide
 from demos.WinterDemo27.sky_present import SkyPresent
 from demos.WinterDemo27.present_gathering import PresentGathering
+from demos.WinterDemo27.present_finale import PresentFinale
 from lib.winter_demo.santa_ride import SantaRide
 
 
@@ -101,6 +102,9 @@ class WinterDemo27(PygameDemo):
         self.present_drop_leg = 1
         self.present_drop_lift = 1.0
         self.present_flight_time = 2.5
+        self.finale_pause = 6.0
+        self.greeting_font = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "lib", "resources",
+                                          "moduley.otf")
         self.sleigh_flights = ((0.0, (42.0, 10.5, -25.0), (-42.0, 10.5, -25.0)),
                                (4.0, (-42.0, 10.5, -25.0), (62.0, 12.5, -60.0)),
                                (5.0, (58.0, 11.5, -42.0), (-58.0, 11.5, -42.0)))
@@ -157,6 +161,9 @@ class WinterDemo27(PygameDemo):
         self.sky_present = SkyPresent(self._second_meadow_center(), self.land.surface_height,
                                       self.present_flight_time, seed=27)
         self.present_gathering = PresentGathering(self.snowball_fight, self._second_meadow_center())
+        self.finale = PresentFinale(self.sleigh_delay + self.sky_sleigh.duration() + self.finale_pause, self.sky_present,
+                                    self.present_gathering, self.camera_tour, self.snowmen, self.land.surface_height,
+                                    self.greeting_font, self.field_of_view, self.width / self.height)
         self.snow = Snow(220, (-22.0, 22.0, -20.0, 20.0, -1.5, 18.0))
 
     def _second_meadow_center(self):
@@ -433,6 +440,7 @@ class WinterDemo27(PygameDemo):
         self.sky_sleigh.draw()
         self.sky_present.draw()
         self.ice_caption.draw()
+        self.finale.draw()
         self.snow.draw()
         ending_darkness = self._ending_darkness()
         if ending_darkness > 0.0:
@@ -447,6 +455,7 @@ class WinterDemo27(PygameDemo):
             walker.penguin.draw()
         self.sky_sleigh.ride.draw()
         self.sky_present.prepare()
+        self.finale.prepare()
 
     def step(self):
         delta_seconds = self.clock.get_time() / 1000.0
@@ -461,6 +470,7 @@ class WinterDemo27(PygameDemo):
         self.sky_present.update(delta_seconds)
         if self.sky_present.landed and not self.present_gathering.started:
             self.present_gathering.start()
+        self.finale.update(self._leaning_for())
         self.present_gathering.update(delta_seconds)
         self._report_last_penguin_midway()
         self._note_music_end()

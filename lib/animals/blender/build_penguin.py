@@ -46,12 +46,14 @@ class PenguinBuilder:
         self.part_places = {"body": (0.0, 0.0, 0.0),
                             "head": (0.0, self.head_center_y, self.head_forward),
                             "jaw": (0.0, self.head_center_y, self.head_forward),
+                            "santa_hat": (0.0, self.head_center_y, self.head_forward),
                             "flipper": (0.165, self.body_bottom + 0.72 * self.body_height, 0.0),
                             "foot": (0.075, 0.0132, 0.07)}
         self.preview_colors = {"back": (0.07, 0.08, 0.11), "belly": (0.96, 0.96, 0.94), "chest": (1.0, 0.88, 0.45),
                                "ear": (1.0, 0.70, 0.14), "beak": (0.14, 0.14, 0.16),
                                "beak_stripe": (0.98, 0.52, 0.18), "foot": (0.30, 0.28, 0.30),
-                               "eye": (0.04, 0.04, 0.05), "eye_ring": (0.92, 0.92, 0.95), "spark": (1.0, 1.0, 1.0)}
+                               "eye": (0.04, 0.04, 0.05), "eye_ring": (0.92, 0.92, 0.95), "spark": (1.0, 1.0, 1.0),
+                               "hat": (0.80, 0.06, 0.08), "hat_trim": (0.96, 0.96, 0.98)}
         self.occlusion = OcclusionBaker(0.10, 0.45, {"eye": 0.0, "spark": 0.0, "eye_ring": 0.0})
         self.materials = {}
         self.pieces = {part: [] for part in self.part_places}
@@ -259,6 +261,37 @@ class PenguinBuilder:
         self._add_piece("head", "upper_beak", self._mandible(1.0, 0.0045, 0.021, 0.010, False), ("beak",), "beak")
         self._add_piece("jaw", "lower_beak", self._mandible(0.90, -0.0045, 0.014, 0.002, True), ("beak", "beak_stripe"), "beak")
 
+    def _build_santa_hat(self):
+        points = 40
+        brim = []
+        for step in range(points):
+            around = math.tau * step / points
+            up = 0.60 + 0.09 * math.cos(around)
+            level = math.sqrt(1.0 - up * up)
+            brim.append(self._head_point(Vector((math.sin(around) * level, up, math.cos(around) * level))) * 1.03)
+
+        def fleece(along, around):
+            return self.random_generator.uniform(0.84, 1.0)
+        band = tube(brim, [0.0165 * self.random_generator.uniform(0.90, 1.12) for _ in range(points)], 12,
+                    facing=lambda point: point, shade=fleece, closed=True)
+
+        bends = ((0.0, 0.060, -0.010, 0.090), (0.0, 0.098, -0.014, 0.086), (0.004, 0.138, -0.022, 0.066),
+                 (0.022, 0.172, -0.038, 0.047), (0.056, 0.182, -0.058, 0.034), (0.090, 0.160, -0.074, 0.025),
+                 (0.112, 0.122, -0.082, 0.017))
+        steps = 30
+        path = [catmull_rom(bends, step / (steps - 1) * (len(bends) - 1)) for step in range(steps)]
+        cone = tube([point[:3] for point in path],
+                    [point[3] * (1.0 + 0.030 * math.sin(step * 1.15) * step / steps) for step, point in enumerate(path)], 32,
+                    facing=lambda point: (0.0, 0.0, 1.0),
+                    shade=lambda along, around: 0.93 + 0.07 * math.sin(along * 34.0) * along)
+        self._add_piece("santa_hat", "cone", cone, ("hat",))
+
+        def tufts(direction):
+            tuft = self.random_generator.random()
+            return 0.88 + 0.22 * tuft, 0.84 + 0.16 * tuft
+        pompom = ellipsoid((0.116, 0.104, -0.083), (0.027, 0.027, 0.027), 18, 12, tufts)
+        self._add_piece("santa_hat", "trim", merged([band, pompom]), ("hat_trim",))
+
     def _build_flipper(self):
         flipper = Shape()
         columns, rows = 28, 34
@@ -325,9 +358,10 @@ class PenguinBuilder:
             self.part_roots[part] = root
         self._build_body()
         self._build_head()
+        self._build_santa_hat()
         self._build_flipper()
         self._build_foot()
-        for touching_parts in (("body",), ("head", "jaw"), ("flipper",), ("foot",)):
+        for touching_parts in (("body",), ("head", "jaw"), ("santa_hat",), ("flipper",), ("foot",)):
             self.occlusion.bake([piece for part in touching_parts for piece in self.pieces[part]])
         for part, pieces in self.pieces.items():
             print(part, "triangles", sum(len(polygon.vertices) - 2 for piece in pieces for polygon in piece.data.polygons))

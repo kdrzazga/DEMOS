@@ -40,7 +40,7 @@ def smooth_normals(positions, indices):
 
 
 class Penguin:
-    def __init__(self, x, y, z, height=0.7, beak_size=1.0, obesity=1.0, facing=0.0):
+    def __init__(self, x, y, z, height=0.7, beak_size=1.0, obesity=1.0, facing=0.0, santa_hat=False):
         self.x = x
         self.y = y
         self.z = z
@@ -48,6 +48,7 @@ class Penguin:
         self.beak_size = beak_size
         self.obesity = obesity
         self.facing = facing
+        self.santa_hat = santa_hat
         self.time = 0.0
         self.pose = PenguinPose()
 
@@ -61,6 +62,8 @@ class Penguin:
         self.eye_color = (0.04, 0.04, 0.05)
         self.eye_ring_color = (0.92, 0.92, 0.95)
         self.spark_color = (1.0, 1.0, 1.0)
+        self.hat_color = (0.80, 0.06, 0.08)
+        self.hat_trim_color = (0.96, 0.96, 0.98)
 
         self.body_bottom = 0.035 * height
         self.body_knots = (0.0, 0.04, 0.14, 0.32, 0.52, 0.72, 0.86, 0.95, 1.0)
@@ -149,6 +152,8 @@ class Penguin:
         pieces_by_part = {}
         with numpy.load(self.model_path) as model:
             for index, part_name in enumerate(model["parts"]):
+                if part_name == "santa_hat" and not self.santa_hat:
+                    continue
                 pieces_by_part.setdefault(str(part_name), []).append(self._fitted_piece(model, index))
         meshes = {part_name: merge_pieces(pieces) for part_name, pieces in pieces_by_part.items()}
         meshes["left_flipper"] = meshes.pop("flipper")
@@ -177,6 +182,8 @@ class Penguin:
         glRotatef(self.pose.head_turn, 0.0, 1.0, 0.0)
         glRotatef(self.pose.head_nod, 1.0, 0.0, 0.0)
         glCallList(self.part_lists["head"])
+        if self.santa_hat:
+            glCallList(self.part_lists["santa_hat"])
         hinge = [float(place) * self.height for place in self.model_beak_base]
         glTranslatef(*hinge)
         glRotatef(self.pose.beak_open * self.widest_beak_angle, 1.0, 0.0, 0.0)

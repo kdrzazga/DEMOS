@@ -51,6 +51,9 @@ class CameraTour:
         self.kids_end = self.kids_start + self.kids_shot.duration()
         self.wave_start = wave_start
         self.wave_end = wave_start + self.wave_shot.duration()
+        self.finale_start = None
+        self.finale_view = None
+        self.finale_approach = 3.5
         self.sway_reach = (0.9, 0.22)
         self.sway_period = 8.0
         self.sway_fade = 2.0
@@ -64,6 +67,10 @@ class CameraTour:
         eye = tuple(place + offset for place, offset in zip((x, y, z), self.pair_eye_offset))
         return eye, (x, y + self.pair_look_height, z)
 
+    def begin_finale(self, since_start, view):
+        self.finale_start = since_start
+        self.finale_view = view
+
     def _swaying(self, view, since_start):
         swaying_for = since_start - self.kids_end + self.kids_shot.retreat
         strength = ease(swaying_for / self.sway_fade)
@@ -76,6 +83,8 @@ class CameraTour:
 
     def view(self, since_start, front_view):
         front_view = self._swaying(front_view, since_start)
+        if self.finale_view is not None:
+            return blend_views(front_view, self.finale_view, ease((since_start - self.finale_start) / self.finale_approach))
         if self.pair_start < since_start < self.kids_end:
             arriving = ease((since_start - self.pair_start) / self.pair_approach)
             pair_view = blend_views(front_view, self._pair_view(), arriving)

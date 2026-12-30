@@ -124,7 +124,7 @@ class PenguinParade:
         self.trailing_pace = 1.5
         tall_thin = Penguin(start_x, 0.0, lane_z, height=0.95, beak_size=0.6, obesity=0.75)
         short_fat = Penguin(start_x, 0.0, lane_z, height=0.6, beak_size=0.6, obesity=1.5)
-        long_beak = Penguin(start_x, 0.0, lane_z, height=0.8, beak_size=1.8, obesity=1.0)
+        long_beak = Penguin(start_x, 0.0, lane_z, height=0.8, beak_size=1.8, obesity=1.0, santa_hat=True)
         first = WaddlingPenguin(tall_thin, (start_x, lane_z - self.pair_gap * 0.5), exit_x, False, 0.0,
                                 ground_height, camera_position)
         stagger_delay = self.pair_stagger / first.speed

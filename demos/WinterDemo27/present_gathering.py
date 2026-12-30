@@ -22,6 +22,16 @@ def cheering_pose(knee_bend):
     return pose
 
 
+def opening_pose():
+    pose = ChildPose()
+    pose.waist_bend = 60.0
+    pose.head_pitch = -15.0
+    for side in SIDE_SIGNS:
+        pose.set_arm(side, raise_forward=95.0, spread=6.0, elbow_bend=8.0)
+        pose.set_leg(side, hip_swing=12.0, knee_bend=24.0)
+    return pose
+
+
 class PresentGathering:
     def __init__(self, fight, present_spot):
         self.fight = fight
@@ -32,12 +42,15 @@ class PresentGathering:
         self.first_jump_delay = 0.3
         self.jump_stagger = 0.12
         self.jump_count = 3
+        self.cheer_jump_count = 7
         self.jump_height = 0.35
         self.air_time = 0.45
         self.ground_time = 0.2
         self.landing_knee_bend = 45.0
         self.jumping_settle_speed = 14.0
         self.started = False
+        self.opening = False
+        self.cheering_since = None
         self.time = 0.0
         self.arrival_times = {}
         self.calm_settle_speeds = {}
@@ -60,9 +73,21 @@ class PresentGathering:
             leg = RouteLeg([self._spot_for(thrower.child)], self.run_speed, self.strides_per_second, True)
             thrower.follow(Route([leg]))
 
-    def _jump_state(self, jumping_for):
+    def open_present(self):
+        self.opening = True
+
+    def cheer(self):
+        self.opening = False
+        self.cheering_since = self.time
+
+    def kid_angles(self):
+        center_x, center_z = self.present_spot
+        return [math.degrees(math.atan2(thrower.child.x - center_x, thrower.child.z - center_z))
+                for thrower in self.fight.throwers]
+
+    def _jump_state(self, jumping_for, jump_count):
         cycle = self.ground_time + self.air_time
-        if jumping_for < 0.0 or jumping_for >= self.jump_count * cycle + self.ground_time:
+        if jumping_for < 0.0 or jumping_for >= jump_count * cycle + self.ground_time:
             return None, 0.0
         within = jumping_for % cycle
         if within < self.ground_time:
@@ -79,10 +104,14 @@ class PresentGathering:
                 continue
             arrived = self.arrival_times.setdefault(thrower, self.time)
             jumping_for = self.time - arrived - self.first_jump_delay - index * self.jump_stagger
-            phase, lift = self._jump_state(jumping_for)
+            jump_count = self.jump_count
+            if self.cheering_since is not None:
+                jumping_for = self.time - self.cheering_since - index * self.jump_stagger
+                jump_count = self.cheer_jump_count
+            phase, lift = self._jump_state(jumping_for, jump_count)
             thrower.lift = lift
             if phase is None:
-                thrower.settled_pose = admiring_pose()
+                thrower.settled_pose = opening_pose() if self.opening else admiring_pose()
                 thrower.settle_speed = self.calm_settle_speeds[thrower]
                 continue
             thrower.settle_speed = self.jumping_settle_speed

@@ -16,6 +16,10 @@ from lib.winter_demo.snow import Snow
 from lib.winter_demo.snowman2 import Snowman2, Snowman2Models
 from lib.winter_demo.vector_math import clamp01, ease
 from demos.WinterDemo27.forest import Forest
+from demos.WinterDemo27.forest_path import ForestPath
+from demos.WinterDemo27.front_forest import FrontForest
+from demos.WinterDemo27.opening_ride import OpeningRide
+from demos.WinterDemo27.view_cone import ViewCone
 from lib.people.child import Child
 from lib.people.cloth import HerringboneCloth, NordicCloth
 from lib.people.snowball_fight import SnowballFight
@@ -65,9 +69,12 @@ class WinterDemo27(PygameDemo):
         self.hut_size = 1.2
         self.hut_facing = -44.0
         self.hut_lift = 0.35
+        self.opening_duration = 7.0
+        self.path_end = (1.0, 17.8)
+        self.front_meadow_center = (1.7, 6.0)
         self.hill_spot = (-31.0, -35.0)
         self.hill_heading = 45.0
-        self.first_sled_ride = 6.0
+        self.first_sled_ride = 13.0
         self.sledder_scale = 1.3
         self.caption_center = (1.7, 8.5)
         self.reveal_approach = 2.5
@@ -109,11 +116,11 @@ class WinterDemo27(PygameDemo):
         self.sleigh_speed = 24.0
         self.sleigh_body_color = (0.55, 0.20, 0.10)
         self.reindeer_brightness = 0.6
-        self.sway_before_flight = 2.0
+        self.sway_before_flights = (2.0, 0.5)
         self.present_drop_leg = 1
         self.present_drop_lift = 1.0
         self.present_flight_time = 2.5
-        self.finale_pause = 6.0
+        self.finale_pause = 0.7
         self.greeting_font = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "lib", "resources",
                                           "moduley.otf")
         self.sleigh_flights = ((0.0, (42.0, 10.5, -25.0), (-42.0, 10.5, -25.0)),
@@ -155,6 +162,9 @@ class WinterDemo27(PygameDemo):
         self.forest = Forest(self.land, self.clearing_spot)
         self.gingerbread_hut = GingerbreadHut(*self.hut_spot, self.land.surface_height(*self.hut_spot) + self.hut_lift,
                                               size=self.hut_size, facing=self.hut_facing)
+        self.forest_path = ForestPath(self.path_end, self.hut_spot, self.land, seed=27)
+        self.opening_ride = OpeningRide(self.forest_path, self.land.surface_height, self.opening_duration)
+        self.front_forest = FrontForest(self.land, self.forest_path, self.front_meadow_center, self.forest.models, seed=27)
         self.snow_hill = SnowHill(self.hill_spot, self.hill_heading, self.land, seed=27)
         self.sled_party = SledParty(self.snow_hill, self._create_sledders(), self.first_sled_ride)
         self.snowmen = self._create_snowman_arc()
@@ -203,8 +213,8 @@ class WinterDemo27(PygameDemo):
         tour = CameraTour(pair, self._second_meadow_center(), (last_penguin.end_x, last_penguin.start[1]),
                           self.land.surface_height, self.sleigh_delay + self.sky_sleigh.leg_end(0),
                           last_penguin.wave_start())
-        for leg_index, camera_back in ((1, tour.kids_end), (2, tour.wave_end)):
-            self.sky_sleigh.hold_leg_until(leg_index, camera_back + self.sway_before_flight - self.sleigh_delay)
+        for leg_index, camera_back, sway_time in zip((1, 2), (tour.kids_end, tour.wave_end), self.sway_before_flights):
+            self.sky_sleigh.hold_leg_until(leg_index, camera_back + sway_time - self.sleigh_delay)
         return tour
 
     def _return_fight_spots(self):
@@ -258,7 +268,7 @@ class WinterDemo27(PygameDemo):
         return children
 
     def _create_sledders(self):
-        sledders = [Child(0.0, 0.0, 0.0, **look) for look in self._child_looks()]
+        sledders = [Child(0.0, 0.0, 0.0, model_name="child_light", **look) for look in self._child_looks()]
         for sledder in sledders:
             sledder.size *= self.sledder_scale
         return sledders
@@ -310,9 +320,13 @@ class WinterDemo27(PygameDemo):
         orbit = math.radians(self.sway_angle * math.sin(moment * self.sway_speed))
         return (math.sin(orbit) * self.sway_radius, self.sway_height, math.cos(orbit) * self.sway_radius)
 
+    def _story_time(self):
+        return self.elapsed - self.opening_duration
+
     def _forest_scene(self):
-        self.eye = self._sway_eye(self.elapsed)
-        self.target = self.look_at
+        self.eye, self.target = self._sway_eye(self._story_time()), self.look_at
+        if not self.opening_ride.finished(self.elapsed):
+            self.eye, self.target = self.opening_ride.view(self.elapsed, (self.eye, self.target))
 
     def _point_around_clearing(self, angle_degrees, radius, height):
         center_x, center_z = self.clearing_spot
@@ -343,7 +357,7 @@ class WinterDemo27(PygameDemo):
     def _reveal_scene(self):
         if self.reveal_path is None:
             self.reveal_path = self._build_reveal_path()
-        self.eye, self.target = self.reveal_path.view(self.elapsed - self.caption_stomp.leave_time)
+        self.eye, self.target = self.reveal_path.view(self._story_time() - self.caption_stomp.leave_time)
         leaning_for = self._leaning_for()
         if leaning_for > 0.0:
             lean = ease(leaning_for / self.lean_duration)
@@ -381,7 +395,7 @@ class WinterDemo27(PygameDemo):
     def _blinking_for(self):
         if self.caption_stomp.leave_time is None:
             return 0.0
-        return self.elapsed - self.caption_stomp.leave_time - self.reveal_duration - self.blink_delay
+        return self._story_time() - self.caption_stomp.leave_time - self.reveal_duration - self.blink_delay
 
     def _logo_opacity(self):
         shown_for = self._blinking_for() - self.blink_count * self.blink_period * 0.5
@@ -405,7 +419,7 @@ class WinterDemo27(PygameDemo):
         return 0.5 - 0.5 * math.cos(math.tau * blinking_for / self.blink_period)
 
     def _play_scene(self):
-        self.caption_stomp.update(self.elapsed)
+        self.caption_stomp.update(self._story_time())
         if self.caption_stomp.leave_time is None:
             self._forest_scene()
         else:
@@ -472,14 +486,17 @@ class WinterDemo27(PygameDemo):
             self._draw_fade_to_black(ending_darkness)
 
     def _draw_scenery(self):
+        view_cone = ViewCone(self.eye, self.target, self.field_of_view, self.width / self.height)
         self.land.draw()
+        self.forest_path.draw()
         self.footprints.draw()
         self.caption_stomp.caption_footprints.draw(self._caption_highlight())
         self.logo.draw(self._logo_opacity())
-        self.forest.draw()
+        self.forest.draw(view_cone)
+        self.front_forest.draw(view_cone)
         self.gingerbread_hut.draw()
         self.snow_hill.draw()
-        if self.sled_party.in_view(self.eye, self.target):
+        if self.sled_party.in_view(view_cone):
             self.sled_party.draw()
         for snowman in self.snowmen:
             snowman.draw()

@@ -15,7 +15,8 @@ from lib.people.joint_transform import (chain, gl_matrix, rotation_x, rotation_y
 class Child:
     def __init__(self, x, y, z, coat_color, trouser_color, cap_color, mitten_color,
                  size=1.0, build=1.0, facing=0.0, seed=0, coat_style="quilted", cloth=None,
-                 hair_color=None, freckles=False, egg_head=0.0):
+                 hair_color=None, freckles=False, egg_head=0.0,
+                 model_name="child"):
         self.x = x
         self.y = y
         self.z = z
@@ -75,7 +76,7 @@ class Child:
         self.shin_length = 0.24
         self.ankle_height = 0.06
 
-        self.model_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "models", "child.npz")
+        self.model_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "models", model_name + ".npz")
         self.model_torso_width = 0.17
         self.model_torso_depth = 0.13
         self.head_plumpness = build ** 0.12

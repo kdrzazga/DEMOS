@@ -8,6 +8,8 @@ from mathutils import Matrix, Vector
 UP = Vector((0.0, 0.0, 1.0))
 MODELS_FOLDER = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "models")
 
+SEEDS = (11, 23, 37, 58)
+
 
 class SpruceBuilder:
     def __init__(self, seed):
@@ -209,7 +211,7 @@ def display_color_material():
 def build_all():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     material = display_color_material()
-    for index, seed in enumerate((11, 23, 37, 58)):
+    for index, seed in enumerate(SEEDS):
         tree = SpruceBuilder(seed).build("tree2_%d" % index)
         tree.data.materials.append(material)
         tree.location.x = index * 3.0
@@ -217,4 +219,5 @@ def build_all():
     bpy.ops.wm.save_as_mainfile(filepath=os.path.join(MODELS_FOLDER, "tree2.blend"), compress=True)
 
 
-build_all()
+if __name__ == "__main__":
+    build_all()

@@ -7,17 +7,21 @@ from OpenGL.GL import *
 
 class Tree2Models:
     def __init__(self):
-        self.path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "models", "tree2.npz")
+        self.folder = os.path.join(os.path.dirname(os.path.abspath(__file__)), "models")
         self.position_offset = 0
         self.normal_offset = 3
         self.color_offset = 6
         self.display_lists = []
+        self.light_display_lists = []
         self.crown_radii = []
         self.heights = []
         self._load()
 
     def _load(self):
-        with numpy.load(self.path) as arrays:
+        with numpy.load(os.path.join(self.folder, "tree2_light.npz")) as arrays:
+            for index in range(len(arrays.files) // 2):
+                self.light_display_lists.append(self._compile(arrays["vertices_%d" % index], arrays["indices_%d" % index]))
+        with numpy.load(os.path.join(self.folder, "tree2.npz")) as arrays:
             for index in range(len(arrays.files) // 2):
                 vertices = arrays["vertices_%d" % index]
                 self.display_lists.append(self._compile(vertices, arrays["indices_%d" % index]))
@@ -55,13 +59,14 @@ class Tree2:
         self.facing = self.random_generator.uniform(0.0, 360.0)
         variant = self.random_generator.randrange(len(models.display_lists))
         self.display_list = models.display_lists[variant]
+        self.light_display_list = models.light_display_lists[variant]
         self.width_scale = self.crown_radius / models.crown_radii[variant]
         self.height_scale = self.height / models.heights[variant]
 
-    def draw(self):
+    def draw(self, light=False):
         glPushMatrix()
         glTranslatef(self.x, self.ground_height, self.z)
         glRotatef(self.facing, 0.0, 1.0, 0.0)
         glScalef(self.width_scale, self.height_scale, self.width_scale)
-        glCallList(self.display_list)
+        glCallList(self.light_display_list if light else self.display_list)
         glPopMatrix()

@@ -26,7 +26,7 @@ class SledParty:
         self.walking_gap = 1.0
         self.strides_per_second = 2.0
         self.rope_color = (0.40, 0.30, 0.18)
-        self.widest_view_angle = 55.0
+        self.party_reach = 8.0
         self.loop_length = 2.0 * self.ride_length + math.tau * self.turn_radius
         self.sled_frame = None
         self.child_frames = []
@@ -141,11 +141,8 @@ class SledParty:
             child.pose = seated_pose.blend(self._walking_pose(index, moment, is_puller), walking_share)
             self._place_child(index, seated, walking, walking_share)
 
-    def in_view(self, eye, target):
-        view_x, view_z = target[0] - eye[0], target[2] - eye[2]
-        sled_x, sled_z = self.sled_frame[0] - eye[0], self.sled_frame[2] - eye[2]
-        angle = math.atan2(view_x * sled_z - view_z * sled_x, view_x * sled_x + view_z * sled_z)
-        return abs(math.degrees(angle)) < self.widest_view_angle
+    def in_view(self, view_cone):
+        return view_cone.touches(self.sled_frame[:3], self.party_reach)
 
     def _enter_frame(self, frame):
         x, y, z, heading, pitch = frame

@@ -36,7 +36,7 @@ def piece_arrays(piece):
     return unique_corners.astype(numpy.float32), corner_indices.reshape(-1)[triangles].astype(numpy.uint32), anchor
 
 
-def export_all():
+def export_all(file_name):
     pieces = sorted((item for item in bpy.data.objects if "part" in item), key=lambda item: item.name)
     arrays = {"parts": [piece["part"] for piece in pieces],
               "slots": [piece["slot"] for piece in pieces],
@@ -49,9 +49,10 @@ def export_all():
         arrays["vertices_%d" % index], arrays["indices_%d" % index], anchor = piece_arrays(piece)
         anchors.append(anchor)
     arrays["anchors"] = numpy.array(anchors, dtype=numpy.float32)
-    path = os.path.join(MODELS_FOLDER, "child.npz")
+    path = os.path.join(MODELS_FOLDER, file_name)
     numpy.savez_compressed(path, **arrays)
     print("exported", len(pieces), "pieces,", os.path.getsize(path) // 1024, "KB")
 
 
-export_all()
+if __name__ == "__main__":
+    export_all("child.npz")

@@ -25,6 +25,7 @@ class SnowballFight:
         self.running_duration = 3.0
         self.running_ramp = 0.4
         self.running_speed = 3.0
+        self.circling_together = True
         self.time = 0.0
         for thrower in self.throwers:
             thrower.join_meadow(meadow_center, ground_height)
@@ -37,6 +38,7 @@ class SnowballFight:
         self.angular_speed = self.running_speed / max(average_radius, 0.5)
 
     def rejoin(self, thrower, meadow_center, other_targets):
+        self.circling_together = False
         thrower.follow(None)
         thrower.join_meadow(meadow_center, self.ground_height)
         thrower.other_targets = tuple(other_targets)
@@ -80,11 +82,19 @@ class SnowballFight:
             return 0.0
         return smooth(min(running_for, self.running_duration - running_for) / self.running_ramp)
 
+    def _shared_running_amount(self):
+        running_amount = self._running_amount()
+        if not self.circling_together:
+            everyone_is_back = all(thrower.route is None for thrower in self.throwers)
+            self.circling_together = everyone_is_back and running_amount == 0.0
+        return running_amount if self.circling_together else 0.0
+
     def update(self, dt):
         self.time += dt
-        running_amount = self._running_amount()
+        running_amount = self._shared_running_amount()
+        angular_speed = self.angular_speed if self.circling_together else 0.0
         for thrower in self.throwers:
-            released = thrower.update(dt, running_amount, self.angular_speed)
+            released = thrower.update(dt, running_amount, angular_speed)
             if released is not None:
                 self.flying_balls.append(released)
         self._update_balls(dt)

@@ -32,14 +32,15 @@ def mesh_arrays(tree):
     return unique_corners.astype(numpy.float32), corner_indices.reshape(-1)[triangles].astype(numpy.uint32)
 
 
-def export_all():
+def export_all(file_name):
     arrays = {}
     trees = sorted((item for item in bpy.data.objects if item.name.startswith("tree2_")), key=lambda item: item.name)
     for index, tree in enumerate(trees):
         arrays["vertices_%d" % index], arrays["indices_%d" % index] = mesh_arrays(tree)
-    path = os.path.join(MODELS_FOLDER, "tree2.npz")
+    path = os.path.join(MODELS_FOLDER, file_name)
     numpy.savez_compressed(path, **arrays)
     print("exported", len(trees), "trees,", os.path.getsize(path) // 1024, "KB")
 
 
-export_all()
+if __name__ == "__main__":
+    export_all("tree2.npz")

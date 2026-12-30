@@ -18,7 +18,7 @@ class PresentFinale:
         self.eye_height = 1.9
         self.look_height = 0.55
         self.reach_time = 3.2
-        self.open_time = 6.4
+        self.open_time = 5.4
         self.greeting_delay = 1.9
         self.kid_radius = 0.28
         self.kid_top = 1.8

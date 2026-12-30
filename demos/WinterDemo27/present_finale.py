@@ -18,7 +18,7 @@ class PresentFinale:
         self.eye_height = 1.9
         self.look_height = 0.55
         self.reach_time = 3.2
-        self.open_time = 4.6
+        self.open_time = 6.4
         self.greeting_delay = 1.9
         self.kid_radius = 0.28
         self.kid_top = 1.8
@@ -79,6 +79,10 @@ class PresentFinale:
         self.burst.update(since_opening)
         self.greeting.update(since_opening - self.greeting_delay)
 
+    def covers_screen(self):
+        return self.greeting.arrived
+
     def draw(self):
-        self.burst.draw()
+        if not self.covers_screen():
+            self.burst.draw()
         self.greeting.draw()

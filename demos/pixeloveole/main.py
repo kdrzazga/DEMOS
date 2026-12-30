@@ -62,11 +62,17 @@ class PixeloveOle(arcade.Window, BaseDemo):
     def on_mouse_press(self, x, y, button, modifiers):
         self.trigger()
 
+    def on_key_press(self, symbol, modifiers):
+        super().on_key_press(symbol, modifiers)
+        if symbol == arcade.key.F:
+            self.log_frame()
+
     def on_draw(self):
         self.clear(BLACK)
 
         if self.paused:
             return
+        self.count_frame()
 
         if self.timer < 200:
             self.stage1.on_draw(self.timer)

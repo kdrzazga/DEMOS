@@ -30,7 +30,11 @@ class SnowballThrower:
         self.flinch_strength = 0.75
         self.flinch_time = 0.0
         self.hit_pose = hit_pose()
-        self.turning_phases = ("idle", "crouch", "pack", "rise", "wind_up")
+        self.turning_phases = ("idle", "crouch", "pack", "rise", "wind_up", "throw")
+        self.widest_running_throw = 70.0
+        self.widest_standing_throw = 15.0
+        self.aim_twist = 0.0
+        self.twist_speed = 360.0
         self.phase_plan = (("idle", standing_pose(), None),
                            ("crouch", scooping_snow_pose(), 0.7),
                            ("pack", scooping_snow_pose(), 0.6),
@@ -82,6 +86,33 @@ class SnowballThrower:
             self.target = self._choose_target()
         elif name == "pack":
             self.held_ball = Snowball(self.child, self.quadric)
+        elif name == "wind_up":
+            self._prefer_reachable_target()
+
+    def _is_running(self):
+        return self.running_amount > 0.5
+
+    def _angle_to(self, target):
+        heading = math.degrees(math.atan2(target.x - self.child.x, target.z - self.child.z))
+        return (heading - self.child.facing + 180.0) % 360.0 - 180.0
+
+    def _would_run_away_from_throw(self):
+        if not self.fighting or self._phase_name() != "throw":
+            return False
+        away = (self._target_heading() - self._run_heading() + 180.0) % 360.0 - 180.0
+        return abs(away) > self.widest_running_throw
+
+    def _prefer_reachable_target(self):
+        if self._is_running() and abs(self._angle_to(self.target)) > self.widest_running_throw:
+            candidates = self.opponents + tuple(self.other_targets)
+            self.target = min(candidates, key=lambda target: abs(self._angle_to(target)))
+
+    def _is_waiting_to_aim(self):
+        if self._phase_name() != "wind_up" or self.target is None:
+            return False
+        self._prefer_reachable_target()
+        widest = self.widest_running_throw if self._is_running() else self.widest_standing_throw
+        return abs(self._angle_to(self.target)) > widest
 
     def _choose_target(self):
         if self.other_targets and self.random_generator.random() < self.other_target_share:
@@ -126,10 +157,17 @@ class SnowballThrower:
     def _turn(self, dt):
         if self.route is not None and self.route_heading is not None and self.running_amount > 0.3:
             self._turn_towards(self.route_heading, self.running_turn_speed, dt)
-        elif self.route is None and self.running_amount > 0.5:
-            self._turn_towards(self._run_heading(), self.running_turn_speed, dt)
+        elif self.route is None and self._is_running():
+            if not self._would_run_away_from_throw():
+                self._turn_towards(self._run_heading(), self.running_turn_speed, dt)
         elif self.fighting and self.target is not None and self._phase_name() in self.turning_phases:
             self._turn_towards(self._target_heading(), self.turn_speed, dt)
+
+    def _twist_towards_target(self, dt):
+        wanted = 0.0 if self.target is None else self._angle_to(self.target)
+        wanted = max(-self.largest_upper_body_twist, min(self.largest_upper_body_twist, wanted))
+        largest_change = self.twist_speed * dt
+        self.aim_twist += max(-largest_change, min(largest_change, wanted - self.aim_twist))
 
     def _run_around(self, angular_speed, dt):
         if self.running_amount <= 0.0:
@@ -196,10 +234,7 @@ class SnowballThrower:
                                 spread, elbow_bend + (self.running_elbow_bend - elbow_bend) * amount)
         running.waist_bend *= 1.0 - amount
         running.head_pitch *= 1.0 - amount
-        if self.target is not None:
-            towards_target = (self._target_heading() - self.child.facing + 180.0) % 360.0 - 180.0
-            twist = max(-self.largest_upper_body_twist, min(self.largest_upper_body_twist, towards_target))
-            running.twist += twist * amount
+        running.twist += self.aim_twist * amount
         return running
 
     def _aimed_velocity(self, start):
@@ -233,7 +268,9 @@ class SnowballThrower:
     def _advance_throw_cycle(self, dt):
         released = None
         self.phase_time += dt
-        if self.phase_time >= self.phase_length:
+        if self.phase_time >= self.phase_length and self._is_waiting_to_aim():
+            self.phase_time = self.phase_length
+        elif self.phase_time >= self.phase_length:
             if self._phase_name() == "throw" and self.held_ball is not None:
                 released = self._release()
             self._enter_next_phase()
@@ -258,6 +295,7 @@ class SnowballThrower:
         else:
             self.base_pose = self.base_pose.blend(self.settled_pose, min(1.0, self.settle_speed * dt))
         self._turn(dt)
+        self._twist_towards_target(dt)
         self.child.pose = self._with_running(self.base_pose.blend(self.hit_pose, self._flinch_amount()))
         self.child.update(dt)
         return released

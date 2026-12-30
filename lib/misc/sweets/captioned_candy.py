@@ -9,6 +9,7 @@ class CaptionedCandy(Candy):
     def __init__(self, size, dominating_color, support_color1, support_color2=None, caption_lines=("Merry", "Christmas"),
                  font_path=None):
         super().__init__(size, dominating_color, support_color1, support_color2)
+        self.has_light_model = False
         self.caption_lines = caption_lines
         self.font_path = font_path
         self.core_radii = (0.350, 0.240, 0.150)

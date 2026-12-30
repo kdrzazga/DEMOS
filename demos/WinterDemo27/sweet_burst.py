@@ -74,6 +74,7 @@ class SweetBurst:
         self.apex_range = (1.1, 2.3)
         self.flight_time_range = (1.2, 1.9)
         self.landing_gap = 0.30
+        self.fine_model_distance = 2.4
         self.snow_sink = 0.004
         self.path_checks = 24
         self.placement_attempts = 600
@@ -122,6 +123,9 @@ class SweetBurst:
         return not any(math.dist(point, eye) < eye_clearance or any(obstacle.touches(point) for obstacle in obstacles)
                        for point in points)
 
+    def _nearest_to(self, eye, flight):
+        return min(math.dist(flight.position(step / self.path_checks), eye) for step in range(self.path_checks + 1))
+
     def launch(self, start, forward_angle, obstacles, eye, eye_clearance):
         for index, sweet in enumerate(self.sweets):
             delay = self.release_time * index / len(self.sweets)
@@ -129,6 +133,7 @@ class SweetBurst:
                 flight = self._random_flight(sweet, start, forward_angle, delay)
                 if self._is_clear(flight, obstacles, eye, eye_clearance):
                     break
+            sweet.lightweight = self._nearest_to(eye, flight) > self.fine_model_distance
             self.flying.append(flight)
 
     def update(self, since_burst):

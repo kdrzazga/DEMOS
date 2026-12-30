@@ -80,9 +80,14 @@ class Child:
     def _compile_parts(self):
         with numpy.load(self.model_path) as model:
             pieces_by_part = {}
-            for index, part_name in enumerate(model["parts"]):
-                pieces_by_part.setdefault(str(part_name), []).append(self._fitted_piece(model, index))
+            for index in range(len(model["parts"])):
+                pieces_by_part.setdefault(self._bone_part(model, index), []).append(self._fitted_piece(model, index))
         return {part_name: compile_mesh(*merge_pieces(pieces)) for part_name, pieces in pieces_by_part.items()}
+
+    def _bone_part(self, model, index):
+        part_name = str(model["parts"][index])
+        is_mitten = str(model["slots"][index]) == "mitten" and str(model["stretches"][index]) == "none"
+        return "hand" if part_name == "forearm" and is_mitten else part_name
 
     def _fitted_piece(self, model, index):
         vertices = model["vertices_%d" % index]
@@ -120,8 +125,11 @@ class Child:
             upper_arm = chain(torso, translation(sign * self.shoulder_x, self.shoulder_y, 0.0),
                               rotation_z(sign * spread), rotation_x(-raise_forward))
             bones[side + "_upper_arm"] = upper_arm
-            bones[side + "_forearm"] = chain(upper_arm, translation(0.0, -self.upper_arm_length, 0.0),
-                                             rotation_x(-elbow_bend))
+            forearm = chain(upper_arm, translation(0.0, -self.upper_arm_length, 0.0), rotation_x(-elbow_bend))
+            bones[side + "_forearm"] = forearm
+            wrist_bend, wrist_turn = pose.hand(side)
+            bones[side + "_hand"] = chain(forearm, translation(0.0, -self.forearm_length, 0.0), rotation_x(-wrist_bend),
+                                          rotation_y(sign * wrist_turn), translation(0.0, self.forearm_length, 0.0))
             hip_swing, knee_bend = pose.leg(side)
             thigh = chain(pelvis, translation(sign * self.hip_x, 0.0, 0.0), rotation_x(-hip_swing))
             bones[side + "_thigh"] = thigh
@@ -132,8 +140,8 @@ class Child:
         return chain(translation(self.x, self.y, self.z), rotation_y(self.facing), scaling(self.size))
 
     def mitten_position(self, side):
-        forearm = chain(self._placement(), self.skeleton()[side + "_forearm"])
-        return transform_point(forearm, (0.0, -self.forearm_length - self.mitten_radius * 0.7, 0.0))
+        hand = chain(self._placement(), self.skeleton()[side + "_hand"])
+        return transform_point(hand, (0.0, -self.forearm_length - self.mitten_radius * 0.7, 0.0))
 
     def chest_position(self):
         torso = chain(self._placement(), self.skeleton()["torso"])

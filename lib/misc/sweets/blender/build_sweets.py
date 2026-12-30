@@ -15,6 +15,28 @@ DOMINATING, SUPPORT_ONE, SUPPORT_TWO = (0.0, 0.0), (1.0, 0.0), (0.0, 1.0)
 WRAPPER_SLOTS = ("dominating", "support1", "support2")
 
 
+class Detail:
+    def __init__(self, suffix, stripe_steps, core_rows, fan_segments, fan_rows, wrapper_segments, wrapper_step,
+                 block_grid, slab_grid, disc_steps, disc_rows, bow_grid, stick_sides):
+        self.suffix = suffix
+        self.stripe_steps = stripe_steps
+        self.core_rows = core_rows
+        self.fan_segments = fan_segments
+        self.fan_rows = fan_rows
+        self.wrapper_segments = wrapper_segments
+        self.wrapper_step = wrapper_step
+        self.block_grid = block_grid
+        self.slab_grid = slab_grid
+        self.disc_steps = disc_steps
+        self.disc_rows = disc_rows
+        self.bow_grid = bow_grid
+        self.stick_sides = stick_sides
+
+
+FINE = Detail("", 3, 14, 36, 5, 32, 0.07, (16, 6), (24, 8), 4, 20, (12, 6), 8)
+LIGHT = Detail("_light", 2, 8, 18, 3, 16, 0.14, (8, 4), (16, 4), 3, 9, (8, 4), 5)
+
+
 def stripe_columns(stripes, steps=4, gap=0.05):
     columns = []
     for index, stripe in enumerate(stripes):
@@ -43,6 +65,15 @@ def rounded_block(center, radii, power, segments=24, rows=14):
     shape.close_ring(rings[0], (center[0], center[1] - radii[1], center[2]))
     shape.close_ring(rings[-1], (center[0], center[1] + radii[1], center[2]))
     return shape
+
+
+def face_away_from_axis(surface):
+    for side in (-1.0, 1.0):
+        half = [face for face in surface.faces if face.calc_center_median().x * side > 0.0]
+        outwardness = sum(face.calc_area() * (face.normal.y * face.calc_center_median().y
+                                              + face.normal.z * face.calc_center_median().z) for face in half)
+        if outwardness < 0.0:
+            bmesh.ops.reverse_faces(surface, faces=half)
 
 
 class SweetBuilder:
@@ -89,6 +120,9 @@ class SweetBuilder:
         surface = bmesh.new()
         surface.from_mesh(mesh)
         bmesh.ops.recalc_face_normals(surface, faces=surface.faces)
+        if name == "ends":
+            surface.normal_update()
+            face_away_from_axis(surface)
         surface.to_mesh(mesh)
         surface.free()
         mesh.shade_smooth()
@@ -102,10 +136,10 @@ class SweetBuilder:
         bpy.context.scene.collection.objects.link(piece)
         self.pieces.setdefault(part, []).append(piece)
 
-    def _wrapped_core(self):
+    def _wrapped_core(self, detail):
         core = Shape()
-        columns = stripe_columns((DOMINATING, SUPPORT_ONE, DOMINATING, SUPPORT_TWO) * 2, 4)
-        rows = 20
+        columns = stripe_columns((DOMINATING, SUPPORT_ONE, DOMINATING, SUPPORT_TWO) * 2, detail.stripe_steps)
+        rows = detail.core_rows
         rings = []
         for row in range(rows + 1):
             along = math.sin((row / rows - 0.5) * math.pi)
@@ -123,50 +157,53 @@ class SweetBuilder:
         core.close_ends(rings)
         return core
 
-    def _twisted_end(self, side):
+    def _twisted_end(self, side, detail):
         fan = Shape()
-        segments, rows, pleats = 54, 7, 9
+        segments, rows, pleats = detail.fan_segments, detail.fan_rows, 9
         rings = []
-        for lining in (0.0, 1.0):
-            for step in range(rows + 1):
-                along = step / rows if lining == 0.0 else 1.0 - step / rows
-                spread = catmull_rom(((0.028,), (0.040,), (0.088,), (0.140,), (0.172,)), along * 4)[0] - lining * 0.007
-                ring = []
-                for segment in range(segments):
-                    around = math.tau * segment / segments
-                    fold = math.cos(around * pleats + along * 1.2)
-                    radius = spread * (1.0 + 0.24 * along * fold)
-                    zigzag = 0.010 * along ** 3 * math.cos(around * pleats * 2.0)
-                    tip = DOMINATING if along < 0.60 else SUPPORT_TWO if along < 0.72 else SUPPORT_ONE
-                    ring.append(fan.add_point((side * (0.245 + 0.225 * along + zigzag), math.cos(around) * radius,
-                                               math.sin(around) * radius * 0.62), 0.82 + 0.18 * fold * along, *tip))
-                rings.append(ring)
+        for step in range(rows + 1):
+            along = step / rows
+            spread = catmull_rom(((0.028,), (0.040,), (0.088,), (0.140,), (0.172,)), along * 4)[0]
+            ring = []
+            for segment in range(segments):
+                around = math.tau * segment / segments
+                fold = math.cos(around * pleats)
+                radius = spread * (1.0 + 0.24 * along * fold)
+                zigzag = 0.012 * along ** 3 * fold
+                tip = DOMINATING if along < 0.55 else SUPPORT_TWO if along < 0.75 else SUPPORT_ONE
+                ring.append(fan.add_point((side * (0.245 + 0.225 * along + zigzag), math.cos(around) * radius,
+                                           math.sin(around) * radius * 0.62), 0.82 + 0.18 * fold * along, *tip))
+            rings.append(ring)
         fan.join_rings(rings)
         return fan
 
-    def _build_candy(self):
-        ends = merged([self._twisted_end(-1.0), self._twisted_end(1.0)])
-        self._add_piece("candy", "core", self._wrapped_core(), WRAPPER_SLOTS)
-        self._add_piece("candy", "ends", ends, WRAPPER_SLOTS)
-        self._add_piece("plain_candy", "core", rounded_block((0.0, 0.0, 0.0), (0.350, 0.240, 0.150), 5.0, 72, 48), ("dominating",))
-        wide_ends = merged([self._twisted_end(-1.0), self._twisted_end(1.0)])
+    def _build_candy(self, detail):
+        part = "candy" + detail.suffix
+        self._add_piece(part, "core", self._wrapped_core(detail), WRAPPER_SLOTS)
+        self._add_piece(part, "ends", merged([self._twisted_end(side, detail) for side in (-1.0, 1.0)]), WRAPPER_SLOTS)
+
+    def _build_plain_candy(self):
+        self._add_piece("plain_candy", "core", rounded_block((0.0, 0.0, 0.0), (0.350, 0.240, 0.150), 5.0, 48, 28), ("dominating",))
+        wide_ends = merged([self._twisted_end(side, FINE) for side in (-1.0, 1.0)])
         for point in wide_ends.points:
             point.x += math.copysign(0.086, point.x)
         self._add_piece("plain_candy", "ends", wide_ends, WRAPPER_SLOTS)
 
     def _wrapper_ring(self, wrapper, middle, half_width, half_depth, power, bend, stripe, shade, zigzag=0.0):
-        segments = 48
+        segments = self.wrapper_segments
         ring = []
         for segment in range(segments):
             around = math.tau * segment / segments
             sine, cosine = math.sin(around), math.cos(around)
             size = (abs(sine) ** power + abs(cosine) ** power) ** (-1.0 / power)
             height = cosine * size * half_width
-            teeth = zigzag * (abs((height / half_width * 4.0) % 2.0 - 1.0) - 0.5)
+            teeth = zigzag * (abs((height / half_width * 2.5) % 2.0 - 1.0) - 0.5)
             ring.append(wrapper.add_point((middle + bend * height + teeth, height, sine * size * half_depth), shade, *stripe))
         return ring
 
-    def _build_choco_bar(self):
+    def _build_choco_bar(self, detail):
+        part = "choco_bar" + detail.suffix
+        self.wrapper_segments = detail.wrapper_segments
         bands = ((-0.415, -0.330, DOMINATING), (-0.330, -0.312, SUPPORT_TWO), (-0.312, -0.285, DOMINATING),
                  (-0.285, -0.020, SUPPORT_ONE), (-0.020, 0.007, DOMINATING), (0.007, 0.025, SUPPORT_TWO),
                  (0.025, 0.120, DOMINATING))
@@ -177,7 +214,7 @@ class SweetBuilder:
                                                       (-0.440, 0.0080, 1.0, 0.0))]
         rings.append(self._wrapper_ring(wrapper, -0.428, 0.153, 0.026, 4.0, 0.0, DOMINATING, 0.80))
         for start, end, stripe in bands:
-            steps = max(2, round((end - start) / 0.035))
+            steps = max(1, round((end - start) / detail.wrapper_step))
             for step in range(steps + 1):
                 middle = start + 0.002 + (end - start - 0.004) * step / steps
                 slant = 0.20 * max(0.0, 1.0 - abs(middle + 0.15) / 0.24)
@@ -187,7 +224,7 @@ class SweetBuilder:
         rings.append(self._wrapper_ring(wrapper, 0.112, 0.140, 0.040, 5.0, 0.0, DOMINATING, 0.45))
         wrapper.join_rings(rings)
         wrapper.close_ends(rings)
-        self._add_piece("choco_bar", "wrapper", wrapper, WRAPPER_SLOTS)
+        self._add_piece(part, "wrapper", wrapper, WRAPPER_SLOTS)
 
         foil = Shape()
         foil_rings = [self._wrapper_ring(foil, middle, width, depth, 5.0, 0.0, DOMINATING, shade, zigzag)
@@ -196,19 +233,21 @@ class SweetBuilder:
                                                                  (0.150, 0.139, 0.041, 0.6, 0.0))]
         foil.join_rings(foil_rings)
         foil.close_ends(foil_rings)
-        self._add_piece("choco_bar", "foil", foil, ("foil",))
+        self._add_piece(part, "foil", foil, ("foil",))
 
-        chocolate = [rounded_block((0.285, 0.0, -0.006), (0.200, 0.134, 0.026), 9.0, 28, 12)]
+        chocolate = [rounded_block((0.285, 0.0, -0.006), (0.200, 0.134, 0.026), 9.0, *detail.slab_grid)]
         for column in range(3):
             for row in range(2):
                 chocolate.append(rounded_block((0.185 + 0.113 * column, -0.065 + 0.130 * row, 0.016),
-                                               (0.050, 0.058, 0.026), 5.0, 20, 9))
-        self._add_piece("choco_bar", "chocolate", merged(chocolate), ("chocolate",))
+                                               (0.050, 0.058, 0.026), 5.0, *detail.block_grid))
+        self._add_piece(part, "chocolate", merged(chocolate), ("chocolate",))
 
-    def _build_lollipop(self):
+    def _build_lollipop(self, detail):
+        part = "lollipop" + detail.suffix
+        steps = detail.disc_steps
         disc = Shape()
-        columns = stripe_columns((DOMINATING, SUPPORT_ONE, DOMINATING, SUPPORT_TWO) * 2, 7)
-        rows = 32
+        columns = stripe_columns((DOMINATING, SUPPORT_ONE, DOMINATING, SUPPORT_TWO) * 2, steps)
+        rows = detail.disc_rows
         center_y, radius, thickness = 0.20, 0.30, 0.062
         rings = []
         for row in range(1, rows):
@@ -217,28 +256,31 @@ class SweetBuilder:
             depth = signed_power(math.cos(latitude), 0.62) * thickness
             ring = []
             for index, (fraction, stripe) in enumerate(columns):
+                crown = math.sin(math.pi * (index % steps) / (steps - 1))
                 around = math.tau * (fraction + 0.62 * reach)
-                ridge = 1.0 + 0.10 * math.sin(math.pi * (index % 7) / 6.0) * reach
+                ridge = 1.0 + 0.10 * crown * reach
                 ring.append(disc.add_point((math.sin(around) * reach * radius, center_y + math.cos(around) * reach * radius,
-                                            depth * ridge), 0.86 + 0.14 * math.sin(math.pi * (index % 7) / 6.0), *stripe))
+                                            depth * ridge), 0.86 + 0.14 * crown, *stripe))
             rings.append(ring)
         disc.join_rings(rings)
         disc.close_ring(rings[0], (0.0, center_y, thickness))
         disc.close_ring(rings[-1], (0.0, center_y, -thickness))
-        self._add_piece("lollipop", "disc", disc, WRAPPER_SLOTS)
-        stick = tube([(0.0, 0.0 - 0.5 * step / 6, 0.0) for step in range(7)], [0.018] * 7, 14)
-        self._add_piece("lollipop", "stick", stick, ("stick",))
-        bow = [ellipsoid((side * 0.062, -0.118, 0.016), (0.056, 0.034, 0.020), 16, 10) for side in (-1.0, 1.0)]
-        bow.append(ellipsoid((0.0, -0.118, 0.022), (0.020, 0.024, 0.022), 12, 8))
+        self._add_piece(part, "disc", disc, WRAPPER_SLOTS)
+        stick = tube([(0.0, height, 0.0) for height in (-0.08, -0.10, -0.49, -0.5)], [0.018] * 4, detail.stick_sides)
+        self._add_piece(part, "stick", stick, ("stick",))
+        bow = [ellipsoid((side * 0.062, -0.118, 0.016), (0.056, 0.034, 0.020), *detail.bow_grid) for side in (-1.0, 1.0)]
+        bow.append(ellipsoid((0.0, -0.118, 0.022), (0.020, 0.024, 0.022), *detail.bow_grid))
         for side in (-1.0, 1.0):
             bow.append(tube([(side * 0.008, -0.124, 0.022), (side * 0.034, -0.165, 0.026), (side * 0.046, -0.215, 0.020)],
-                            [0.014, 0.017, 0.020], 10, 0.25))
-        self._add_piece("lollipop", "bow", merged(bow), ("support1",))
+                            [0.014, 0.017, 0.020], detail.stick_sides, 0.25))
+        self._add_piece(part, "bow", merged(bow), ("support1",))
 
     def build(self):
-        self._build_candy()
-        self._build_choco_bar()
-        self._build_lollipop()
+        for detail in (FINE, LIGHT):
+            self._build_candy(detail)
+            self._build_choco_bar(detail)
+            self._build_lollipop(detail)
+        self._build_plain_candy()
         for index, (part, pieces) in enumerate(self.pieces.items()):
             self.occlusion.bake(pieces)
             root = bpy.data.objects.new("sweet_" + part, None)

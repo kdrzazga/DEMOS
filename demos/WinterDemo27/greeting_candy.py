@@ -19,11 +19,13 @@ class GreetingCandy:
         self.sway_angle = 1.0
         self.sway_period = 5.0
         self.candy = CaptionedCandy(self.starting_size, (0.82, 0.06, 0.10), (0.98, 0.78, 0.22), (1.0, 0.92, 0.62),
-                                    font_path=font_path)
+                                    caption_lines=("Happy", "New Year"), font_path=font_path)
+        self.candy.line_overlap = 0.95
         self.path = None
         self.final_yaw = 0.0
         self.final_pitch = 0.0
         self.visible = False
+        self.arrived = False
 
     def prepare(self):
         self.candy.prepare()
@@ -53,6 +55,7 @@ class GreetingCandy:
         self.visible = self.path is not None and since_launch >= 0.0
         if not self.visible:
             return
+        self.arrived = since_launch >= self.flight_time
         progress = ease(since_launch / self.flight_time)
         unsettled = (1.0 - progress) ** 1.5
         swaying_for = max(0.0, since_launch - self.flight_time)

@@ -22,12 +22,19 @@ def cheering_pose(knee_bend):
     return pose
 
 
-def opening_pose():
+def unpacking_pose(tugs_done, child_size):
     pose = ChildPose()
-    pose.waist_bend = 60.0
-    pose.head_pitch = -15.0
-    for side in SIDE_SIGNS:
-        pose.set_arm(side, raise_forward=95.0, spread=6.0, elbow_bend=8.0)
+    pose.twist = 10.0 * math.sin(math.tau * tugs_done)
+    pose.waist_bend = 58.0 + 75.0 * max(0.0, child_size - 0.9) + 4.0 * math.cos(math.tau * tugs_done * 2.0)
+    pose.head_pitch = -12.0
+    pose.head_turn = -pose.twist
+    for side, sign in SIDE_SIGNS.items():
+        hand_phase = math.tau * tugs_done + (0.0 if sign > 0.0 else math.pi)
+        pulled = 0.5 - 0.5 * math.cos(hand_phase)
+        plucking = math.sin(hand_phase * 3.0)
+        pose.set_arm(side, raise_forward=94.0 - 30.0 * pulled, spread=2.0 + 28.0 * pulled,
+                     elbow_bend=6.0 + 98.0 * pulled)
+        pose.set_hand(side, wrist_bend=-35.0 + 60.0 * pulled + 12.0 * plucking, wrist_turn=30.0 * math.sin(hand_phase))
         pose.set_leg(side, hip_swing=12.0, knee_bend=24.0)
     return pose
 
@@ -48,8 +55,11 @@ class PresentGathering:
         self.ground_time = 0.2
         self.landing_knee_bend = 45.0
         self.jumping_settle_speed = 14.0
+        self.unpacking_settle_speed = 14.0
+        self.tugs_per_second = 1.1
+        self.tug_offset = 0.37
         self.started = False
-        self.opening = False
+        self.opening_since = None
         self.cheering_since = None
         self.time = 0.0
         self.arrival_times = {}
@@ -74,10 +84,10 @@ class PresentGathering:
             thrower.follow(Route([leg]))
 
     def open_present(self):
-        self.opening = True
+        self.opening_since = self.time
 
     def cheer(self):
-        self.opening = False
+        self.opening_since = None
         self.cheering_since = self.time
 
     def kid_angles(self):
@@ -95,6 +105,17 @@ class PresentGathering:
         airborne = (within - self.ground_time) / self.air_time
         return "air", self.jump_height * 4.0 * airborne * (1.0 - airborne)
 
+    def _settle_by_present(self, index, thrower):
+        calm_speed = self.calm_settle_speeds[thrower]
+        if self.opening_since is None:
+            thrower.settled_pose = admiring_pose()
+            thrower.settle_speed = calm_speed
+            return
+        opening_for = self.time - self.opening_since
+        thrower.settled_pose = unpacking_pose(opening_for * self.tugs_per_second + index * self.tug_offset,
+                                              thrower.child.size)
+        thrower.settle_speed = calm_speed + (self.unpacking_settle_speed - calm_speed) * min(1.0, opening_for)
+
     def update(self, dt):
         if not self.started:
             return
@@ -111,8 +132,7 @@ class PresentGathering:
             phase, lift = self._jump_state(jumping_for, jump_count)
             thrower.lift = lift
             if phase is None:
-                thrower.settled_pose = opening_pose() if self.opening else admiring_pose()
-                thrower.settle_speed = self.calm_settle_speeds[thrower]
+                self._settle_by_present(index, thrower)
                 continue
             thrower.settle_speed = self.jumping_settle_speed
             knee_bend = self.landing_knee_bend if phase == "crouch" else 0.0

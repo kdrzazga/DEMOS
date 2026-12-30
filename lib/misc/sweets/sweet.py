@@ -22,7 +22,11 @@ class Sweet:
         self.pitch = 0.0
         self.roll = 0.0
         self.model_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "models", "sweets.npz")
+        self.light_suffix = "_light"
+        self.has_light_model = True
+        self.lightweight = False
         self.display_list = None
+        self.light_list = None
 
     def part_name(self):
         raise NotImplementedError
@@ -46,13 +50,17 @@ class Sweet:
             colors = colors + (self._slot_color(model[slots][index]) - colors) * amount
         return positions, normals, numpy.clip(colors * shades, 0.0, 1.0), model["indices_%d" % index]
 
+    def _compile_part(self, model, part_name):
+        return compile_mesh(*merge_pieces([self._colored_piece(model, index) for index, part in enumerate(model["parts"])
+                                           if part == part_name]))
+
     def prepare(self):
         if self.display_list is not None:
             return
         with numpy.load(self.model_path) as model:
-            pieces = [self._colored_piece(model, index) for index, part in enumerate(model["parts"])
-                      if part == self.part_name()]
-        self.display_list = compile_mesh(*merge_pieces(pieces))
+            self.display_list = self._compile_part(model, self.part_name())
+            if self.has_light_model:
+                self.light_list = self._compile_part(model, self.part_name() + self.light_suffix)
 
     def _draw_details(self):
         pass
@@ -65,6 +73,6 @@ class Sweet:
         glRotatef(self.pitch, 1.0, 0.0, 0.0)
         glRotatef(self.roll, 0.0, 0.0, 1.0)
         glScalef(self.size, self.size, self.size)
-        glCallList(self.display_list)
+        glCallList(self.light_list if self.lightweight and self.has_light_model else self.display_list)
         self._draw_details()
         glPopMatrix()

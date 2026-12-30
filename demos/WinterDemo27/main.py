@@ -72,7 +72,6 @@ class WinterDemo27(PygameDemo):
         self.fly_by_look_height = 1.0
         self.fly_by_look_lead = 15.0
         self.fly_by_stops = 5
-        self.reveal_path = None
         self.blink_delay = 0.3
         self.blink_count = 5
         self.blink_period = 0.7
@@ -92,7 +91,6 @@ class WinterDemo27(PygameDemo):
         self.penguin_lane_behind_caption = 1.3
         self.penguin_start_x = -11.0
         self.penguin_exit_x = 15.0
-        self.last_penguin_reported = False
         self.sleigh_delay = 5.0
         self.sleigh_size = 1.6
         self.sleigh_speed = 24.0
@@ -119,17 +117,25 @@ class WinterDemo27(PygameDemo):
         self.resources = os.path.join(os.path.dirname(os.path.abspath(__file__)), "resources")
         self.music_file = "dzisiaj.mp3"
         self.music_volume = 1.0
-        self.elapsed = 0.0
-        self.music_end = None
-        self.thanks_printed = False
-        self.eye = (0.0, self.sway_height, self.sway_radius)
-        self.target = self.look_at
+        self._reset_timeline()
         self._init_gl()
         self.render_paused()
         pygame.display.flip()
         self._load_music()
         self._build_scenery()
         self.synchronized_start = True
+        self.jump_requested = False
+        self.red_hat_lead = 2.0
+        self.fast_forward_step = 1.0 / 30.0
+
+    def _reset_timeline(self):
+        self.elapsed = 0.0
+        self.music_end = None
+        self.thanks_printed = False
+        self.last_penguin_reported = False
+        self.reveal_path = None
+        self.eye = (0.0, self.sway_height, self.sway_radius)
+        self.target = self.look_at
 
     def _build_scenery(self):
         self.land = Land(extent=200.0, resolution=100, seed=7, stretch=7.0)
@@ -236,9 +242,9 @@ class WinterDemo27(PygameDemo):
         except pygame.error:
             pass
 
-    def start_music(self):
+    def start_music(self, from_second=0.0):
         try:
-            pygame.mixer.music.play()
+            pygame.mixer.music.play(start=from_second)
         except pygame.error:
             pass
 
@@ -428,6 +434,15 @@ class WinterDemo27(PygameDemo):
         gluLookAt(self.eye[0], self.eye[1], self.eye[2],
                   self.target[0], self.target[1], self.target[2], 0.0, 1.0, 0.0)
         glLightfv(GL_LIGHT0, GL_POSITION, (0.5, 1.0, 0.6, 0.0))
+        if not self.finale.covers_screen():
+            self._draw_scenery()
+        self.finale.draw()
+        self.snow.draw()
+        ending_darkness = self._ending_darkness()
+        if ending_darkness > 0.0:
+            self._draw_fade_to_black(ending_darkness)
+
+    def _draw_scenery(self):
         self.land.draw()
         self.footprints.draw()
         self.caption_stomp.caption_footprints.draw(self._caption_highlight())
@@ -440,11 +455,6 @@ class WinterDemo27(PygameDemo):
         self.sky_sleigh.draw()
         self.sky_present.draw()
         self.ice_caption.draw()
-        self.finale.draw()
-        self.snow.draw()
-        ending_darkness = self._ending_darkness()
-        if ending_darkness > 0.0:
-            self._draw_fade_to_black(ending_darkness)
 
     def warm_up(self):
         self._draw()
@@ -457,8 +467,34 @@ class WinterDemo27(PygameDemo):
         self.sky_present.prepare()
         self.finale.prepare()
 
+    def handle_event(self, event):
+        if event.type == pygame.KEYDOWN and event.key in (pygame.K_2, pygame.K_KP2):
+            self.trigger()
+            self.jump_requested = True
+
+    def _jump_to_red_hat_penguin(self):
+        self.jump_requested = False
+        arrival = self.camera_tour.kids_end - self.red_hat_lead
+        if self._leaning_for() >= arrival:
+            self._reset_timeline()
+            self._build_scenery()
+            self.warm_up()
+        while self._leaning_for() < arrival:
+            self._advance(self.fast_forward_step)
+        self.start_music(self.elapsed)
+        self.skip_to(self.elapsed, round(self.elapsed * self.fps))
+        self.clock.tick()
+        self.clock.tick()
+
     def step(self):
-        delta_seconds = self.clock.get_time() / 1000.0
+        if self.jump_requested:
+            self._jump_to_red_hat_penguin()
+        self._advance(self.clock.get_time() / 1000.0)
+        self._note_music_end()
+        self._finish_when_dark()
+        self._draw()
+
+    def _advance(self, delta_seconds):
         self.elapsed += delta_seconds
         self.snow.update(delta_seconds)
         self.snowball_fight.update(delta_seconds)
@@ -473,9 +509,6 @@ class WinterDemo27(PygameDemo):
         self.finale.update(self._leaning_for())
         self.present_gathering.update(delta_seconds)
         self._report_last_penguin_midway()
-        self._note_music_end()
-        self._finish_when_dark()
-        self._draw()
 
 
 def main():

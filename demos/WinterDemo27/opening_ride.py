@@ -13,7 +13,8 @@ class OpeningRide:
         self.look_ahead = 9.0
         self.bend_smoothing = (-3.0, -1.5, 0.0, 1.5, 3.0)
         self.look_height = 1.5
-        self.rise_time = 2.8
+        self.approach_start = duration - 1.9
+        self.approach_end = duration + 1.7
 
     def _distance_left(self, moment):
         top_speed = self.starting_distance / (self.duration - (self.speeding_up + self.slowing_down) / 2.0)
@@ -31,14 +32,14 @@ class OpeningRide:
 
     def view(self, elapsed, first_scene_view):
         moment = max(0.0, elapsed)
-        distance_left = self._distance_left(moment)
+        distance_left = self._distance_left(min(moment, self.duration))
         riding_eye = self._above_path(distance_left, self.eye_height)
         riding_target = self._above_path(distance_left - self.look_ahead, self.look_height)
-        rising = ease(clamp01((moment - self.duration + self.rise_time) / self.rise_time))
+        rising = ease(clamp01((moment - self.approach_start) / (self.approach_end - self.approach_start)))
         first_eye, first_target = first_scene_view
         ride_end = self._above_path(0.0, self.eye_height)
         eye = tuple(place + (final - end) * rising for place, final, end in zip(riding_eye, first_eye, ride_end))
         return eye, lerp(riding_target, first_target, rising)
 
     def finished(self, elapsed):
-        return elapsed >= self.duration
+        return elapsed >= self.approach_end

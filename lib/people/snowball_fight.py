@@ -27,6 +27,8 @@ class SnowballFight:
         self.running_speed = 3.0
         self.circling_together = True
         self.time = 0.0
+        self.circling_time = None
+        self.circling_duration = 0.0
         for thrower in self.throwers:
             thrower.join_meadow(meadow_center, ground_height)
         self._match_angular_speed()
@@ -75,7 +77,27 @@ class SnowballFight:
                 still_flying.append(ball)
         self.flying_balls = still_flying
 
+    def run_circles(self, count):
+        self.circling_time = 0.0
+        self.circling_duration = count * math.tau / self.angular_speed + self.running_ramp
+        return self.circling_duration
+
+    def _circles_running_amount(self):
+        time_left = self.circling_duration - self.circling_time
+        return smooth(min(self.circling_time, time_left) / self.running_ramp)
+
+    def _advance_clock(self, dt):
+        if self.circling_time is None:
+            self.time += dt
+            return
+        self.circling_time += dt
+        if self.circling_time >= self.circling_duration:
+            self.circling_time = None
+            self.time = 0.0
+
     def _running_amount(self):
+        if self.circling_time is not None:
+            return self._circles_running_amount()
         within_cycle = self.time % (self.standing_duration + self.running_duration)
         running_for = within_cycle - self.standing_duration
         if running_for <= 0.0:
@@ -90,7 +112,7 @@ class SnowballFight:
         return running_amount if self.circling_together else 0.0
 
     def update(self, dt):
-        self.time += dt
+        self._advance_clock(dt)
         running_amount = self._shared_running_amount()
         angular_speed = self.angular_speed if self.circling_together else 0.0
         for thrower in self.throwers:

@@ -19,6 +19,7 @@ from demos.WinterDemo27.forest import Forest
 from demos.WinterDemo27.forest_path import ForestPath
 from demos.WinterDemo27.fox_outings import FoxOutings
 from demos.WinterDemo27.front_forest import FrontForest
+from demos.WinterDemo27.kids_close_up import KidsCloseUp
 from demos.WinterDemo27.opening_ride import OpeningRide
 from demos.WinterDemo27.view_cone import ViewCone
 from lib.people.child import Child
@@ -172,6 +173,7 @@ class WinterDemo27(PygameDemo):
         self.snowmen = self._create_snowman_arc()
         self.snowball_fight = SnowballFight(self._create_children(), self.land.surface_height,
                                             self.meadow_center, seed=27)
+        self.kids_close_up = KidsCloseUp(self.meadow_center, self.land.surface_height, self.opening_duration)
         self.footprints = Footprints()
         for thrower in self.snowball_fight.throwers:
             thrower.footprints = self.footprints
@@ -326,7 +328,11 @@ class WinterDemo27(PygameDemo):
         return self.elapsed - self.opening_duration
 
     def _forest_scene(self):
-        self.eye, self.target = self._sway_eye(self._story_time()), self.look_at
+        if self.elapsed >= self.kids_close_up.circling_start and self.kids_close_up.step_back_start is None:
+            circling_duration = self.snowball_fight.run_circles(self.kids_close_up.circle_count)
+            self.kids_close_up.step_back_after(self.elapsed + circling_duration)
+        landing_view = (self._sway_eye(self._story_time()), self.look_at)
+        self.eye, self.target = self.kids_close_up.view(self.elapsed, landing_view)
         if not self.opening_ride.finished(self.elapsed):
             self.eye, self.target = self.opening_ride.view(self.elapsed, (self.eye, self.target))
 

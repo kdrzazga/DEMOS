@@ -90,7 +90,7 @@ class PresentBuilder:
             outward = Vector((math.sin(turn), 0.0, math.cos(turn)))
             path = [outward * (half + 0.0012) + Vector((0.0, floor + (top - floor) * step / 8, 0.0)) for step in range(9)]
             strips.append(self._strip(path, [outward] * 9, (math.cos(turn), 0.0, -math.sin(turn)), self.ribbon_half_width, 0.005))
-        self.scene.add("box", "ribbon", merged(strips), "ribbon", "ribbon_light", sharp_angle=50)
+        self.scene.add("box_ribbon", "ribbon", merged(strips), "ribbon", "ribbon_light", sharp_angle=50)
 
     def _build_lid(self):
         half, tall, wall = self.lid_half_size, self.lid_half_height, 0.010
@@ -119,7 +119,7 @@ class PresentBuilder:
                 path.append(axis * (half + rise) + up * (tall - 0.006 - (2.0 * tall - 0.006) * step / 3))
                 outwards.append(axis)
             strips.append(self._strip(path, outwards, (axis.z, 0.0, axis.x), self.ribbon_half_width, 0.005))
-        self.scene.add("lid", "ribbon", merged(strips), "ribbon", "ribbon_light", sharp_angle=50)
+        self.scene.add("lid_ribbon", "ribbon", merged(strips), "ribbon", "ribbon_light", sharp_angle=50)
 
     def _bow_loop(self, turn, reach, height, half_width):
         direction = Vector((math.cos(turn), 0.0, -math.sin(turn)))
@@ -152,15 +152,16 @@ class PresentBuilder:
         knot = ellipsoid((0.0, self.lid_half_height + 0.030, 0.0), (0.028, 0.025, 0.032), 16, 10,
                          lambda direction: (1.0 + 0.06 * math.cos(math.atan2(direction.y, direction.x) * 6.0),
                                             0.94 + 0.10 * math.cos(math.atan2(direction.y, direction.x) * 6.0)))
-        self.scene.add("lid", "bow", merged(loops + tails + [knot]), "ribbon", "ribbon_light")
+        self.scene.add("bow", "bow", merged(loops + tails + [knot]), "ribbon", "ribbon_light")
 
     def build(self):
         self._build_box()
         self._build_lid()
         self._build_bow()
         baker = OcclusionBaker(0.16, 0.62, {})
-        for pieces in self.scene.pieces.values():
-            baker.bake(pieces)
+        for shell, wrappings in (("box", ("box_ribbon",)), ("lid", ("lid_ribbon", "bow"))):
+            baker.bake(self.scene.pieces[shell])
+            baker.bake([piece for part in wrappings for piece in self.scene.pieces[part]], self.scene.pieces[shell])
         self.scene.report()
 
 

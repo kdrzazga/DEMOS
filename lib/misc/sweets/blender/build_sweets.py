@@ -275,12 +275,40 @@ class SweetBuilder:
                             [0.014, 0.017, 0.020], detail.stick_sides, 0.25))
         self._add_piece(part, "bow", merged(bow), ("support1",))
 
+    def _build_candy_cane(self):
+        cane = Shape()
+        columns = stripe_columns((DOMINATING, SUPPORT_ONE) * 2, 4)
+        radius, shaft_bottom, shaft_top, hook_radius = 0.046, -0.5, 0.31, 0.145
+        shaft_length = shaft_top - shaft_bottom
+        length = shaft_length + hook_radius * math.radians(200.0)
+        rows, cap_rows, twist = 48, 4, 20.0
+        stations = [(radius * (1.0 - math.cos(step / cap_rows * math.pi / 2)), math.sin(step / cap_rows * math.pi / 2))
+                    for step in range(1, cap_rows)]
+        stations += [(radius + (length - 2.0 * radius) * row / rows, 1.0) for row in range(rows + 1)]
+        stations += [(length - along, width) for along, width in reversed(stations[:cap_rows - 1])]
+        rings = []
+        for along, width in stations:
+            bend = max(0.0, along - shaft_length) / hook_radius
+            middle = (-hook_radius + hook_radius * math.cos(bend), shaft_bottom + min(along, shaft_length) + hook_radius * math.sin(bend))
+            outward = (math.cos(bend), math.sin(bend))
+            ring = []
+            for fraction, stripe in columns:
+                around = math.tau * fraction + twist * along
+                reach = math.cos(around) * radius * width
+                ring.append(cane.add_point((middle[0] + outward[0] * reach, middle[1] + outward[1] * reach,
+                                            math.sin(around) * radius * width), 1.0, *stripe))
+            rings.append(ring)
+        cane.join_rings(rings)
+        cane.close_ends(rings)
+        self._add_piece("candy_cane", "stick", cane, WRAPPER_SLOTS)
+
     def build(self):
         for detail in (FINE, LIGHT):
             self._build_candy(detail)
             self._build_choco_bar(detail)
             self._build_lollipop(detail)
         self._build_plain_candy()
+        self._build_candy_cane()
         for index, (part, pieces) in enumerate(self.pieces.items()):
             self.occlusion.bake(pieces)
             root = bpy.data.objects.new("sweet_" + part, None)

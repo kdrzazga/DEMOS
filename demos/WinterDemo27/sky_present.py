@@ -60,6 +60,11 @@ class SkyPresent:
         gluQuadricNormals(self.quadric, GLU_SMOOTH)
         self.box_list = None
         self.lid_list = None
+        self.box_ribbon_list = None
+        self.lid_ribbon_list = None
+        self.bow_list = None
+        self.bow_scale = 1.0
+        self.ribbon_wrapped = True
 
     def launched(self):
         return self.start is not None
@@ -118,6 +123,19 @@ class SkyPresent:
                       "ribbon_light": self.ribbon_light_color}
             self.box_list = compile_mesh(*model.part("box", colors))
             self.lid_list = compile_mesh(*model.part("lid", colors))
+            self.box_ribbon_list = compile_mesh(*model.part("box_ribbon", colors))
+            self.lid_ribbon_list = compile_mesh(*model.part("lid_ribbon", colors))
+            self.bow_list = compile_mesh(*model.part("bow", colors))
+
+    def _draw_bow(self):
+        if self.bow_scale <= 0.0:
+            return
+        glPushMatrix()
+        glTranslatef(0.0, self.lid_height * 0.5, 0.0)
+        glScalef(self.bow_scale, self.bow_scale, self.bow_scale)
+        glTranslatef(0.0, -self.lid_height * 0.5, 0.0)
+        glCallList(self.bow_list)
+        glPopMatrix()
 
     def _place_flying_lid(self):
         flight = min(1.0, self.open_for / self.lid_flight_time)
@@ -138,11 +156,16 @@ class SkyPresent:
         wobble = self.wobble_angle * (1.0 - progress) * math.sin(self.wobble_speed * self.flying_for)
         glRotatef(wobble, 1.0, 0.0, 0.0)
         glCallList(self.box_list)
+        if self.ribbon_wrapped:
+            glCallList(self.box_ribbon_list)
         if not self.opened():
             glTranslatef(0.0, (self.box_height - self.lid_height) * 0.5, 0.0)
             if self.rattling:
                 glRotatef(self.rattle_angle * math.sin(self.rattle_speed * self.idle_time), 0.0, 0.0, 1.0)
             glCallList(self.lid_list)
+            if self.ribbon_wrapped:
+                glCallList(self.lid_ribbon_list)
+            self._draw_bow()
         glPopMatrix()
         if self.opened():
             glPushMatrix()

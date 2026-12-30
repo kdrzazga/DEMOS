@@ -36,6 +36,7 @@ from demos.WinterDemo27.snow_hill import SnowHill
 from demos.WinterDemo27.sled_party import SledParty
 from demos.WinterDemo27.penguin_parade import PenguinParade
 from demos.WinterDemo27.sky_sleigh import SkySleighGlide
+from demos.WinterDemo27.comet import Comet
 from demos.WinterDemo27.sky_present import SkyPresent
 from demos.WinterDemo27.present_gathering import PresentGathering
 from demos.WinterDemo27.present_finale import PresentFinale
@@ -195,6 +196,7 @@ class WinterDemo27(PygameDemo):
         santa_ride.reindeer.darken(self.reindeer_brightness)
         self.sky_sleigh = SkySleighGlide(santa_ride, self._sleigh_flight_points(camera_position[0]), self.sleigh_speed)
         self.camera_tour = self._plan_camera_tour()
+        self.comet = Comet(self.width / self.height)
         self.sky_present = SkyPresent(self._second_meadow_center(), self.land.surface_height,
                                       self.present_flight_time, seed=27)
         self.present_gathering = PresentGathering(self.snowball_fight, self._second_meadow_center())
@@ -483,6 +485,7 @@ class WinterDemo27(PygameDemo):
 
     def _draw(self):
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT)
+        self.comet.draw(self.elapsed)
         glLoadIdentity()
         gluLookAt(self.eye[0], self.eye[1], self.eye[2],
                   self.target[0], self.target[1], self.target[2], 0.0, 1.0, 0.0)

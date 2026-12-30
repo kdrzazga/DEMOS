@@ -18,6 +18,9 @@ class GreetingCandy:
         self.starting_roll = 200.0
         self.sway_angle = 1.0
         self.sway_period = 5.0
+        self.blink_delay = 0.5
+        self.blink_count = 6
+        self.blink_period = 0.8
         self.candy = CaptionedCandy(self.starting_size, (0.82, 0.06, 0.10), (0.98, 0.78, 0.22), (1.0, 0.92, 0.62),
                                     caption_lines=("Happy", "New Year"), font_path=font_path)
         self.candy.line_overlap = 0.95
@@ -51,6 +54,12 @@ class GreetingCandy:
         weights = (rest ** 3, 3.0 * rest * rest * progress, 3.0 * rest * progress * progress, progress ** 3)
         return tuple(sum(weight * point[axis] for weight, point in zip(weights, self.path)) for axis in range(3))
 
+    def _outline_glow(self, shown_for):
+        blinks_done = (shown_for - self.blink_delay) / self.blink_period
+        if not 0.0 <= blinks_done <= self.blink_count:
+            return 0.0
+        return 0.5 - 0.5 * math.cos(math.tau * blinks_done)
+
     def update(self, since_launch):
         self.visible = self.path is not None and since_launch >= 0.0
         if not self.visible:
@@ -66,6 +75,7 @@ class GreetingCandy:
         candy.yaw = self.final_yaw + 360.0 * self.spins * unsettled + sway
         candy.pitch = self.final_pitch
         candy.roll = self.starting_roll * unsettled
+        candy.outline_glow = self._outline_glow(since_launch - self.flight_time)
 
     def draw(self):
         if self.visible:

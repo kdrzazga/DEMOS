@@ -42,6 +42,7 @@ def export_all():
               "slots": [piece["slot"] for piece in pieces],
               "mix_slots": [piece["mix_slot"] for piece in pieces],
               "stretches": [piece["stretch"] for piece in pieces],
+              "styles": [piece["style"] for piece in pieces],
               "rigid": [bool(piece["rigid"]) for piece in pieces]}
     anchors = []
     for index, piece in enumerate(pieces):

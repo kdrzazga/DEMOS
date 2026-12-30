@@ -25,8 +25,11 @@ class CaptionedCandy(Candy):
         self.light_gold = (255, 236, 140)
         self.deep_gold = (226, 158, 30)
         self.outline_color = (92, 8, 10)
+        self.outline_blink_color = (255, 252, 225)
+        self.outline_glow = 0.0
         self.caption_height = None
         self.caption_texture = None
+        self.outline_texture = None
         self.caption_list = None
 
     def part_name(self):
@@ -38,16 +41,20 @@ class CaptionedCandy(Candy):
         padded.blit(rendered, (font.get_height() // 4, 0))
         return padded
 
+    def _filled_through(self, fill, mask_surface):
+        alpha = pygame.surfarray.pixels_alpha(fill)
+        alpha[:] = pygame.surfarray.array_alpha(mask_surface)
+        del alpha
+        return fill
+
     def _gilded(self, mask_surface):
         width, height = mask_surface.get_size()
         gradient = pygame.Surface((1, 5), pygame.SRCALPHA)
         for row, color in enumerate((self.light_gold, self.deep_gold, self.light_gold, self.deep_gold, self.light_gold)):
             gradient.set_at((0, row), (*color, 255))
-        gilded = pygame.transform.smoothscale(gradient, (width, height))
-        gilded.blit(mask_surface, (0, 0), special_flags=pygame.BLEND_RGBA_MULT)
-        return gilded
+        return self._filled_through(pygame.transform.smoothscale(gradient, (width, height)), mask_surface)
 
-    def caption_surface(self):
+    def caption_layers(self):
         pygame.font.init()
         font = pygame.font.Font(self.font_path, self.font_size)
         lines = [self._inked_line(font, line, (255, 255, 255)) for line in self.caption_lines]
@@ -59,16 +66,16 @@ class CaptionedCandy(Candy):
         ink = pygame.Surface((width, height), pygame.SRCALPHA)
         for index, (line, crop) in enumerate(zip(lines, crops)):
             ink.blit(line, ((width - crop.width) // 2 - crop.x, border + index * step))
-        shadow = ink.copy()
-        shadow.fill((*self.outline_color, 255), special_flags=pygame.BLEND_RGBA_MULT)
-        caption = pygame.Surface((width, height), pygame.SRCALPHA)
+        spread = pygame.Surface((width, height), pygame.SRCALPHA)
         for shift_x in range(-self.outline, self.outline + 1, 2):
             for shift_y in range(-self.outline, self.outline + 1, 2):
                 if shift_x * shift_x + shift_y * shift_y <= self.outline * self.outline:
-                    caption.blit(shadow, (shift_x, shift_y))
-        caption.blit(self._gilded(ink), (0, 0))
-        crop = caption.get_bounding_rect().inflate(2 * self.margin, 2 * self.margin).clip(caption.get_rect())
-        return caption.subsurface(crop).copy()
+                    spread.blit(ink, (shift_x, shift_y))
+        outline = pygame.Surface((width, height), pygame.SRCALPHA)
+        outline.fill((255, 255, 255, 255))
+        self._filled_through(outline, spread)
+        crop = spread.get_bounding_rect().inflate(2 * self.margin, 2 * self.margin).clip(spread.get_rect())
+        return outline.subsurface(crop).copy(), self._gilded(ink).subsurface(crop).copy()
 
     def _upload(self, surface):
         pixels = pygame.image.tobytes(surface, "RGBA", True)
@@ -107,19 +114,26 @@ class CaptionedCandy(Candy):
     def prepare(self):
         super().prepare()
         if self.caption_list is None:
-            surface = self.caption_surface()
-            self.caption_height = self.caption_width * surface.get_height() / surface.get_width()
-            self.caption_texture = self._upload(surface)
+            outline, letters = self.caption_layers()
+            self.caption_height = self.caption_width * letters.get_height() / letters.get_width()
+            self.outline_texture = self._upload(outline)
+            self.caption_texture = self._upload(letters)
             self.caption_list = self._compile_caption()
 
+    def _outline_shade(self):
+        return tuple((resting + (blinking - resting) * self.outline_glow) / 255.0
+                     for resting, blinking in zip(self.outline_color, self.outline_blink_color))
+
     def _draw_details(self):
-        glPushAttrib(GL_ENABLE_BIT | GL_COLOR_BUFFER_BIT | GL_CURRENT_BIT)
+        glPushAttrib(GL_ENABLE_BIT | GL_COLOR_BUFFER_BIT | GL_CURRENT_BIT | GL_DEPTH_BUFFER_BIT)
+        glDepthFunc(GL_LEQUAL)
         glDisable(GL_LIGHTING)
         glEnable(GL_TEXTURE_2D)
         glEnable(GL_BLEND)
         glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)
-        glBindTexture(GL_TEXTURE_2D, self.caption_texture)
-        glColor4f(1.0, 1.0, 1.0, 1.0)
-        glCallList(self.caption_list)
+        for texture, shade in ((self.outline_texture, self._outline_shade()), (self.caption_texture, (1.0, 1.0, 1.0))):
+            glBindTexture(GL_TEXTURE_2D, texture)
+            glColor4f(*shade, 1.0)
+            glCallList(self.caption_list)
         glBindTexture(GL_TEXTURE_2D, 0)
         glPopAttrib()

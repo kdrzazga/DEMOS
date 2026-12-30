@@ -5,7 +5,8 @@ import random
 import numpy
 from OpenGL.GL import *
 
-from lib.modelling.mesh_list import compile_mesh, merge_pieces
+from lib.modelling.mesh_list import compile_mesh, compile_textured_mesh, create_repeating_texture, merge_pieces
+from lib.people.bending_coat import BendingCoat
 from lib.people.child_pose import SIDE_SIGNS, standing_pose
 from lib.people.joint_transform import (chain, gl_matrix, rotation_x, rotation_y, rotation_z, scaling,
                                         transform_point, translation)
@@ -13,7 +14,7 @@ from lib.people.joint_transform import (chain, gl_matrix, rotation_x, rotation_y
 
 class Child:
     def __init__(self, x, y, z, coat_color, trouser_color, cap_color, mitten_color,
-                 size=1.0, build=1.0, facing=0.0, seed=0):
+                 size=1.0, build=1.0, facing=0.0, seed=0, coat_style="quilted", cloth=None):
         self.x = x
         self.y = y
         self.z = z
@@ -25,6 +26,8 @@ class Child:
         self.pose = standing_pose()
 
         self.coat_color = coat_color
+        self.coat_style = coat_style
+        self.cloth = cloth
         self.trouser_color = trouser_color
         self.cap_color = cap_color
         self.mitten_color = mitten_color
@@ -40,6 +43,8 @@ class Child:
         self.eye_color = (0.05, 0.05, 0.06)
         self.spark_color = (0.95, 0.95, 0.97)
         self.mouth_color = (0.55, 0.18, 0.18)
+        self.trim_color = (0.07, 0.10, 0.22)
+        self.cord_color = (0.08, 0.09, 0.16)
 
         limb_girth = build ** 0.6
         self.torso_width = 0.17 * build
@@ -69,6 +74,7 @@ class Child:
                           "head": (self.head_plumpness, 1.0, self.head_plumpness),
                           "limb": (limb_girth, 1.0, limb_girth),
                           "none": (1.0, 1.0, 1.0)}
+        self.coat = BendingCoat()
         self.part_lists = self._compile_parts()
 
     def update(self, dt):
@@ -78,11 +84,43 @@ class Child:
         return numpy.array(getattr(self, slot + "_color"), dtype=numpy.float32)
 
     def _compile_parts(self):
+        plain_pieces, cloth_pieces = {}, {}
         with numpy.load(self.model_path) as model:
-            pieces_by_part = {}
             for index in range(len(model["parts"])):
+                if str(model["styles"][index]) not in ("any", self.coat_style):
+                    continue
+                is_cloth = self.cloth is not None and str(model["slots"][index]) == "coat"
+                pieces_by_part = cloth_pieces if is_cloth else plain_pieces
                 pieces_by_part.setdefault(self._bone_part(model, index), []).append(self._fitted_piece(model, index))
-        return {part_name: compile_mesh(*merge_pieces(pieces)) for part_name, pieces in pieces_by_part.items()}
+        part_lists = {}
+        for part_name, pieces in plain_pieces.items():
+            positions, normals, colors, indices = merge_pieces(pieces)
+            self._add_mesh(part_lists, part_name, positions, normals,
+                           lambda shape, facing, colors=colors, indices=indices: compile_mesh(shape, facing, colors, indices))
+        if cloth_pieces:
+            texture = create_repeating_texture(self.cloth.pixels(self.coat_color))
+            for part_name, pieces in cloth_pieces.items():
+                self._add_cloth(part_lists, part_name, pieces, texture)
+        return part_lists
+
+    def _add_mesh(self, part_lists, part_name, positions, normals, compile_shape):
+        if part_name == "torso":
+            self.coat.add_layer(positions, normals, compile_shape)
+        else:
+            part_lists.setdefault(part_name, []).append(compile_shape(positions, normals))
+
+    def _add_cloth(self, part_lists, part_name, pieces, texture):
+        positions, normals, colors, indices = merge_pieces(pieces)
+        corners = positions[indices]
+        coordinates = self.cloth.coordinates(part_name, corners).astype(numpy.float32)
+        shades = (colors / numpy.array(self.coat_color, dtype=numpy.float32))[indices]
+        self._add_mesh(part_lists, part_name, corners, normals[indices],
+                       lambda shape, facing: compile_textured_mesh(shape, facing, shades, coordinates, texture))
+
+    def _bone_lists(self, part_name):
+        if part_name == "torso":
+            return self.coat.display_lists(self.pose.waist_bend)
+        return self.part_lists[part_name]
 
     def _bone_part(self, model, index):
         part_name = str(model["parts"][index])
@@ -154,6 +192,7 @@ class Child:
             part_name = bone_name.split("_", 1)[1] if bone_name.split("_", 1)[0] in SIDE_SIGNS else bone_name
             glPushMatrix()
             glMultMatrixf(gl_matrix(bone))
-            glCallList(self.part_lists[part_name])
+            for display_list in self._bone_lists(part_name):
+                glCallList(display_list)
             glPopMatrix()
         glPopMatrix()

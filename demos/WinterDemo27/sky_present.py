@@ -1,26 +1,15 @@
 import math
+import os
 import random
 
 from OpenGL.GL import *
 from OpenGL.GLU import *
 
+from lib import winter_demo
+from lib.modelling.mesh_list import compile_mesh
+from lib.modelling.piece_model import PieceModel
 from lib.people.snowball import SnowSplash
 from lib.winter_demo.vector_math import ease, lerp
-
-
-def draw_box(half_x, half_y, half_z):
-    faces = (((1.0, 0.0, 0.0), ((1, -1, -1), (1, 1, -1), (1, 1, 1), (1, -1, 1))),
-             ((-1.0, 0.0, 0.0), ((-1, -1, 1), (-1, 1, 1), (-1, 1, -1), (-1, -1, -1))),
-             ((0.0, 1.0, 0.0), ((-1, 1, -1), (-1, 1, 1), (1, 1, 1), (1, 1, -1))),
-             ((0.0, -1.0, 0.0), ((-1, -1, 1), (-1, -1, -1), (1, -1, -1), (1, -1, 1))),
-             ((0.0, 0.0, 1.0), ((-1, -1, 1), (1, -1, 1), (1, 1, 1), (-1, 1, 1))),
-             ((0.0, 0.0, -1.0), ((1, -1, -1), (-1, -1, -1), (-1, 1, -1), (1, 1, -1))))
-    glBegin(GL_QUADS)
-    for normal, corners in faces:
-        glNormal3f(*normal)
-        for corner_x, corner_y, corner_z in corners:
-            glVertex3f(corner_x * half_x, corner_y * half_y, corner_z * half_z)
-    glEnd()
 
 
 class SkyPresent:
@@ -29,14 +18,8 @@ class SkyPresent:
         self.ground_height = ground_height
         self.flight_time = flight_time
         self.random_generator = random.Random(seed)
-        self.box_size = 0.42
         self.box_height = 0.34
-        self.ribbon_width = 0.07
-        self.ribbon_lift = 0.006
-        self.bow_radius = 0.07
         self.lid_height = 0.09
-        self.lid_overhang = 0.012
-        self.wall_thickness = 0.014
         self.inside_color = (0.42, 0.05, 0.08)
         self.lid_flight_time = 1.1
         self.lid_flight_distance = 1.7
@@ -50,6 +33,8 @@ class SkyPresent:
         self.idle_time = 0.0
         self.box_color = (0.85, 0.12, 0.16)
         self.ribbon_color = (0.98, 0.82, 0.22)
+        self.ribbon_light_color = (1.0, 0.94, 0.62)
+        self.model_path = os.path.join(os.path.dirname(winter_demo.__file__), "models", "present.npz")
         self.total_spin = 540.0
         self.wobble_angle = 20.0
         self.wobble_speed = 6.0
@@ -126,74 +111,13 @@ class SkyPresent:
             for _ in range(self.splash_count):
                 self.splashes.append(SnowSplash(ground, self.random_generator, self.quadric))
 
-    def _draw_bow(self):
-        for loop_angle in (-35.0, 35.0, 145.0, 215.0):
-            glPushMatrix()
-            glRotatef(loop_angle, 0.0, 1.0, 0.0)
-            glTranslatef(self.bow_radius * 0.8, self.bow_radius * 0.45, 0.0)
-            glScalef(1.0, 0.6, 0.45)
-            gluSphere(self.quadric, self.bow_radius, 10, 8)
-            glPopMatrix()
-        glPushMatrix()
-        glTranslatef(0.0, self.bow_radius * 0.3, 0.0)
-        gluSphere(self.quadric, self.bow_radius * 0.5, 10, 8)
-        glPopMatrix()
-
-    def _recorded(self, draw_part):
-        display_list = glGenLists(1)
-        glNewList(display_list, GL_COMPILE)
-        draw_part()
-        glEndList()
-        return display_list
-
-    def _slab(self, center, half_x, half_y, half_z):
-        glPushMatrix()
-        glTranslatef(*center)
-        draw_box(half_x, half_y, half_z)
-        glPopMatrix()
-
-    def _draw_open_box(self):
-        half_size = self.box_size * 0.5
-        half_height = (self.box_height - self.lid_height * 0.5) * 0.5
-        middle = half_height - self.box_height * 0.5
-        half_wall = self.wall_thickness * 0.5
-        half_ribbon = self.ribbon_width * 0.5
-        lift = self.ribbon_lift
-        for axis_x, axis_z in ((1.0, 0.0), (-1.0, 0.0), (0.0, 1.0), (0.0, -1.0)):
-            along_x = half_wall if axis_x else half_size
-            along_z = half_wall if axis_z else half_size
-            glColor3f(*self.box_color)
-            self._slab((axis_x * (half_size - half_wall), middle, axis_z * (half_size - half_wall)),
-                       along_x, half_height, along_z)
-            glColor3f(*self.inside_color)
-            inner = half_size - self.wall_thickness - half_wall * 0.5
-            self._slab((axis_x * inner, middle - lift, axis_z * inner), half_wall * 0.5 if axis_x else inner,
-                       half_height - lift, half_wall * 0.5 if axis_z else inner)
-            glColor3f(*self.ribbon_color)
-            self._slab((axis_x * half_size, middle, axis_z * half_size), lift if axis_x else half_ribbon,
-                       half_height, lift if axis_z else half_ribbon)
-        glColor3f(*self.inside_color)
-        self._slab((0.0, half_wall - self.box_height * 0.5, 0.0), half_size - lift, half_wall, half_size - lift)
-
-    def _draw_lid(self):
-        half_size = self.box_size * 0.5 + self.lid_overhang
-        half_height = self.lid_height * 0.5
-        half_ribbon = self.ribbon_width * 0.5
-        lift = self.ribbon_lift
-        glColor3f(*self.box_color)
-        draw_box(half_size, half_height, half_size)
-        glColor3f(*self.ribbon_color)
-        draw_box(half_ribbon, half_height + lift, half_size + lift)
-        draw_box(half_size + lift, half_height + lift, half_ribbon)
-        glPushMatrix()
-        glTranslatef(0.0, half_height, 0.0)
-        self._draw_bow()
-        glPopMatrix()
-
     def prepare(self):
         if self.box_list is None:
-            self.box_list = self._recorded(self._draw_open_box)
-            self.lid_list = self._recorded(self._draw_lid)
+            model = PieceModel(self.model_path)
+            colors = {"paper": self.box_color, "inside": self.inside_color, "ribbon": self.ribbon_color,
+                      "ribbon_light": self.ribbon_light_color}
+            self.box_list = compile_mesh(*model.part("box", colors))
+            self.lid_list = compile_mesh(*model.part("lid", colors))
 
     def _place_flying_lid(self):
         flight = min(1.0, self.open_for / self.lid_flight_time)

@@ -1,3 +1,4 @@
+import bisect
 import math
 import os
 import random
@@ -9,7 +10,7 @@ from mathutils import Matrix, Vector
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..")))
 
-from lib.modelling.shapes import TO_BLENDER, OcclusionBaker, Shape, bell, ellipsoid, fused, loft, merged, tube
+from lib.modelling.shapes import TO_BLENDER, OcclusionBaker, Shape, bell, catmull_rom, ellipsoid, fused, loft, merged, tube
 
 MODELS_FOLDER = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "models")
 class ChildBuilder:
@@ -41,7 +42,8 @@ class ChildBuilder:
                                "button": (0.08, 0.19, 0.35), "boot": (0.20, 0.14, 0.11),
                                "pompom": (0.94, 0.94, 0.96), "skin": (0.93, 0.76, 0.64), "hair": (0.40, 0.24, 0.12),
                                "blush": (0.92, 0.55, 0.50), "eye": (0.05, 0.05, 0.06), "spark": (0.95, 0.95, 0.97),
-                               "mouth": (0.55, 0.18, 0.18)}
+                               "mouth": (0.55, 0.18, 0.18), "trim": (0.07, 0.10, 0.22),
+                               "cord": (0.08, 0.09, 0.16)}
         self.materials = {}
         self.pieces = {name: [] for name in self.part_places}
         self.part_roots = {}
@@ -56,7 +58,8 @@ class ChildBuilder:
             self.materials[slot] = material
         return self.materials[slot]
 
-    def _add_piece(self, part, name, shape, slot, mix_slot=None, stretch="none", rigid=False, anchor=(0.0, 0.0, 0.0)):
+    def _add_piece(self, part, name, shape, slot, mix_slot=None, stretch="none", rigid=False, anchor=(0.0, 0.0, 0.0),
+                   style="any"):
         anchor = Vector(anchor)
         mesh = bpy.data.meshes.new(part + "_" + name)
         mesh.from_pydata([TO_BLENDER @ (point - anchor) for point in shape.points], [], shape.faces)
@@ -75,6 +78,7 @@ class ChildBuilder:
         piece["mix_slot"] = mix_slot or slot
         piece["stretch"] = stretch
         piece["rigid"] = rigid
+        piece["style"] = style
         piece.location = TO_BLENDER @ anchor
         piece.parent = self.part_roots[part]
         bpy.context.scene.collection.objects.link(piece)
@@ -107,23 +111,23 @@ class ChildBuilder:
                                (0.10, 1.02, 1.08), (0.18, 1.02, 1.04), (0.25, 1.06, 0.98), (0.30, 1.08, 0.88),
                                (0.340, 0.84, 0.74), (0.375, 0.42, 0.55))]
         coat = loft(self.coat_stations, 36, 44, self._puffs((-0.09, -0.02, 0.05, 0.12, 0.19, 0.26), 0.009, 0.0012), 2.25)
-        self._add_piece("torso", "coat", coat, "coat", stretch="torso")
+        self._add_piece("torso", "coat", coat, "coat", stretch="torso", style="quilted")
 
         placket_path = [self._coat_surface(0.0, height) * 1.0 + Vector((0.0, 0.0, 0.002))
                         for height in [-0.11 + 0.41 * step / 14 for step in range(15)]]
         placket = tube(placket_path, [0.017] * 15, 8, 0.35, shade=lambda along, around: 0.86)
-        self._add_piece("torso", "placket", placket, "coat", stretch="torso", rigid=False)
+        self._add_piece("torso", "placket", placket, "coat", stretch="torso", rigid=False, style="quilted")
 
         for index, height in enumerate((0.225, 0.155, 0.085, 0.015, -0.055)):
             anchor = self._coat_surface(0.0, height) + Vector((0.0, 0.0, 0.007))
             button = ellipsoid(anchor, (0.0125, 0.0125, 0.006), 10, 6)
-            self._add_piece("torso", "button_%d" % index, button, "button", stretch="torso", rigid=True, anchor=anchor)
+            self._add_piece("torso", "button_%d" % index, button, "button", stretch="torso", rigid=True, anchor=anchor, style="quilted")
 
         for sign, side in ((1.0, "left"), (-1.0, "right")):
             pocket = self._coat_patch(sign * 0.72, 0.30, -0.075, 0.015, 0.009, 0.88)
-            self._add_piece("torso", side + "_pocket", pocket, "coat", stretch="torso")
+            self._add_piece("torso", side + "_pocket", pocket, "coat", stretch="torso", style="quilted")
             flap = self._coat_patch(sign * 0.72, 0.34, 0.008, 0.034, 0.015, 0.72)
-            self._add_piece("torso", side + "_flap", flap, "coat", stretch="torso")
+            self._add_piece("torso", side + "_flap", flap, "coat", stretch="torso", style="quilted")
 
         wrap_points = 30
         wraps = []
@@ -134,7 +138,7 @@ class ChildBuilder:
             radii = [thickness * (1.0 + 0.09 * math.sin(step * 2.3)) for step in range(wrap_points)]
             wraps.append(tube(path, radii, 10, 0.80, facing=lambda point: (point.x, 0.0, point.z), closed=True,
                               shade=lambda along, around: 0.90 + 0.10 * math.cos(along * math.tau * 30.0)))
-        self._add_piece("torso", "scarf", merged(wraps), "scarf", stretch="torso")
+        self._add_piece("torso", "scarf", merged(wraps), "scarf", stretch="torso", style="quilted")
 
         end_path = [self._coat_surface(0.36 - 0.05 * step / 9, 0.29 - 0.17 * step / 9) + Vector((0.0, 0.0, 0.008))
                     for step in range(10)]
@@ -147,7 +151,7 @@ class ChildBuilder:
             tail.append(tube([start, start + Vector((0.001, -0.016, 0.003)), start + Vector((0.0, -0.032, 0.002))],
                              [0.0045, 0.0042, 0.0022], 5, shade=lambda along, around: 0.88))
         knot = ellipsoid(end_path[0] + Vector((0.0, 0.0, 0.006)), (0.024, 0.019, 0.013), 12, 8)
-        self._add_piece("torso", "scarf_end", merged(tail + [knot]), "scarf", stretch="torso")
+        self._add_piece("torso", "scarf_end", merged(tail + [knot]), "scarf", stretch="torso", style="quilted")
 
     def _coat_patch(self, middle, half_angle, bottom, top, thickness, shade):
         shape = Shape()
@@ -344,7 +348,7 @@ class ChildBuilder:
                        (-0.03, radius * 1.17, radius * 1.20, 0.0), (0.012, radius * 1.04, radius * 1.12, 0.0),
                        (0.036, radius * 0.66, radius * 0.74, 0.0), (0.045, radius * 0.12, radius * 0.12, 0.0)],
                       18, 24, self._puffs((-0.145, -0.085, -0.025), 0.006, 0.0010))
-        self._add_piece("upper_arm", "sleeve", sleeve, "coat", stretch="limb")
+        self._add_piece("upper_arm", "sleeve", sleeve, "coat", stretch="limb", style="quilted")
 
         length = self.forearm_length
         sleeve = loft([(-length - 0.004, radius * 0.60, radius * 0.60, 0.0), (-length + 0.004, radius * 1.02, radius * 1.02, 0.0),
@@ -352,7 +356,7 @@ class ChildBuilder:
                        (0.0, radius * 1.04, radius * 1.04, 0.0), (0.034, radius * 0.72, radius * 0.72, 0.0),
                        (0.046, radius * 0.12, radius * 0.12, 0.0)],
                       18, 20, self._puffs((-0.125, -0.07, -0.015), 0.006, 0.0010))
-        self._add_piece("forearm", "sleeve", sleeve, "coat", stretch="limb")
+        self._add_piece("forearm", "sleeve", sleeve, "coat", stretch="limb", style="quilted")
 
         def ribs(around, height, progress):
             return 0.0016 * math.cos(around * 12.0), 0.86 + 0.14 * math.cos(around * 12.0)
@@ -370,6 +374,157 @@ class ChildBuilder:
                              ellipsoid(palm_center + Vector((0.0, -size * 0.36, size * 1.17)), (size * 0.26,) * 3, 12, 8)],
                             0.0035, 620)
         self._add_piece("forearm", "mitten", mitten, "mitten")
+
+    def _prepare_duffle_surface(self):
+        width, depth = self.torso_width, self.torso_depth
+        self.duffle_stations = [(height, width * across, depth * deep, 0.0) for height, across, deep in
+                                ((-0.152, 0.98, 1.00), (-0.145, 1.17, 1.22), (-0.08, 1.13, 1.17), (0.00, 1.07, 1.11),
+                                 (0.10, 1.03, 1.08), (0.18, 1.02, 1.04), (0.25, 1.06, 0.98), (0.30, 1.08, 0.88),
+                                 (0.340, 0.84, 0.74), (0.375, 0.42, 0.55))]
+        self.duffle_squareness = 2.25
+        self.duffle_outline = [catmull_rom(self.duffle_stations, step / 600 * (len(self.duffle_stations) - 1))
+                               for step in range(601)]
+        self.duffle_heights = [station[0] for station in self.duffle_outline]
+
+    def _duffle_point(self, around, height, lift):
+        _, radius_x, radius_z, _ = self.duffle_outline[min(600, bisect.bisect_left(self.duffle_heights, height))]
+        sine, cosine = math.sin(around), math.cos(around)
+        rounding = (abs(sine) ** self.duffle_squareness
+                    + abs(cosine) ** self.duffle_squareness) ** (-1.0 / self.duffle_squareness)
+        return Vector((sine * (radius_x * rounding + lift), height, cosine * (radius_z * rounding + lift)))
+
+    def _duffle_patch(self, middle, half_angle, bottom, top, lift, columns, rows, corner=0.0):
+        shape = Shape()
+        half_height = (top - bottom) / 2.0
+        half_width = half_angle * 0.15
+        grid = []
+        for row in range(rows + 1):
+            line = []
+            for column in range(columns + 1):
+                across, up = column / columns * 2.0 - 1.0, row / rows * 2.0 - 1.0
+                edge = max(abs(across), abs(up))
+                if corner and up < 0.0:
+                    corner_x, corner_y = corner / half_width, corner / half_height
+                    beyond_x = max(0.0, (abs(across) - 1.0 + corner_x) / corner_x)
+                    beyond_y = max(0.0, (-up - 1.0 + corner_y) / corner_y)
+                    if beyond_x > 0.0 and beyond_y > 0.0:
+                        pull = max(beyond_x, beyond_y) / math.hypot(beyond_x, beyond_y)
+                        across = math.copysign(1.0 - corner_x + beyond_x * pull * corner_x, across)
+                        up = -(1.0 - corner_y + beyond_y * pull * corner_y)
+                stitched = 1.0 - 0.30 * bell(edge - 0.86, 0.05)
+                line.append(shape.add_point(self._duffle_point(middle + across * half_angle,
+                                                               (top + bottom) / 2.0 + up * half_height, lift), stitched))
+            grid.append(line)
+        for row in range(rows):
+            for column in range(columns):
+                shape.faces.append((grid[row][column], grid[row][column + 1],
+                                    grid[row + 1][column + 1], grid[row + 1][column]))
+        border = ([(0, column) for column in range(columns)] + [(row, columns) for row in range(rows)]
+                  + [(rows, column) for column in range(columns, 0, -1)] + [(row, 0) for row in range(rows, 0, -1)])
+        rims = []
+        for row, column in border:
+            raised = shape.points[grid[row][column]]
+            inward = Vector((raised.x, 0.0, raised.z)).normalized() * (lift + 0.008)
+            rims.append((shape.add_point(raised, 0.62), shape.add_point(raised - inward, 0.50)))
+        for (raised, sunk), (next_raised, next_sunk) in zip(rims, rims[1:] + rims[:1]):
+            shape.faces.append((raised, next_raised, next_sunk, sunk))
+        return shape
+
+    def _add_duffle_piece(self, name, shape, slot, mix_slot=None):
+        self._add_piece("torso", "duffle_" + name, shape, slot, mix_slot, stretch="torso", style="duffle")
+
+    def _build_duffle_torso(self):
+        self._prepare_duffle_surface()
+
+        def folds(around, height, progress):
+            looseness = max(0.0, min(1.0, (0.08 - height) / 0.22))
+            fold = math.sin(around * 5.0 + 0.6 + height * 4.0)
+            hem = bell(height + 0.126, 0.004)
+            return 0.0035 * looseness * fold - 0.0015 * hem, 1.0 + 0.07 * looseness * fold - 0.28 * hem
+        self._add_duffle_piece("coat", loft(self.duffle_stations, 40, 40, folds, self.duffle_squareness), "coat")
+
+        yokes = [self._duffle_patch(sign * 0.70, 0.56, 0.205, 0.345, 0.0060, 14, 10, 0.030) for sign in (1.0, -1.0)]
+        yokes.append(self._duffle_patch(math.pi, 1.30, 0.200, 0.345, 0.0060, 26, 10, 0.030))
+        self._add_duffle_piece("yoke", merged(yokes), "coat")
+        self._add_duffle_piece("placket", self._duffle_patch(0.0, 0.165, -0.146, 0.340, 0.0085, 8, 30), "coat")
+        pockets = [self._duffle_patch(sign * 0.74, 0.36, -0.118, 0.002, 0.0080, 12, 12, 0.024) for sign in (1.0, -1.0)]
+        bands = [self._duffle_patch(sign * 0.74, 0.365, -0.018, 0.005, 0.0105, 12, 3) for sign in (1.0, -1.0)]
+        self._add_duffle_piece("pockets", merged(pockets + bands), "coat")
+
+        for index, height in enumerate((0.165, 0.050)):
+            tabs = [self._duffle_patch(sign * 0.44, 0.125, height - 0.017, height + 0.017, 0.0100, 6, 6)
+                    for sign in (1.0, -1.0)]
+            self._add_duffle_piece("tabs_%d" % index, merged(tabs), "trim")
+            cords = []
+            for sign in (1.0, -1.0):
+                for strand in (-1.0, 1.0):
+                    path = [self._duffle_point(sign * 0.33 * (1.0 - step / 8), height + strand * 0.0042
+                                               * math.cos(math.pi * step / 5), 0.0125) for step in range(9)]
+                    cords.append(tube(path, [0.0038] * 9, 7))
+            cord = merged(cords)
+            cord.weights = [0.55 if self.random_generator.random() < 0.10 else 0.0 for _ in cord.points]
+            self._add_duffle_piece("cords_%d" % index, cord, "cord", "spark")
+            middle = self._duffle_point(0.0, height, 0.0225)
+            lean = Vector((0.0050, -0.027, 0.0))
+            steps = [step / 8 * 2.0 - 1.0 for step in range(9)]
+            toggle = tube([middle + lean * step for step in steps],
+                          [0.0108 * (1.0 - 0.30 * abs(step) ** 8) for step in steps], 14)
+            for point_index, point in enumerate(toggle.points):
+                across_axis = point - middle - lean * ((point - middle).dot(lean) / lean.dot(lean))
+                if across_axis.length > 1e-6:
+                    toggle.weights[point_index] = 0.80 * bell((across_axis.normalized()
+                                                               - Vector((-0.35, 0.0, 0.94))).length, 0.30)
+            self._add_duffle_piece("toggle_%d" % index, toggle, "trim", "spark")
+
+        self._build_duffle_hood()
+
+    def _hood_ring(self, spread, height, back_drop, front_radius, back_radius, lift_back, opening, steps):
+        path, radii = [], []
+        for step in range(steps):
+            around = opening + (math.tau - 2.0 * opening) * step / (steps - 1)
+            behind = (1.0 - math.cos(around)) / 2.0
+            path.append(Vector((math.sin(around) * spread, height + lift_back * behind,
+                                math.cos(around) * spread * 0.90 - back_drop * behind ** 2)))
+            radii.append(front_radius + (back_radius - front_radius) * behind)
+        return path, radii
+
+    def _build_duffle_hood(self):
+        path, radii = self._hood_ring(0.112, 0.340, 0.022, 0.020, 0.036, 0.022, 0.30, 34)
+        rim = tube(path, radii, 14, 1.0, facing=lambda point: (point.x, 0.0, point.z))
+        pouch = ellipsoid((0.0, 0.305, -0.132), (0.142, 0.082, 0.050), 30, 18)
+        tip = ellipsoid((0.0, 0.250, -0.140), (0.098, 0.080, 0.040), 26, 16)
+        self._add_duffle_piece("hood", fused([rim, pouch, tip], 0.0065, 2000), "coat")
+
+        path, radii = self._hood_ring(0.092, 0.352, 0.020, 0.018, 0.032, 0.022, 0.26, 60)
+        radii = [radius * (1.0 - 0.13 * bell((step % 6) - 3.0, 0.9)) for step, radius in enumerate(radii)]
+        lining = tube(path, radii, 14, 1.0, facing=lambda point: (point.x, 0.0, point.z),
+                      shade=lambda along, around: 0.72 + 0.28 * abs(math.sin(along * math.pi * 10.0)))
+        self._add_duffle_piece("lining", lining, "trim")
+
+    def _build_duffle_sleeves(self):
+        radius, length = self.arm_radius, self.upper_arm_length
+
+        def upper_folds(around, height, progress):
+            fold = bell(height + 0.155, 0.012) * math.sin(around * 2.0) + 0.6 * bell(height + 0.12, 0.012) * math.cos(around * 2.0)
+            return 0.0022 * fold, 1.0 + 0.10 * fold
+        upper = loft([(-length - 0.030, radius * 0.45, radius * 0.45, 0.0), (-length - 0.012, radius * 0.96, radius * 0.96, 0.0),
+                      (-length + 0.03, radius * 1.12, radius * 1.12, 0.0), (-0.09, radius * 1.15, radius * 1.17, 0.0),
+                      (-0.03, radius * 1.15, radius * 1.18, 0.0), (0.012, radius * 1.02, radius * 1.10, 0.0),
+                      (0.036, radius * 0.66, radius * 0.74, 0.0), (0.045, radius * 0.12, radius * 0.12, 0.0)],
+                     20, 24, upper_folds)
+        self._add_piece("upper_arm", "duffle_sleeve", upper, "coat", stretch="limb", style="duffle")
+
+        length = self.forearm_length
+
+        def hem(around, height, progress):
+            seam = bell(height + length - 0.022, 0.0035)
+            fold = bell(height + 0.035, 0.010) * math.cos(around * 2.0)
+            return 0.0020 * fold - 0.0014 * seam, 1.0 - 0.30 * seam + 0.10 * fold
+        lower = loft([(-length + 0.004, radius * 0.80, radius * 0.80, 0.0), (-length - 0.006, radius * 1.10, radius * 1.10, 0.0),
+                      (-length + 0.002, radius * 1.27, radius * 1.27, 0.0), (-length + 0.03, radius * 1.24, radius * 1.24, 0.0),
+                      (-0.06, radius * 1.16, radius * 1.16, 0.0), (0.0, radius * 1.09, radius * 1.09, 0.0),
+                      (0.034, radius * 0.74, radius * 0.74, 0.0), (0.046, radius * 0.12, radius * 0.12, 0.0)], 20, 30, hem)
+        self._add_piece("forearm", "duffle_sleeve", lower, "coat", stretch="limb", style="duffle")
 
     def _build_leg(self):
         radius, length = self.leg_radius, self.thigh_length
@@ -440,9 +595,18 @@ class ChildBuilder:
         self._build_head()
         self._build_arm()
         self._build_leg()
+        self._build_duffle_torso()
+        self._build_duffle_sleeves()
         for part, pieces in self.pieces.items():
-            self.occlusion.bake(pieces)
-            print(part, "triangles", sum(len(polygon.vertices) - 2 for piece in pieces for polygon in piece.data.polygons))
+            shared = [piece for piece in pieces if piece["style"] == "any"]
+            quilted = [piece for piece in pieces if piece["style"] == "quilted"]
+            duffle = [piece for piece in pieces if piece["style"] == "duffle"]
+            self.occlusion.bake(shared + quilted)
+            if duffle:
+                self.occlusion.bake(duffle, shared)
+            for style, styled in (("quilted", quilted), ("duffle", duffle)):
+                print(part, style, "triangles", sum(len(polygon.vertices) - 2 for piece in shared + styled
+                                                    for polygon in piece.data.polygons))
 
 
 bpy.ops.wm.read_factory_settings(use_empty=True)

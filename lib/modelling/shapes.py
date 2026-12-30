@@ -178,9 +178,9 @@ class OcclusionBaker:
             directions.append(Vector((math.cos(golden * index) * across, math.sin(golden * index) * across, height)))
         return directions
 
-    def bake(self, pieces):
+    def bake(self, pieces, bystanders=()):
         points, faces = [], []
-        for piece in pieces:
+        for piece in [*pieces, *bystanders]:
             offset = len(points)
             points += [vertex.co + piece.location for vertex in piece.data.vertices]
             faces += [[index + offset for index in polygon.vertices] for polygon in piece.data.polygons]

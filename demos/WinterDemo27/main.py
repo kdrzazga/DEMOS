@@ -12,10 +12,11 @@ from lib import Globals
 from lib.pygame_demo import PygameDemo
 from lib.winter_demo.land import Land
 from lib.winter_demo.snow import Snow
-from lib.winter_demo.snowman import Snowman
+from lib.winter_demo.snowman2 import Snowman2, Snowman2Models
 from lib.winter_demo.vector_math import clamp01, ease
 from demos.WinterDemo27.forest import Forest
 from lib.people.child import Child
+from lib.people.cloth import HerringboneCloth, NordicCloth
 from lib.people.snowball_fight import SnowballFight
 from lib.people.footprints import Footprints
 from demos.WinterDemo27.stomped_caption import CaptionStomp, StompedCaption
@@ -200,6 +201,7 @@ class WinterDemo27(PygameDemo):
 
     def _create_snowman_arc(self):
         center_x, center_z = self.clearing_spot
+        models = Snowman2Models()
         random_generator = random.Random(self.snowman_seed)
         snowmen = []
         for index in range(self.snowman_count):
@@ -210,19 +212,22 @@ class WinterDemo27(PygameDemo):
                                                                   1.0 + self.snowman_height_spread)
             ground = self.land.surface_height(x, z) - self.snowman_sink * scale
             ball_count = 2 if index in self.two_ball_snowmen else 3
-            snowmen.append(Snowman(x, z, ground, scale=scale, facing=math.degrees(angle) + 180.0,
-                                   ball_count=ball_count, with_hat=index not in self.hatless_snowmen))
-        for snowman in sorted(snowmen, key=Snowman.height, reverse=True)[:self.noseless_tallest_count]:
+            snowmen.append(Snowman2(x, z, ground, models, scale=scale, facing=math.degrees(angle) + 180.0,
+                                   ball_count=ball_count, with_hat=index not in self.hatless_snowmen,
+                                    seed=index))
+        for snowman in sorted(snowmen, key=Snowman2.height, reverse=True)[:self.noseless_tallest_count]:
             snowman.with_nose = False
         return snowmen
 
     def _create_children(self):
         placements = (((-0.6, 1.2), (3.4, -1.4), "right",
                        dict(coat_color=(0.80, 0.16, 0.14), trouser_color=(0.16, 0.22, 0.45),
-                            cap_color=(0.95, 0.80, 0.20), mitten_color=(0.20, 0.55, 0.25), build=0.8, seed=1)),
+                            cap_color=(0.95, 0.80, 0.20), mitten_color=(0.20, 0.55, 0.25), build=0.8, seed=1,
+                            cloth=NordicCloth((0.96, 0.95, 0.91)))),
                       ((3.4, -1.4), (-0.6, 1.2), "left",
-                       dict(coat_color=(0.18, 0.42, 0.78), trouser_color=(0.25, 0.25, 0.28),
-                            cap_color=(0.85, 0.20, 0.45), mitten_color=(0.90, 0.85, 0.30), build=1.0, seed=2)),
+                       dict(coat_color=(0.46, 0.37, 0.28), trouser_color=(0.25, 0.25, 0.28),
+                            cap_color=(0.85, 0.20, 0.45), mitten_color=(0.90, 0.85, 0.30), build=1.0, seed=2,
+                            coat_style="duffle", cloth=HerringboneCloth())),
                       ((2.6, 2.4), (-0.6, 1.2), "right",
                        dict(coat_color=(0.82, 0.16, 0.62), trouser_color=(0.45, 0.20, 0.18),
                             cap_color=(0.20, 0.30, 0.70), mitten_color=(0.85, 0.30, 0.15), build=1.35,

@@ -1,5 +1,6 @@
 import numpy
 from OpenGL.GL import *
+from OpenGL.GLU import gluBuild2DMipmaps
 
 
 def merge_pieces(pieces):
@@ -8,6 +9,45 @@ def merge_pieces(pieces):
     offsets = numpy.cumsum([0] + [len(piece[0]) for piece in pieces[:-1]])
     indices = numpy.concatenate([piece[3] + offset for piece, offset in zip(pieces, offsets)]).astype(numpy.uint32)
     return positions, normals, colors, indices
+
+
+def create_repeating_texture(pixels):
+    texture = glGenTextures(1)
+    glBindTexture(GL_TEXTURE_2D, texture)
+    glPixelStorei(GL_UNPACK_ALIGNMENT, 1)
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR)
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR)
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT)
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT)
+    height, width = pixels.shape[:2]
+    gluBuild2DMipmaps(GL_TEXTURE_2D, GL_RGB, width, height, GL_RGB, GL_UNSIGNED_BYTE, pixels.tobytes())
+    glBindTexture(GL_TEXTURE_2D, 0)
+    return texture
+
+
+def compile_textured_mesh(positions, normals, colors, texture_coordinates, texture):
+    glEnableClientState(GL_VERTEX_ARRAY)
+    glEnableClientState(GL_NORMAL_ARRAY)
+    glEnableClientState(GL_COLOR_ARRAY)
+    glEnableClientState(GL_TEXTURE_COORD_ARRAY)
+    glVertexPointer(3, GL_FLOAT, 0, positions)
+    glNormalPointer(GL_FLOAT, 0, normals)
+    glColorPointer(3, GL_FLOAT, 0, colors)
+    glTexCoordPointer(2, GL_FLOAT, 0, texture_coordinates)
+    display_list = glGenLists(1)
+    glNewList(display_list, GL_COMPILE)
+    glEnable(GL_TEXTURE_2D)
+    glTexEnvi(GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, GL_MODULATE)
+    glBindTexture(GL_TEXTURE_2D, texture)
+    glDrawArrays(GL_TRIANGLES, 0, len(positions))
+    glBindTexture(GL_TEXTURE_2D, 0)
+    glDisable(GL_TEXTURE_2D)
+    glEndList()
+    glDisableClientState(GL_TEXTURE_COORD_ARRAY)
+    glDisableClientState(GL_COLOR_ARRAY)
+    glDisableClientState(GL_NORMAL_ARRAY)
+    glDisableClientState(GL_VERTEX_ARRAY)
+    return display_list
 
 
 def compile_mesh(positions, normals, colors, indices):

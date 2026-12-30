@@ -71,7 +71,6 @@ class PresentFinale:
             self._begin(since_start)
         if not self.reaching and playing_for >= self.reach_time:
             self.reaching = True
-            self.gathering.open_present()
             self.present.rattle()
         if not self.present.opened() and playing_for >= self.open_time:
             self._open_present()

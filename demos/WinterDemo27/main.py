@@ -359,6 +359,8 @@ class WinterDemo27(PygameDemo):
     def _reveal_scene(self):
         if self.reveal_path is None:
             self.reveal_path = self._build_reveal_path()
+            self.fox_outings.run_behind_snowmen(self.clearing_spot, self.snowman_arc_radius,
+                                                self.elapsed + self.reveal_approach)
         self.eye, self.target = self.reveal_path.view(self._story_time() - self.caption_stomp.leave_time)
         leaning_for = self._leaning_for()
         if leaning_for > 0.0:

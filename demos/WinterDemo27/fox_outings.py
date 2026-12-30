@@ -56,10 +56,12 @@ class FoxOutings:
         self.widest_look_up = 10.0
         self.head_turn_speed = 150.0
         self.glance_period = 5.0
+        self.run_delay = 1.3
+        self.run_speed = 7.5
         self.head_turn = 0.0
         self.fox = Fox(0.0, 0.0, 0.0, size=1.2)
         self.paw_prints = PawPrints(self._ground_height, size=1.3)
-        self.routes = (self._across_path(), self._past_hut())
+        self.routes = [self._across_path(), self._past_hut()]
         self.route = None
         self.steps_taken = 0
 
@@ -80,6 +82,19 @@ class FoxOutings:
         waypoints = [(self.hut.x + right[0] * aside + ahead[0] * front, self.hut.z + right[1] * aside + ahead[1] * front)
                      for aside, front in right_and_ahead_of_hut]
         return FoxRoute(waypoints, 19.5, 2.2, stride_length=0.95, stride_reach=1.25, glance_width=35.0)
+
+    def run_behind_snowmen(self, clearing_spot, snowman_arc_radius, fly_by_start):
+        gap_behind_snowmen = 4.8
+        first_angle, last_angle, waypoint_count = 122.0, 215.0, 8
+        deeper_into_wood = ((-8.6, -7.4), (-10.9, -6.7), (-14.7, -8.0))
+        radius = snowman_arc_radius + gap_behind_snowmen
+        waypoints = []
+        for index in range(waypoint_count):
+            angle = math.radians(first_angle + (last_angle - first_angle) * index / (waypoint_count - 1))
+            waypoints.append((clearing_spot[0] + math.sin(angle) * radius, clearing_spot[1] + math.cos(angle) * radius))
+        waypoints += [(clearing_spot[0] + aside, clearing_spot[1] + ahead) for aside, ahead in deeper_into_wood]
+        self.routes.append(FoxRoute(waypoints, fly_by_start + self.run_delay, self.run_speed,
+                                    stride_length=1.8, stride_reach=1.7))
 
     def _ground_height(self, x, z):
         offset = [place - end for place, end in zip((x, z), self.path.spot(0.0))]

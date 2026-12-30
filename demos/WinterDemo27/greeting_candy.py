@@ -60,6 +60,9 @@ class GreetingCandy:
             return 0.0
         return 0.5 - 0.5 * math.cos(math.tau * blinks_done)
 
+    def blinking_ends(self):
+        return self.flight_time + self.blink_delay + self.blink_count * self.blink_period
+
     def update(self, since_launch):
         self.visible = self.path is not None and since_launch >= 0.0
         if not self.visible:

@@ -1,5 +1,6 @@
 import math
 
+from demos.WinterDemo27.closing_words import ClosingWords
 from demos.WinterDemo27.greeting_candy import GreetingCandy
 from demos.WinterDemo27.held_candy_cane import HeldCandyCane
 from demos.WinterDemo27.lifted_lollipop import LiftedLollipop
@@ -34,6 +35,7 @@ class PresentFinale:
         self.eye_clearance = 0.8
         self.burst = SweetBurst(self.sweet_count - 1, ground_height, seed=34)
         self.greeting = GreetingCandy(font_path, field_of_view, aspect)
+        self.closing_words = ClosingWords()
         self.view = None
         self.forward_angle = 0.0
         self.ribbon = PulledRibbon(present, ground_height)
@@ -44,6 +46,7 @@ class PresentFinale:
     def prepare(self):
         self.burst.prepare()
         self.greeting.prepare()
+        self.closing_words.prepare()
         LiftedLollipop(None).prepare()
         HeldCandyCane(None, None, 0.0).prepare()
 
@@ -107,6 +110,7 @@ class PresentFinale:
             held_sweet.update(self.gathering.sweets_held_for())
         self.burst.update(since_opening)
         self.greeting.update(since_opening - self.greeting_delay)
+        self.closing_words.update(since_opening - self.greeting_delay - self.greeting.blinking_ends())
 
     def covers_screen(self):
         return self.greeting.arrived
@@ -118,3 +122,4 @@ class PresentFinale:
                 held_sweet.draw()
             self.burst.draw()
         self.greeting.draw()
+        self.closing_words.draw()

@@ -118,11 +118,12 @@ class WinterDemo27(PygameDemo):
         self.thanks_printed = False
         self.eye = (0.0, self.sway_height, self.sway_radius)
         self.target = self.look_at
-        self._load_music()
         self._init_gl()
+        self.render_paused()
+        pygame.display.flip()
+        self._load_music()
         self._build_scenery()
-        self._start_music()
-        self.clock.tick()
+        self.synchronized_start = True
 
     def _build_scenery(self):
         self.land = Land(extent=200.0, resolution=100, seed=7, stretch=7.0)
@@ -216,7 +217,7 @@ class WinterDemo27(PygameDemo):
         except pygame.error:
             pass
 
-    def _start_music(self):
+    def start_music(self):
         try:
             pygame.mixer.music.play()
         except pygame.error:
@@ -424,17 +425,15 @@ class WinterDemo27(PygameDemo):
         if ending_darkness > 0.0:
             self._draw_fade_to_black(ending_darkness)
 
-    def on_pause(self):
-        try:
-            pygame.mixer.music.pause()
-        except pygame.error:
-            pass
-
-    def on_start(self):
-        try:
-            pygame.mixer.music.unpause()
-        except pygame.error:
-            pass
+    def warm_up(self):
+        self._draw()
+        self.logo.draw(1.0)
+        for placed_letter in self.ice_caption.placed_letters:
+            placed_letter.draw(0.0)
+        for walker in self.penguin_parade.walkers:
+            walker.penguin.draw()
+        self.sky_sleigh.ride.draw()
+        self.sky_present.prepare()
 
     def step(self):
         delta_seconds = self.clock.get_time() / 1000.0

@@ -4,11 +4,11 @@ build_start = datetime.now()
 
 root = "D:/code/DEMOS/"
 icon_path = root + "icons/" + "WinterDemo26.png"   # .png or .ico both work
-exe_name = "WinterDemo26"   # -> dist/<exe_name>.exe
+exe_name = "RetroNeons"   # -> dist/<exe_name>.exe
 excluded_dirs = (root + "demos/amiga", root + "demos/demo1", root + "demos/divided", root + "demos/forty_five"
-                 , root + "demos/jack", root + "demos/morph", root + "demos/pc45"
+                 , root + "demos/homm", root + "demos/jack", root + "demos/morph", root + "demos/pc45"
                  , root + "demos/petscii"
-                 , root + "demos/pixeloveole3", root + "demos/retro_glasses", root + "demos/retro_neons"
+                 , root + "demos/pixeloveole3", root + "demos/retro_glasses", root + "demos/WinterDemo26", root + "demos/WinterDemo27"
                  , root + "demos/retrosfera10")
 splash_image = root + "screens/splash_winter.png"
 

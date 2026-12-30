@@ -1,6 +1,6 @@
 import pygame
 from pygame.locals import DOUBLEBUF, FULLSCREEN, KEYDOWN, K_ESCAPE, MOUSEBUTTONDOWN, OPENGL, QUIT
-from OpenGL.GL import GL_COLOR_BUFFER_BIT, glClear, glViewport
+from OpenGL.GL import GL_COLOR_BUFFER_BIT, glClear, glFinish, glViewport
 
 from lib.base_demo import BaseDemo
 
@@ -53,6 +53,10 @@ class PygameDemo(BaseDemo):
 
         self.clock = pygame.time.Clock()
         self.running = False
+        self.synchronized_start = False
+        self.warm_up_frames = 10
+        self.music_wait_limit = 20000
+        self.music_requested_at = None
 
         self.setup()
         if self.paused:
@@ -76,12 +80,55 @@ class PygameDemo(BaseDemo):
         """Called once at construction when the demo starts paused. Override to
         e.g. pause music that autostarted."""
 
+    def warm_up(self):
+        glClear(GL_COLOR_BUFFER_BIT)
+
+    def start_music(self):
+        pass
+
+    # ---- synchronized start ---------------------------------------------
+    def _waiting_to_start(self):
+        if not self.synchronized_start:
+            return False
+        if self.warm_up_frames > 0:
+            self.warm_up()
+            glFinish()
+            self.warm_up_frames -= 1
+            return True
+        if self.paused:
+            return True
+        if self.music_requested_at is None:
+            self.start_music()
+            self.music_requested_at = pygame.time.get_ticks()
+            return True
+        if self._music_flowing() or self._music_unavailable():
+            self.synchronized_start = False
+            self.clock.tick()
+        return self.synchronized_start
+
+    def _music_flowing(self):
+        try:
+            pygame.mixer.music.pause()
+            mixed_milliseconds = pygame.mixer.music.get_pos()
+            pygame.mixer.music.unpause()
+            return mixed_milliseconds > 0
+        except pygame.error:
+            return False
+
+    def _music_unavailable(self):
+        if pygame.time.get_ticks() - self.music_requested_at >= self.music_wait_limit:
+            return True
+        try:
+            return not pygame.mixer.music.get_busy()
+        except pygame.error:
+            return True
+
     # ---- main loop ------------------------------------------------------
     def run(self):
         self.running = True
         while self.running:
             self._process_events()
-            if self.paused:
+            if self._waiting_to_start() or self.paused:
                 self.render_paused()
             else:
                 self.step()

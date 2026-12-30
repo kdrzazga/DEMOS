@@ -127,6 +127,10 @@ class SkyPresent:
         glEndList()
         return display_list
 
+    def prepare(self):
+        if self.display_list is None:
+            self.display_list = self._compile()
+
     def _trail_alpha(self, born):
         taper = 1.0 - self.trail_taper * min(1.0, (self.since_launch - born) / self.flight_time)
         return taper * max(0.0, 1.0 - self.landed_for / self.trail_fade)
@@ -158,8 +162,7 @@ class SkyPresent:
             splash.draw()
         if not self.launched():
             return
-        if self.display_list is None:
-            self.display_list = self._compile()
+        self.prepare()
         progress = self._progress()
         glPushMatrix()
         glTranslatef(*self.position)

@@ -26,6 +26,8 @@ from demos.WinterDemo27.camera_path import CameraPath
 from demos.WinterDemo27.camera_tour import CameraTour
 from demos.WinterDemo27.ice_caption import IceCaption
 from demos.WinterDemo27.snowman_target import SnowmanTarget
+from demos.WinterDemo27.snow_hill import SnowHill
+from demos.WinterDemo27.sled_party import SledParty
 from demos.WinterDemo27.penguin_parade import PenguinParade
 from demos.WinterDemo27.sky_sleigh import SkySleighGlide
 from demos.WinterDemo27.sky_present import SkyPresent
@@ -63,6 +65,10 @@ class WinterDemo27(PygameDemo):
         self.hut_size = 1.2
         self.hut_facing = -44.0
         self.hut_lift = 0.35
+        self.hill_spot = (-31.0, -35.0)
+        self.hill_heading = 45.0
+        self.first_sled_ride = 6.0
+        self.sledder_scale = 1.3
         self.caption_center = (1.7, 8.5)
         self.reveal_approach = 2.5
         self.reveal_along_snowmen = 5.0
@@ -149,6 +155,8 @@ class WinterDemo27(PygameDemo):
         self.forest = Forest(self.land, self.clearing_spot)
         self.gingerbread_hut = GingerbreadHut(*self.hut_spot, self.land.surface_height(*self.hut_spot) + self.hut_lift,
                                               size=self.hut_size, facing=self.hut_facing)
+        self.snow_hill = SnowHill(self.hill_spot, self.hill_heading, self.land, seed=27)
+        self.sled_party = SledParty(self.snow_hill, self._create_sledders(), self.first_sled_ride)
         self.snowmen = self._create_snowman_arc()
         self.snowball_fight = SnowballFight(self._create_children(), self.land.surface_height,
                                             self.meadow_center, seed=27)
@@ -227,25 +235,33 @@ class WinterDemo27(PygameDemo):
             snowman.with_nose = False
         return snowmen
 
+    def _child_looks(self):
+        return (dict(coat_color=(0.80, 0.16, 0.14), trouser_color=(0.16, 0.22, 0.45),
+                     cap_color=(0.95, 0.80, 0.20), mitten_color=(0.20, 0.55, 0.25), build=0.8, seed=1,
+                     cloth=NordicCloth((0.96, 0.95, 0.91)), egg_head=1.0),
+                dict(coat_color=(0.46, 0.37, 0.28), trouser_color=(0.25, 0.25, 0.28),
+                     cap_color=(0.85, 0.20, 0.45), mitten_color=(0.90, 0.85, 0.30), build=1.0, seed=2,
+                     coat_style="duffle", cloth=HerringboneCloth()),
+                dict(coat_color=(0.82, 0.16, 0.62), trouser_color=(0.45, 0.20, 0.18),
+                     cap_color=(0.20, 0.30, 0.70), mitten_color=(0.85, 0.30, 0.15), build=1.35,
+                     size=1.1, seed=3, hair_color=(0.74, 0.22, 0.07), freckles=True))
+
     def _create_children(self):
-        placements = (((-0.6, 1.2), (3.4, -1.4), "right",
-                       dict(coat_color=(0.80, 0.16, 0.14), trouser_color=(0.16, 0.22, 0.45),
-                            cap_color=(0.95, 0.80, 0.20), mitten_color=(0.20, 0.55, 0.25), build=0.8, seed=1,
-                            cloth=NordicCloth((0.96, 0.95, 0.91)), egg_head=1.0)),
-                      ((3.4, -1.4), (-0.6, 1.2), "left",
-                       dict(coat_color=(0.46, 0.37, 0.28), trouser_color=(0.25, 0.25, 0.28),
-                            cap_color=(0.85, 0.20, 0.45), mitten_color=(0.90, 0.85, 0.30), build=1.0, seed=2,
-                            coat_style="duffle", cloth=HerringboneCloth())),
-                      ((2.6, 2.4), (-0.6, 1.2), "right",
-                       dict(coat_color=(0.82, 0.16, 0.62), trouser_color=(0.45, 0.20, 0.18),
-                            cap_color=(0.20, 0.30, 0.70), mitten_color=(0.85, 0.30, 0.15), build=1.35,
-                            size=1.1, seed=3, hair_color=(0.74, 0.22, 0.07), freckles=True)))
+        placements = (((-0.6, 1.2), (3.4, -1.4), "right"),
+                      ((3.4, -1.4), (-0.6, 1.2), "left"),
+                      ((2.6, 2.4), (-0.6, 1.2), "right"))
         children = []
-        for (x, z), (look_x, look_z), throwing_side, look in placements:
+        for ((x, z), (look_x, look_z), throwing_side), look in zip(placements, self._child_looks()):
             facing = math.degrees(math.atan2(look_x - x, look_z - z))
             child = Child(x, self.land.surface_height(x, z), z, facing=facing, **look)
             children.append((child, throwing_side))
         return children
+
+    def _create_sledders(self):
+        sledders = [Child(0.0, 0.0, 0.0, **look) for look in self._child_looks()]
+        for sledder in sledders:
+            sledder.size *= self.sledder_scale
+        return sledders
 
     def _load_music(self):
         try:
@@ -462,6 +478,9 @@ class WinterDemo27(PygameDemo):
         self.logo.draw(self._logo_opacity())
         self.forest.draw()
         self.gingerbread_hut.draw()
+        self.snow_hill.draw()
+        if self.sled_party.in_view(self.eye, self.target):
+            self.sled_party.draw()
         for snowman in self.snowmen:
             snowman.draw()
         self.snowball_fight.draw()
@@ -478,6 +497,7 @@ class WinterDemo27(PygameDemo):
         for walker in self.penguin_parade.walkers:
             walker.penguin.draw()
         self.sky_sleigh.ride.draw()
+        self.sled_party.draw()
         self.sky_present.prepare()
         self.finale.prepare()
 
@@ -513,6 +533,7 @@ class WinterDemo27(PygameDemo):
         self.snow.update(delta_seconds)
         self.snowball_fight.update(delta_seconds)
         self._play_scene()
+        self.sled_party.update(self.elapsed)
         self.ice_caption.update(self._ice_caption_for(), delta_seconds)
         self.penguin_parade.update(self._leaning_for(), self.eye)
         self.sky_sleigh.update(self._leaning_for() - self.sleigh_delay, delta_seconds)

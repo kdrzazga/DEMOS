@@ -54,8 +54,10 @@ class CameraTour:
         self.finale_start = None
         self.finale_view = None
         self.finale_approach = 3.5
-        self.sway_reach = (0.9, 0.22)
-        self.sway_period = 8.0
+        self.sway_left = 4.0
+        self.sway_right = 0.9
+        self.sway_upward = 0.22
+        self.sway_period = 7.0
         self.sway_fade = 2.0
 
     def _on_ground(self, spot):
@@ -76,9 +78,9 @@ class CameraTour:
         strength = ease(swaying_for / self.sway_fade)
         phase = math.tau * swaying_for / self.sway_period
         eye, target = view
-        sideways, upward = self.sway_reach
-        swayed_eye = (eye[0] + sideways * strength * math.sin(phase),
-                      eye[1] + upward * strength * math.sin(phase * 2.0), eye[2])
+        sideways = (self.sway_right - self.sway_left + (self.sway_right + self.sway_left) * math.sin(phase)) / 2.0
+        swayed_eye = (eye[0] + sideways * strength,
+                      eye[1] + self.sway_upward * strength * math.sin(phase * 2.0), eye[2])
         return swayed_eye, target
 
     def view(self, since_start, front_view):

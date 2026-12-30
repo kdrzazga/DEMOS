@@ -10,6 +10,7 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..",
 
 from lib import Globals
 from lib.pygame_demo import PygameDemo
+from lib.winter_demo.gingerbread_hut import GingerbreadHut
 from lib.winter_demo.land import Land
 from lib.winter_demo.snow import Snow
 from lib.winter_demo.snowman2 import Snowman2, Snowman2Models
@@ -56,7 +57,12 @@ class WinterDemo27(PygameDemo):
         self.two_ball_snowmen = (2, 7)
         self.hatless_snowmen = (0, 4, 8)
         self.noseless_tallest_count = 2
+        self.hat_band_colors = {6: (0.78, 0.12, 0.14)}
         self.snowman_seed = 10
+        self.hut_spot = (28.0, -8.0)
+        self.hut_size = 1.2
+        self.hut_facing = -44.0
+        self.hut_lift = 0.35
         self.caption_center = (1.7, 8.5)
         self.reveal_approach = 2.5
         self.reveal_along_snowmen = 5.0
@@ -141,6 +147,8 @@ class WinterDemo27(PygameDemo):
     def _build_scenery(self):
         self.land = Land(extent=200.0, resolution=100, seed=7, stretch=7.0)
         self.forest = Forest(self.land, self.clearing_spot)
+        self.gingerbread_hut = GingerbreadHut(*self.hut_spot, self.land.surface_height(*self.hut_spot) + self.hut_lift,
+                                              size=self.hut_size, facing=self.hut_facing)
         self.snowmen = self._create_snowman_arc()
         self.snowball_fight = SnowballFight(self._create_children(), self.land.surface_height,
                                             self.meadow_center, seed=27)
@@ -214,7 +222,7 @@ class WinterDemo27(PygameDemo):
             ball_count = 2 if index in self.two_ball_snowmen else 3
             snowmen.append(Snowman2(x, z, ground, models, scale=scale, facing=math.degrees(angle) + 180.0,
                                    ball_count=ball_count, with_hat=index not in self.hatless_snowmen,
-                                    seed=index))
+                                    seed=index, band_color=self.hat_band_colors.get(index)))
         for snowman in sorted(snowmen, key=Snowman2.height, reverse=True)[:self.noseless_tallest_count]:
             snowman.with_nose = False
         return snowmen
@@ -223,7 +231,7 @@ class WinterDemo27(PygameDemo):
         placements = (((-0.6, 1.2), (3.4, -1.4), "right",
                        dict(coat_color=(0.80, 0.16, 0.14), trouser_color=(0.16, 0.22, 0.45),
                             cap_color=(0.95, 0.80, 0.20), mitten_color=(0.20, 0.55, 0.25), build=0.8, seed=1,
-                            cloth=NordicCloth((0.96, 0.95, 0.91)))),
+                            cloth=NordicCloth((0.96, 0.95, 0.91)), egg_head=1.0)),
                       ((3.4, -1.4), (-0.6, 1.2), "left",
                        dict(coat_color=(0.46, 0.37, 0.28), trouser_color=(0.25, 0.25, 0.28),
                             cap_color=(0.85, 0.20, 0.45), mitten_color=(0.90, 0.85, 0.30), build=1.0, seed=2,
@@ -231,7 +239,7 @@ class WinterDemo27(PygameDemo):
                       ((2.6, 2.4), (-0.6, 1.2), "right",
                        dict(coat_color=(0.82, 0.16, 0.62), trouser_color=(0.45, 0.20, 0.18),
                             cap_color=(0.20, 0.30, 0.70), mitten_color=(0.85, 0.30, 0.15), build=1.35,
-                            size=1.1, seed=3)))
+                            size=1.1, seed=3, hair_color=(0.74, 0.22, 0.07), freckles=True)))
         children = []
         for (x, z), (look_x, look_z), throwing_side, look in placements:
             facing = math.degrees(math.atan2(look_x - x, look_z - z))
@@ -453,6 +461,7 @@ class WinterDemo27(PygameDemo):
         self.caption_stomp.caption_footprints.draw(self._caption_highlight())
         self.logo.draw(self._logo_opacity())
         self.forest.draw()
+        self.gingerbread_hut.draw()
         for snowman in self.snowmen:
             snowman.draw()
         self.snowball_fight.draw()

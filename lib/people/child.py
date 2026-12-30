@@ -14,7 +14,8 @@ from lib.people.joint_transform import (chain, gl_matrix, rotation_x, rotation_y
 
 class Child:
     def __init__(self, x, y, z, coat_color, trouser_color, cap_color, mitten_color,
-                 size=1.0, build=1.0, facing=0.0, seed=0, coat_style="quilted", cloth=None):
+                 size=1.0, build=1.0, facing=0.0, seed=0, coat_style="quilted", cloth=None,
+                 hair_color=None, freckles=False, egg_head=0.0):
         self.x = x
         self.y = y
         self.z = z
@@ -39,6 +40,15 @@ class Child:
                                                         (0.66, 0.47, 0.34)))
         self.hair_color = self.random_generator.choice(((0.85, 0.66, 0.32), (0.40, 0.24, 0.12),
                                                         (0.14, 0.10, 0.08), (0.62, 0.30, 0.14)))
+        if hair_color is not None:
+            self.hair_color = hair_color
+        self.freckle_color = (0.76, 0.50, 0.36)
+        self.freckles = freckles
+        self.egg_head = egg_head
+        self.egg_lengthening = 0.20
+        self.egg_chin_narrowing = 0.30
+        self.egg_crown_narrowing = 0.05
+        self.egg_widest_height = 0.21
         self.blush_color = (0.92, 0.55, 0.50)
         self.eye_color = (0.05, 0.05, 0.06)
         self.spark_color = (0.95, 0.95, 0.97)
@@ -85,9 +95,10 @@ class Child:
 
     def _compile_parts(self):
         plain_pieces, cloth_pieces = {}, {}
+        worn_styles = {"any", self.coat_style} | ({"freckles"} if self.freckles else set())
         with numpy.load(self.model_path) as model:
             for index in range(len(model["parts"])):
-                if str(model["styles"][index]) not in ("any", self.coat_style):
+                if str(model["styles"][index]) not in worn_styles:
                     continue
                 is_cloth = self.cloth is not None and str(model["slots"][index]) == "coat"
                 pieces_by_part = cloth_pieces if is_cloth else plain_pieces
@@ -127,6 +138,25 @@ class Child:
         is_mitten = str(model["slots"][index]) == "mitten" and str(model["stretches"][index]) == "none"
         return "hand" if part_name == "forearm" and is_mitten else part_name
 
+    def _egg_width(self, heights):
+        climb = numpy.clip(heights / self.egg_widest_height, 0.0, 1.0)
+        chin_width = 1.0 - self.egg_chin_narrowing * self.egg_head
+        crown_width = 1.0 - self.egg_crown_narrowing * self.egg_head
+        width = chin_width + (crown_width - chin_width) * climb * climb * (3.0 - 2.0 * climb)
+        widening = (crown_width - chin_width) * 6.0 * climb * (1.0 - climb) / self.egg_widest_height
+        return width, widening
+
+    def _egg_shaped(self, positions, normals):
+        x, y, z = positions.T
+        normal_x, normal_y, normal_z = normals.T
+        width, widening = self._egg_width(y)
+        length = 1.0 + self.egg_lengthening * self.egg_head
+        shaped = numpy.column_stack((x * width, y * length, z * width))
+        turned = numpy.column_stack((normal_x / width,
+                                     (normal_y - widening / width * (x * normal_x + z * normal_z)) / length,
+                                     normal_z / width))
+        return shaped, turned / numpy.linalg.norm(turned, axis=1, keepdims=True)
+
     def _fitted_piece(self, model, index):
         vertices = model["vertices_%d" % index]
         positions, normals, shades, weights = numpy.split(vertices, (3, 6, 7), axis=1)
@@ -138,6 +168,8 @@ class Child:
             positions = positions * stretch
             normals = normals / stretch
             normals = normals / numpy.linalg.norm(normals, axis=1, keepdims=True)
+        if self.egg_head and str(model["parts"][index]) == "head":
+            positions, normals = self._egg_shaped(positions, normals)
         main_color = self._slot_color(model["slots"][index])
         mix_color = self._slot_color(model["mix_slots"][index])
         colors = (main_color + (mix_color - main_color) * weights) * shades

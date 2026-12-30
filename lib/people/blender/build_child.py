@@ -42,7 +42,7 @@ class ChildBuilder:
                                "button": (0.08, 0.19, 0.35), "boot": (0.20, 0.14, 0.11),
                                "pompom": (0.94, 0.94, 0.96), "skin": (0.93, 0.76, 0.64), "hair": (0.40, 0.24, 0.12),
                                "blush": (0.92, 0.55, 0.50), "eye": (0.05, 0.05, 0.06), "spark": (0.95, 0.95, 0.97),
-                               "mouth": (0.55, 0.18, 0.18), "trim": (0.07, 0.10, 0.22),
+                               "mouth": (0.55, 0.18, 0.18), "freckle": (0.76, 0.50, 0.36), "trim": (0.07, 0.10, 0.22),
                                "cord": (0.08, 0.09, 0.16)}
         self.materials = {}
         self.pieces = {name: [] for name in self.part_places}
@@ -249,6 +249,23 @@ class ChildBuilder:
         self._add_piece("head", "teeth", self._face_patch(0.19, lambda x: -0.405 + 0.032 * x * x,
                                                           lambda x: -0.405 + 0.032 * x * x - 0.038 * (1.0 - x ** 4), 0.0050),
                         "spark", stretch="head")
+
+    def _build_freckles(self):
+        generator = random.Random(5)
+        corners = 7
+        spots = []
+        while len(spots) < 30:
+            x, y = generator.uniform(-0.66, 0.66), generator.uniform(-0.34, -0.07)
+            on_cheek = (abs(abs(x) - 0.43) / 0.23) ** 2 + ((y + 0.20) / 0.13) ** 2 < 1.0
+            if on_cheek and all(math.hypot(x - other_x, y - other_y) > 0.062 for other_x, other_y, _ in spots):
+                spots.append((x, y, generator.uniform(0.017, 0.030)))
+        freckles = Shape()
+        for x, y, size in spots:
+            ring = [freckles.add_point(self._on_face(x + size * math.cos(math.tau * corner / corners),
+                                                     y + size * math.sin(math.tau * corner / corners), 0.0005))
+                    for corner in range(corners)]
+            freckles.close_ring(ring, self._on_face(x, y, 0.0015))
+        self._add_piece("head", "freckles", freckles, "freckle", stretch="head", style="freckles")
 
     def _face_patch(self, half_width, upper, lower, lift):
         shape = Shape()
@@ -597,6 +614,7 @@ class ChildBuilder:
         self._build_leg()
         self._build_duffle_torso()
         self._build_duffle_sleeves()
+        self._build_freckles()
         for part, pieces in self.pieces.items():
             shared = [piece for piece in pieces if piece["style"] == "any"]
             quilted = [piece for piece in pieces if piece["style"] == "quilted"]

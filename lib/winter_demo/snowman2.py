@@ -20,13 +20,15 @@ class Snowman2Models:
 
 class Snowman2(Snowman):
     def __init__(self, x, z, ground_height, models, scale=1.0, facing=0.0, ball_count=3, with_hat=True, with_nose=True,
-                 seed=0):
+                 seed=0, band_color=None):
         super().__init__(x, z, ground_height, scale, facing, ball_count, with_hat, with_nose)
         self.models = models
         self.snow_color = (0.70, 0.74, 0.80)
         self.random_generator = random.Random(seed)
         self.band_color = self.random_generator.choice(((0.78, 0.12, 0.14), (0.12, 0.45, 0.24), (0.16, 0.30, 0.68),
                                                         (0.55, 0.20, 0.58), (0.92, 0.68, 0.16)))
+        if band_color is not None:
+            self.band_color = band_color
         self.colors = {"snow": self.snow_color, "snow_shadow": (0.46, 0.57, 0.74), "coal": (0.07, 0.07, 0.09),
                        "carrot": self.nose_color, "carrot_tip": (0.80, 0.34, 0.07), "bark": (0.34, 0.22, 0.11),
                        "bark_light": (0.55, 0.42, 0.28), "hat": (0.11, 0.11, 0.14), "band": self.band_color}

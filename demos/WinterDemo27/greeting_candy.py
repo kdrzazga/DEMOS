@@ -19,7 +19,7 @@ class GreetingCandy:
         self.sway_angle = 1.0
         self.sway_period = 5.0
         self.blink_delay = 0.5
-        self.blink_count = 6
+        self.blink_count = 1
         self.blink_period = 0.8
         self.candy = CaptionedCandy(self.starting_size, (0.82, 0.06, 0.10), (0.98, 0.78, 0.22), (1.0, 0.92, 0.62),
                                     caption_lines=("Happy", "New Year"), font_path=font_path)

@@ -24,6 +24,15 @@ class SkySleighGlide:
     def duration(self):
         return sum(leg.pause_before + leg.duration for leg in self.legs)
 
+    def leg_start(self, leg_index):
+        return sum(leg.pause_before + leg.duration for leg in self.legs[:leg_index]) + self.legs[leg_index].pause_before
+
+    def leg_end(self, leg_index):
+        return self.leg_start(leg_index) + self.legs[leg_index].duration
+
+    def hold_leg_until(self, leg_index, earliest_start):
+        self.legs[leg_index].pause_before += max(0.0, earliest_start - self.leg_start(leg_index))
+
     def _current_leg(self, since_start):
         leg_start = 0.0
         for leg in self.legs:

@@ -38,6 +38,8 @@ class CastleTownDemo(PygameDemo):
         self.renderer.draw(self.camera)
 
     def _pan_with_keys(self, dt):
+        if not self.shortcuts_enabled():
+            return
         keys = pygame.key.get_pressed()
         rightward = (keys[pygame.K_RIGHT] or keys[pygame.K_d]) - (keys[pygame.K_LEFT] or keys[pygame.K_a])
         forward = (keys[pygame.K_UP] or keys[pygame.K_w]) - (keys[pygame.K_DOWN] or keys[pygame.K_s])

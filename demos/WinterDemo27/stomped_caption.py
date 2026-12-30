@@ -73,7 +73,7 @@ class CaptionStomp:
         self.caption = caption
         self.ground_height = ground_height
         self.start_time = 12.0
-        self.wait_after_caption = 2.0
+        self.wait_after_caption = 2.65
         self.stomp_duration = 15.0
         self.step_spacing = 0.12
         self.run_speed = 3.0

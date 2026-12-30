@@ -71,6 +71,11 @@ class Demo1(arcade.Window, BaseDemo):
     def on_mouse_press(self, x, y, button, modifiers):
         self.trigger()
 
+    def on_key_press(self, symbol, modifiers):
+        super().on_key_press(symbol, modifiers)
+        if symbol == arcade.key.F:
+            self.log_frame()
+
     def _fit_world_to_window(self):
         """Scale the world uniformly into the largest centred rectangle that fits
         the window, preserving the 4:3 aspect ratio (black bars fill the rest).
@@ -94,6 +99,7 @@ class Demo1(arcade.Window, BaseDemo):
         if self.paused:
             return
         self.frame += 1
+        self.count_frame()
 
         if self.frame < Stage1.START_FRAME:
             self.intro.on_update(self.frame)

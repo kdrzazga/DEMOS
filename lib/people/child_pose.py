@@ -9,12 +9,18 @@ class ChildPose:
         self.head_turn = 0.0
         for side in SIDE_SIGNS:
             self.set_arm(side, raise_forward=5.0, spread=12.0, elbow_bend=15.0)
+            self.set_hand(side, wrist_bend=0.0, wrist_turn=0.0)
             self.set_leg(side, hip_swing=0.0, knee_bend=0.0)
 
     def set_arm(self, side, raise_forward, spread, elbow_bend):
         setattr(self, side + "_shoulder_raise", raise_forward)
         setattr(self, side + "_shoulder_spread", spread)
         setattr(self, side + "_elbow_bend", elbow_bend)
+        return self
+
+    def set_hand(self, side, wrist_bend, wrist_turn):
+        setattr(self, side + "_wrist_bend", wrist_bend)
+        setattr(self, side + "_wrist_turn", wrist_turn)
         return self
 
     def set_leg(self, side, hip_swing, knee_bend):
@@ -26,6 +32,9 @@ class ChildPose:
         return (getattr(self, side + "_shoulder_raise"),
                 getattr(self, side + "_shoulder_spread"),
                 getattr(self, side + "_elbow_bend"))
+
+    def hand(self, side):
+        return getattr(self, side + "_wrist_bend"), getattr(self, side + "_wrist_turn")
 
     def leg(self, side):
         return getattr(self, side + "_hip_swing"), getattr(self, side + "_knee_bend")

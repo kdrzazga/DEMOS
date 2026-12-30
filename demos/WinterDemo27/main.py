@@ -10,23 +10,36 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..",
 
 from lib import Globals
 from lib.pygame_demo import PygameDemo
+from lib.winter_demo.gingerbread_hut import GingerbreadHut
 from lib.winter_demo.land import Land
 from lib.winter_demo.snow import Snow
-from lib.winter_demo.snowman import Snowman
+from lib.winter_demo.snowman2 import Snowman2, Snowman2Models
 from lib.winter_demo.vector_math import clamp01, ease
 from demos.WinterDemo27.forest import Forest
+from demos.WinterDemo27.forest_path import ForestPath
+from demos.WinterDemo27.fox_outings import FoxOutings
+from demos.WinterDemo27.front_forest import FrontForest
+from demos.WinterDemo27.kids_close_up import KidsCloseUp
+from demos.WinterDemo27.opening_ride import OpeningRide
+from demos.WinterDemo27.view_cone import ViewCone
 from lib.people.child import Child
+from lib.people.cloth import HerringboneCloth, NordicCloth
 from lib.people.snowball_fight import SnowballFight
 from lib.people.footprints import Footprints
 from demos.WinterDemo27.stomped_caption import CaptionStomp, StompedCaption
 from demos.WinterDemo27.snow_logo import SnowLogo
 from demos.WinterDemo27.camera_path import CameraPath
+from demos.WinterDemo27.camera_tour import CameraTour
 from demos.WinterDemo27.ice_caption import IceCaption
 from demos.WinterDemo27.snowman_target import SnowmanTarget
+from demos.WinterDemo27.snow_hill import SnowHill
+from demos.WinterDemo27.sled_party import SledParty
 from demos.WinterDemo27.penguin_parade import PenguinParade
 from demos.WinterDemo27.sky_sleigh import SkySleighGlide
+from demos.WinterDemo27.comet import Comet
 from demos.WinterDemo27.sky_present import SkyPresent
 from demos.WinterDemo27.present_gathering import PresentGathering
+from demos.WinterDemo27.present_finale import PresentFinale
 from lib.winter_demo.santa_ride import SantaRide
 
 
@@ -53,7 +66,19 @@ class WinterDemo27(PygameDemo):
         self.two_ball_snowmen = (2, 7)
         self.hatless_snowmen = (0, 4, 8)
         self.noseless_tallest_count = 2
+        self.hat_band_colors = {6: (0.78, 0.12, 0.14)}
         self.snowman_seed = 10
+        self.hut_spot = (28.0, -8.0)
+        self.hut_size = 1.2
+        self.hut_facing = -44.0
+        self.hut_lift = 0.35
+        self.opening_duration = 7.0
+        self.path_end = (1.0, 17.8)
+        self.front_meadow_center = (1.7, 6.0)
+        self.hill_spot = (-31.0, -35.0)
+        self.hill_heading = 45.0
+        self.first_sled_ride = 13.0
+        self.sledder_scale = 1.3
         self.caption_center = (1.7, 8.5)
         self.reveal_approach = 2.5
         self.reveal_along_snowmen = 5.0
@@ -70,7 +95,6 @@ class WinterDemo27(PygameDemo):
         self.fly_by_look_height = 1.0
         self.fly_by_look_lead = 15.0
         self.fly_by_stops = 5
-        self.reveal_path = None
         self.blink_delay = 0.3
         self.blink_count = 5
         self.blink_period = 0.7
@@ -90,15 +114,18 @@ class WinterDemo27(PygameDemo):
         self.penguin_lane_behind_caption = 1.3
         self.penguin_start_x = -11.0
         self.penguin_exit_x = 15.0
-        self.last_penguin_reported = False
         self.sleigh_delay = 5.0
         self.sleigh_size = 1.6
         self.sleigh_speed = 24.0
         self.sleigh_body_color = (0.55, 0.20, 0.10)
         self.reindeer_brightness = 0.6
+        self.sway_before_flights = (2.0, 0.5)
         self.present_drop_leg = 1
         self.present_drop_lift = 1.0
         self.present_flight_time = 2.5
+        self.finale_pause = 0.7
+        self.greeting_font = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "lib", "resources",
+                                          "moduley.otf")
         self.sleigh_flights = ((0.0, (42.0, 10.5, -25.0), (-42.0, 10.5, -25.0)),
                                (4.0, (-42.0, 10.5, -25.0), (62.0, 12.5, -60.0)),
                                (5.0, (58.0, 11.5, -42.0), (-58.0, 11.5, -42.0)))
@@ -113,24 +140,41 @@ class WinterDemo27(PygameDemo):
         self.resources = os.path.join(os.path.dirname(os.path.abspath(__file__)), "resources")
         self.music_file = "dzisiaj.mp3"
         self.music_volume = 1.0
-        self.elapsed = 0.0
-        self.music_end = None
-        self.thanks_printed = False
-        self.eye = (0.0, self.sway_height, self.sway_radius)
-        self.target = self.look_at
+        self._reset_timeline()
         self._init_gl()
         self.render_paused()
         pygame.display.flip()
         self._load_music()
         self._build_scenery()
         self.synchronized_start = True
+        self.jump_requested = False
+        self.red_hat_lead = 2.0
+        self.fast_forward_step = 1.0 / 30.0
+
+    def _reset_timeline(self):
+        self.elapsed = 0.0
+        self.music_end = None
+        self.thanks_printed = False
+        self.last_penguin_reported = False
+        self.reveal_path = None
+        self.eye = (0.0, self.sway_height, self.sway_radius)
+        self.target = self.look_at
 
     def _build_scenery(self):
         self.land = Land(extent=200.0, resolution=100, seed=7, stretch=7.0)
         self.forest = Forest(self.land, self.clearing_spot)
+        self.gingerbread_hut = GingerbreadHut(*self.hut_spot, self.land.surface_height(*self.hut_spot) + self.hut_lift,
+                                              size=self.hut_size, facing=self.hut_facing)
+        self.forest_path = ForestPath(self.path_end, self.hut_spot, self.land, seed=27)
+        self.opening_ride = OpeningRide(self.forest_path, self.land.surface_height, self.opening_duration)
+        self.fox_outings = FoxOutings(self.forest_path, self.land, self.gingerbread_hut)
+        self.front_forest = FrontForest(self.land, self.forest_path, self.front_meadow_center, self.forest.models, seed=27)
+        self.snow_hill = SnowHill(self.hill_spot, self.hill_heading, self.land, seed=27)
+        self.sled_party = SledParty(self.snow_hill, self._create_sledders(), self.first_sled_ride)
         self.snowmen = self._create_snowman_arc()
         self.snowball_fight = SnowballFight(self._create_children(), self.land.surface_height,
                                             self.meadow_center, seed=27)
+        self.kids_close_up = KidsCloseUp(self.meadow_center, self.land.surface_height, self.opening_duration)
         self.footprints = Footprints()
         for thrower in self.snowball_fight.throwers:
             thrower.footprints = self.footprints
@@ -151,9 +195,14 @@ class WinterDemo27(PygameDemo):
         santa_ride.sleigh.repaint(self.sleigh_body_color)
         santa_ride.reindeer.darken(self.reindeer_brightness)
         self.sky_sleigh = SkySleighGlide(santa_ride, self._sleigh_flight_points(camera_position[0]), self.sleigh_speed)
+        self.camera_tour = self._plan_camera_tour()
+        self.comet = Comet(self.width / self.height)
         self.sky_present = SkyPresent(self._second_meadow_center(), self.land.surface_height,
                                       self.present_flight_time, seed=27)
         self.present_gathering = PresentGathering(self.snowball_fight, self._second_meadow_center())
+        self.finale = PresentFinale(self.sleigh_delay + self.sky_sleigh.duration() + self.finale_pause, self.sky_present,
+                                    self.present_gathering, self.camera_tour, self.snowmen, self.land.surface_height,
+                                    self.greeting_font, self.field_of_view, self.width / self.height)
         self.snow = Snow(220, (-22.0, 22.0, -20.0, 20.0, -1.5, 18.0))
 
     def _second_meadow_center(self):
@@ -165,6 +214,15 @@ class WinterDemo27(PygameDemo):
             return center_x + point[0], point[1], point[2]
         return [(pause_before, shifted(start), shifted(end)) for pause_before, start, end in self.sleigh_flights]
 
+    def _plan_camera_tour(self):
+        *pair, last_penguin = self.penguin_parade.walkers
+        tour = CameraTour(pair, self._second_meadow_center(), (last_penguin.end_x, last_penguin.start[1]),
+                          self.land.surface_height, self.sleigh_delay + self.sky_sleigh.leg_end(0),
+                          last_penguin.wave_start())
+        for leg_index, camera_back, sway_time in zip((1, 2), (tour.kids_end, tour.wave_end), self.sway_before_flights):
+            self.sky_sleigh.hold_leg_until(leg_index, camera_back + sway_time - self.sleigh_delay)
+        return tour
+
     def _return_fight_spots(self):
         center_x, center_z = self._second_meadow_center()
         spots = []
@@ -175,6 +233,7 @@ class WinterDemo27(PygameDemo):
 
     def _create_snowman_arc(self):
         center_x, center_z = self.clearing_spot
+        models = Snowman2Models()
         random_generator = random.Random(self.snowman_seed)
         snowmen = []
         for index in range(self.snowman_count):
@@ -185,29 +244,40 @@ class WinterDemo27(PygameDemo):
                                                                   1.0 + self.snowman_height_spread)
             ground = self.land.surface_height(x, z) - self.snowman_sink * scale
             ball_count = 2 if index in self.two_ball_snowmen else 3
-            snowmen.append(Snowman(x, z, ground, scale=scale, facing=math.degrees(angle) + 180.0,
-                                   ball_count=ball_count, with_hat=index not in self.hatless_snowmen))
-        for snowman in sorted(snowmen, key=Snowman.height, reverse=True)[:self.noseless_tallest_count]:
+            snowmen.append(Snowman2(x, z, ground, models, scale=scale, facing=math.degrees(angle) + 180.0,
+                                   ball_count=ball_count, with_hat=index not in self.hatless_snowmen,
+                                    seed=index, band_color=self.hat_band_colors.get(index)))
+        for snowman in sorted(snowmen, key=Snowman2.height, reverse=True)[:self.noseless_tallest_count]:
             snowman.with_nose = False
         return snowmen
 
+    def _child_looks(self):
+        return (dict(coat_color=(0.80, 0.16, 0.14), trouser_color=(0.16, 0.22, 0.45),
+                     cap_color=(0.95, 0.80, 0.20), mitten_color=(0.20, 0.55, 0.25), build=0.8, seed=1,
+                     cloth=NordicCloth((0.96, 0.95, 0.91)), egg_head=1.0),
+                dict(coat_color=(0.46, 0.37, 0.28), trouser_color=(0.25, 0.25, 0.28),
+                     cap_color=(0.85, 0.20, 0.45), mitten_color=(0.90, 0.85, 0.30), build=1.0, seed=2,
+                     coat_style="duffle", cloth=HerringboneCloth()),
+                dict(coat_color=(0.82, 0.16, 0.62), trouser_color=(0.45, 0.20, 0.18),
+                     cap_color=(0.20, 0.30, 0.70), mitten_color=(0.85, 0.30, 0.15), build=1.35,
+                     size=1.1, seed=3, hair_color=(0.74, 0.22, 0.07), freckles=True))
+
     def _create_children(self):
-        placements = (((-0.6, 1.2), (3.4, -1.4), "right",
-                       dict(coat_color=(0.80, 0.16, 0.14), trouser_color=(0.16, 0.22, 0.45),
-                            cap_color=(0.95, 0.80, 0.20), mitten_color=(0.20, 0.55, 0.25), build=0.8, seed=1)),
-                      ((3.4, -1.4), (-0.6, 1.2), "left",
-                       dict(coat_color=(0.18, 0.42, 0.78), trouser_color=(0.25, 0.25, 0.28),
-                            cap_color=(0.85, 0.20, 0.45), mitten_color=(0.90, 0.85, 0.30), build=1.0, seed=2)),
-                      ((2.6, 2.4), (-0.6, 1.2), "right",
-                       dict(coat_color=(0.82, 0.16, 0.62), trouser_color=(0.45, 0.20, 0.18),
-                            cap_color=(0.20, 0.30, 0.70), mitten_color=(0.85, 0.30, 0.15), build=1.35,
-                            size=1.1, seed=3)))
+        placements = (((-0.6, 1.2), (3.4, -1.4), "right"),
+                      ((3.4, -1.4), (-0.6, 1.2), "left"),
+                      ((2.6, 2.4), (-0.6, 1.2), "right"))
         children = []
-        for (x, z), (look_x, look_z), throwing_side, look in placements:
+        for ((x, z), (look_x, look_z), throwing_side), look in zip(placements, self._child_looks()):
             facing = math.degrees(math.atan2(look_x - x, look_z - z))
             child = Child(x, self.land.surface_height(x, z), z, facing=facing, **look)
             children.append((child, throwing_side))
         return children
+
+    def _create_sledders(self):
+        sledders = [Child(0.0, 0.0, 0.0, model_name="child_light", **look) for look in self._child_looks()]
+        for sledder in sledders:
+            sledder.size *= self.sledder_scale
+        return sledders
 
     def _load_music(self):
         try:
@@ -217,9 +287,9 @@ class WinterDemo27(PygameDemo):
         except pygame.error:
             pass
 
-    def start_music(self):
+    def start_music(self, from_second=0.0):
         try:
-            pygame.mixer.music.play()
+            pygame.mixer.music.play(start=from_second)
         except pygame.error:
             pass
 
@@ -256,9 +326,17 @@ class WinterDemo27(PygameDemo):
         orbit = math.radians(self.sway_angle * math.sin(moment * self.sway_speed))
         return (math.sin(orbit) * self.sway_radius, self.sway_height, math.cos(orbit) * self.sway_radius)
 
+    def _story_time(self):
+        return self.elapsed - self.opening_duration
+
     def _forest_scene(self):
-        self.eye = self._sway_eye(self.elapsed)
-        self.target = self.look_at
+        if self.elapsed >= self.kids_close_up.circling_start and self.kids_close_up.step_back_start is None:
+            circling_duration = self.snowball_fight.run_circles(self.kids_close_up.circle_count)
+            self.kids_close_up.step_back_after(self.elapsed + circling_duration)
+        landing_view = (self._sway_eye(self._story_time()), self.look_at)
+        self.eye, self.target = self.kids_close_up.view(self.elapsed, landing_view)
+        if not self.opening_ride.finished(self.elapsed):
+            self.eye, self.target = self.opening_ride.view(self.elapsed, (self.eye, self.target))
 
     def _point_around_clearing(self, angle_degrees, radius, height):
         center_x, center_z = self.clearing_spot
@@ -289,13 +367,16 @@ class WinterDemo27(PygameDemo):
     def _reveal_scene(self):
         if self.reveal_path is None:
             self.reveal_path = self._build_reveal_path()
-        self.eye, self.target = self.reveal_path.view(self.elapsed - self.caption_stomp.leave_time)
+            self.fox_outings.run_behind_snowmen(self.clearing_spot, self.snowman_arc_radius,
+                                                self.elapsed + self.reveal_approach)
+        self.eye, self.target = self.reveal_path.view(self._story_time() - self.caption_stomp.leave_time)
         leaning_for = self._leaning_for()
         if leaning_for > 0.0:
             lean = ease(leaning_for / self.lean_duration)
             lean_eye, lean_target = self._lean_view()
             self.eye = tuple(start + (end - start) * lean for start, end in zip(self.eye, lean_eye))
             self.target = tuple(start + (end - start) * lean for start, end in zip(self.target, lean_target))
+            self.eye, self.target = self.camera_tour.view(leaning_for, (self.eye, self.target))
 
     def _drop_present_from_sleigh(self):
         if self.sky_present.launched() or self.sky_sleigh.leg_index != self.present_drop_leg:
@@ -326,7 +407,7 @@ class WinterDemo27(PygameDemo):
     def _blinking_for(self):
         if self.caption_stomp.leave_time is None:
             return 0.0
-        return self.elapsed - self.caption_stomp.leave_time - self.reveal_duration - self.blink_delay
+        return self._story_time() - self.caption_stomp.leave_time - self.reveal_duration - self.blink_delay
 
     def _logo_opacity(self):
         shown_for = self._blinking_for() - self.blink_count * self.blink_period * 0.5
@@ -350,7 +431,7 @@ class WinterDemo27(PygameDemo):
         return 0.5 - 0.5 * math.cos(math.tau * blinking_for / self.blink_period)
 
     def _play_scene(self):
-        self.caption_stomp.update(self.elapsed)
+        self.caption_stomp.update(self._story_time())
         if self.caption_stomp.leave_time is None:
             self._forest_scene()
         else:
@@ -404,15 +485,33 @@ class WinterDemo27(PygameDemo):
 
     def _draw(self):
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT)
+        self.comet.draw(self.elapsed)
         glLoadIdentity()
         gluLookAt(self.eye[0], self.eye[1], self.eye[2],
                   self.target[0], self.target[1], self.target[2], 0.0, 1.0, 0.0)
         glLightfv(GL_LIGHT0, GL_POSITION, (0.5, 1.0, 0.6, 0.0))
+        if not self.finale.covers_screen():
+            self._draw_scenery()
+        self.finale.draw()
+        self.snow.draw()
+        ending_darkness = self._ending_darkness()
+        if ending_darkness > 0.0:
+            self._draw_fade_to_black(ending_darkness)
+
+    def _draw_scenery(self):
+        view_cone = ViewCone(self.eye, self.target, self.field_of_view, self.width / self.height)
         self.land.draw()
+        self.forest_path.draw()
         self.footprints.draw()
         self.caption_stomp.caption_footprints.draw(self._caption_highlight())
         self.logo.draw(self._logo_opacity())
-        self.forest.draw()
+        self.forest.draw(view_cone)
+        self.front_forest.draw(view_cone)
+        self.fox_outings.draw(view_cone)
+        self.gingerbread_hut.draw()
+        self.snow_hill.draw()
+        if self.sled_party.in_view(view_cone):
+            self.sled_party.draw()
         for snowman in self.snowmen:
             snowman.draw()
         self.snowball_fight.draw()
@@ -420,10 +519,6 @@ class WinterDemo27(PygameDemo):
         self.sky_sleigh.draw()
         self.sky_present.draw()
         self.ice_caption.draw()
-        self.snow.draw()
-        ending_darkness = self._ending_darkness()
-        if ending_darkness > 0.0:
-            self._draw_fade_to_black(ending_darkness)
 
     def warm_up(self):
         self._draw()
@@ -433,26 +528,55 @@ class WinterDemo27(PygameDemo):
         for walker in self.penguin_parade.walkers:
             walker.penguin.draw()
         self.sky_sleigh.ride.draw()
+        self.sled_party.draw()
+        self.fox_outings.fox.draw()
         self.sky_present.prepare()
+        self.finale.prepare()
+
+    def handle_event(self, event):
+        if event.type == pygame.KEYDOWN and event.key in (pygame.K_2, pygame.K_KP2):
+            self.trigger()
+            self.jump_requested = True
+
+    def _jump_to_red_hat_penguin(self):
+        self.jump_requested = False
+        arrival = self.camera_tour.kids_end - self.red_hat_lead
+        if self._leaning_for() >= arrival:
+            self._reset_timeline()
+            self._build_scenery()
+            self.warm_up()
+        while self._leaning_for() < arrival:
+            self._advance(self.fast_forward_step)
+        self.start_music(self.elapsed)
+        self.skip_to(self.elapsed, round(self.elapsed * self.fps))
+        self.clock.tick()
+        self.clock.tick()
 
     def step(self):
-        delta_seconds = self.clock.get_time() / 1000.0
+        if self.jump_requested:
+            self._jump_to_red_hat_penguin()
+        self._advance(self.clock.get_time() / 1000.0)
+        self._note_music_end()
+        self._finish_when_dark()
+        self._draw()
+
+    def _advance(self, delta_seconds):
         self.elapsed += delta_seconds
         self.snow.update(delta_seconds)
         self.snowball_fight.update(delta_seconds)
         self._play_scene()
+        self.sled_party.update(self.elapsed)
+        self.fox_outings.update(self.elapsed, self.eye, delta_seconds)
         self.ice_caption.update(self._ice_caption_for(), delta_seconds)
-        self.penguin_parade.update(self._leaning_for())
+        self.penguin_parade.update(self._leaning_for(), self.eye)
         self.sky_sleigh.update(self._leaning_for() - self.sleigh_delay, delta_seconds)
         self._drop_present_from_sleigh()
         self.sky_present.update(delta_seconds)
         if self.sky_present.landed and not self.present_gathering.started:
             self.present_gathering.start()
+        self.finale.update(self._leaning_for())
         self.present_gathering.update(delta_seconds)
         self._report_last_penguin_midway()
-        self._note_music_end()
-        self._finish_when_dark()
-        self._draw()
 
 
 def main():

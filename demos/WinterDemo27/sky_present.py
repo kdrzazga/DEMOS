@@ -1,26 +1,15 @@
 import math
+import os
 import random
 
 from OpenGL.GL import *
 from OpenGL.GLU import *
 
+from lib import winter_demo
+from lib.modelling.mesh_list import compile_mesh
+from lib.modelling.piece_model import PieceModel
 from lib.people.snowball import SnowSplash
 from lib.winter_demo.vector_math import ease, lerp
-
-
-def draw_box(half_x, half_y, half_z):
-    faces = (((1.0, 0.0, 0.0), ((1, -1, -1), (1, 1, -1), (1, 1, 1), (1, -1, 1))),
-             ((-1.0, 0.0, 0.0), ((-1, -1, 1), (-1, 1, 1), (-1, 1, -1), (-1, -1, -1))),
-             ((0.0, 1.0, 0.0), ((-1, 1, -1), (-1, 1, 1), (1, 1, 1), (1, 1, -1))),
-             ((0.0, -1.0, 0.0), ((-1, -1, 1), (-1, -1, -1), (1, -1, -1), (1, -1, 1))),
-             ((0.0, 0.0, 1.0), ((-1, -1, 1), (1, -1, 1), (1, 1, 1), (-1, 1, 1))),
-             ((0.0, 0.0, -1.0), ((1, -1, -1), (-1, -1, -1), (-1, 1, -1), (1, 1, -1))))
-    glBegin(GL_QUADS)
-    for normal, corners in faces:
-        glNormal3f(*normal)
-        for corner_x, corner_y, corner_z in corners:
-            glVertex3f(corner_x * half_x, corner_y * half_y, corner_z * half_z)
-    glEnd()
 
 
 class SkyPresent:
@@ -29,13 +18,23 @@ class SkyPresent:
         self.ground_height = ground_height
         self.flight_time = flight_time
         self.random_generator = random.Random(seed)
-        self.box_size = 0.42
         self.box_height = 0.34
-        self.ribbon_width = 0.07
-        self.ribbon_lift = 0.006
-        self.bow_radius = 0.07
+        self.lid_height = 0.09
+        self.inside_color = (0.42, 0.05, 0.08)
+        self.lid_flight_time = 1.1
+        self.lid_flight_distance = 1.7
+        self.lid_flight_height = 1.3
+        self.lid_flip = 720.0
+        self.rattle_angle = 3.0
+        self.rattle_speed = 38.0
+        self.rattling = False
+        self.lid_direction = None
+        self.open_for = 0.0
+        self.idle_time = 0.0
         self.box_color = (0.85, 0.12, 0.16)
         self.ribbon_color = (0.98, 0.82, 0.22)
+        self.ribbon_light_color = (1.0, 0.94, 0.62)
+        self.model_path = os.path.join(os.path.dirname(winter_demo.__file__), "models", "present.npz")
         self.total_spin = 540.0
         self.wobble_angle = 20.0
         self.wobble_speed = 6.0
@@ -59,7 +58,13 @@ class SkyPresent:
         self.splashes = []
         self.quadric = gluNewQuadric()
         gluQuadricNormals(self.quadric, GLU_SMOOTH)
-        self.display_list = None
+        self.box_list = None
+        self.lid_list = None
+        self.box_ribbon_list = None
+        self.lid_ribbon_list = None
+        self.bow_list = None
+        self.bow_scale = 1.0
+        self.ribbon_wrapped = True
 
     def launched(self):
         return self.start is not None
@@ -69,6 +74,19 @@ class SkyPresent:
         self.start = position
         self.end = (target_x, self.ground_height(target_x, target_z) + self.box_height * 0.5 - self.sink, target_z)
         self.position = position
+
+    def rattle(self):
+        self.rattling = True
+
+    def open(self, lid_direction):
+        self.rattling = False
+        self.lid_direction = lid_direction
+
+    def opened(self):
+        return self.lid_direction is not None
+
+    def mouth(self):
+        return self.end[0], self.end[1] + self.box_height * 0.5, self.end[2]
 
     def _progress(self):
         return ease(self.flying_for / self.flight_time)
@@ -82,6 +100,9 @@ class SkyPresent:
         self.since_launch += dt
         if self.landed:
             self.landed_for += dt
+            self.idle_time += dt
+            if self.opened():
+                self.open_for += dt
             if self.landed_for >= self.trail_fade:
                 self.trail = []
             return
@@ -95,41 +116,62 @@ class SkyPresent:
             for _ in range(self.splash_count):
                 self.splashes.append(SnowSplash(ground, self.random_generator, self.quadric))
 
-    def _draw_bow(self):
-        for loop_angle in (-35.0, 35.0, 145.0, 215.0):
-            glPushMatrix()
-            glRotatef(loop_angle, 0.0, 1.0, 0.0)
-            glTranslatef(self.bow_radius * 0.8, self.bow_radius * 0.45, 0.0)
-            glScalef(1.0, 0.6, 0.45)
-            gluSphere(self.quadric, self.bow_radius, 10, 8)
-            glPopMatrix()
-        glPushMatrix()
-        glTranslatef(0.0, self.bow_radius * 0.3, 0.0)
-        gluSphere(self.quadric, self.bow_radius * 0.5, 10, 8)
-        glPopMatrix()
-
-    def _compile(self):
-        half_size = self.box_size * 0.5
-        half_height = self.box_height * 0.5
-        half_ribbon = self.ribbon_width * 0.5
-        lift = self.ribbon_lift
-        display_list = glGenLists(1)
-        glNewList(display_list, GL_COMPILE)
-        glColor3f(*self.box_color)
-        draw_box(half_size, half_height, half_size)
-        glColor3f(*self.ribbon_color)
-        draw_box(half_ribbon, half_height + lift, half_size + lift)
-        draw_box(half_size + lift, half_height + lift, half_ribbon)
-        glPushMatrix()
-        glTranslatef(0.0, half_height, 0.0)
-        self._draw_bow()
-        glPopMatrix()
-        glEndList()
-        return display_list
-
     def prepare(self):
-        if self.display_list is None:
-            self.display_list = self._compile()
+        if self.box_list is None:
+            model = PieceModel(self.model_path)
+            colors = {"paper": self.box_color, "inside": self.inside_color, "ribbon": self.ribbon_color,
+                      "ribbon_light": self.ribbon_light_color}
+            self.box_list = compile_mesh(*model.part("box", colors))
+            self.lid_list = compile_mesh(*model.part("lid", colors))
+            self.box_ribbon_list = compile_mesh(*model.part("box_ribbon", colors))
+            self.lid_ribbon_list = compile_mesh(*model.part("lid_ribbon", colors))
+            self.bow_list = compile_mesh(*model.part("bow", colors))
+
+    def _draw_bow(self):
+        if self.bow_scale <= 0.0:
+            return
+        glPushMatrix()
+        glTranslatef(0.0, self.lid_height * 0.5, 0.0)
+        glScalef(self.bow_scale, self.bow_scale, self.bow_scale)
+        glTranslatef(0.0, -self.lid_height * 0.5, 0.0)
+        glCallList(self.bow_list)
+        glPopMatrix()
+
+    def _place_flying_lid(self):
+        flight = min(1.0, self.open_for / self.lid_flight_time)
+        direction_x, direction_z = self.lid_direction
+        x = self.end[0] + direction_x * self.lid_flight_distance * flight
+        z = self.end[2] + direction_z * self.lid_flight_distance * flight
+        start_y = self.end[1] + (self.box_height - self.lid_height) * 0.5
+        rest_y = self.ground_height(x, z) + self.lid_height * 0.5
+        y = start_y + (rest_y - start_y) * flight + 4.0 * self.lid_flight_height * flight * (1.0 - flight)
+        glTranslatef(x, y, z)
+        glRotatef(self.lid_flip * flight, direction_z, 0.0, -direction_x)
+
+    def _draw_present(self):
+        progress = self._progress()
+        glPushMatrix()
+        glTranslatef(*self.position)
+        glRotatef(self.total_spin * progress, 0.0, 1.0, 0.0)
+        wobble = self.wobble_angle * (1.0 - progress) * math.sin(self.wobble_speed * self.flying_for)
+        glRotatef(wobble, 1.0, 0.0, 0.0)
+        glCallList(self.box_list)
+        if self.ribbon_wrapped:
+            glCallList(self.box_ribbon_list)
+        if not self.opened():
+            glTranslatef(0.0, (self.box_height - self.lid_height) * 0.5, 0.0)
+            if self.rattling:
+                glRotatef(self.rattle_angle * math.sin(self.rattle_speed * self.idle_time), 0.0, 0.0, 1.0)
+            glCallList(self.lid_list)
+            if self.ribbon_wrapped:
+                glCallList(self.lid_ribbon_list)
+            self._draw_bow()
+        glPopMatrix()
+        if self.opened():
+            glPushMatrix()
+            self._place_flying_lid()
+            glCallList(self.lid_list)
+            glPopMatrix()
 
     def _trail_alpha(self, born):
         taper = 1.0 - self.trail_taper * min(1.0, (self.since_launch - born) / self.flight_time)
@@ -163,12 +205,5 @@ class SkyPresent:
         if not self.launched():
             return
         self.prepare()
-        progress = self._progress()
-        glPushMatrix()
-        glTranslatef(*self.position)
-        glRotatef(self.total_spin * progress, 0.0, 1.0, 0.0)
-        wobble = self.wobble_angle * (1.0 - progress) * math.sin(self.wobble_speed * self.flying_for)
-        glRotatef(wobble, 1.0, 0.0, 0.0)
-        glCallList(self.display_list)
-        glPopMatrix()
+        self._draw_present()
         self._draw_trail()

@@ -1,3 +1,6 @@
+import time
+
+
 class BaseDemo:
     """Launch parameters shared by every demo, regardless of the graphics
     framework it is built on (arcade or pygame + OpenGL).
@@ -18,6 +21,27 @@ class BaseDemo:
         self.windowed = windowed
         self.triggered = triggered
         self.paused = triggered
+        self.frame_number = 0
+        self.first_frame_time = None
+
+    def count_frame(self):
+        if self.first_frame_time is None:
+            self.first_frame_time = time.perf_counter()
+        self.frame_number += 1
+
+    def shortcuts_enabled(self):
+        return self.windowed
+
+    def skip_to(self, seconds, frame_number):
+        self.first_frame_time = time.perf_counter() - seconds
+        self.frame_number = frame_number
+
+    def log_frame(self):
+        if not self.shortcuts_enabled():
+            return
+        seconds = 0.0 if self.first_frame_time is None else time.perf_counter() - self.first_frame_time
+        minutes, milliseconds = divmod(int(seconds * 1000.0), 60000)
+        print("%02d:%02d:%03d [%d]" % (minutes, milliseconds // 1000, milliseconds % 1000, self.frame_number), flush=True)
 
     def trigger(self):
         """Leave the triggered-start pause. Safe to call on every mouse click:

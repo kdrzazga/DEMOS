@@ -3,7 +3,7 @@ import sys
 import time
 
 import pygame
-from pygame.locals import DOUBLEBUF, FULLSCREEN, K_ESCAPE, KEYDOWN, MOUSEBUTTONDOWN, OPENGL, QUIT
+from pygame.locals import DOUBLEBUF, FULLSCREEN, K_ESCAPE, K_f, KEYDOWN, MOUSEBUTTONDOWN, OPENGL, QUIT
 from OpenGL.GL import *
 from OpenGL.GLU import gluLookAt, gluPerspective
 
@@ -79,9 +79,12 @@ class DividedDemo(BaseDemo):
             for event in pygame.event.get():
                 if event.type == QUIT or (event.type == KEYDOWN and event.key == K_ESCAPE):
                     running = False
+                elif event.type == KEYDOWN and event.key == K_f:
+                    self.log_frame()
                 elif event.type == MOUSEBUTTONDOWN:
                     self.trigger()
             if not self.paused:
+                self.count_frame()
                 self.world.governor.judge(seconds)
                 self.world.update(seconds)
             self.draw()

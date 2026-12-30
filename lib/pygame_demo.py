@@ -1,5 +1,5 @@
 import pygame
-from pygame.locals import DOUBLEBUF, FULLSCREEN, KEYDOWN, K_ESCAPE, MOUSEBUTTONDOWN, OPENGL, QUIT
+from pygame.locals import DOUBLEBUF, FULLSCREEN, KEYDOWN, KEYUP, K_ESCAPE, K_f, MOUSEBUTTONDOWN, OPENGL, QUIT
 from OpenGL.GL import GL_COLOR_BUFFER_BIT, glClear, glFinish, glViewport
 
 from lib.base_demo import BaseDemo
@@ -131,6 +131,7 @@ class PygameDemo(BaseDemo):
             if self._waiting_to_start() or self.paused:
                 self.render_paused()
             else:
+                self.count_frame()
                 self.step()
             pygame.display.flip()
             self.clock.tick(self.fps)
@@ -142,5 +143,9 @@ class PygameDemo(BaseDemo):
                 self.running = False
             elif event.type == MOUSEBUTTONDOWN:
                 self.trigger()
+            elif event.type in (KEYDOWN, KEYUP) and not self.shortcuts_enabled():
+                continue
             else:
+                if event.type == KEYDOWN and event.key == K_f:
+                    self.log_frame()
                 self.handle_event(event)

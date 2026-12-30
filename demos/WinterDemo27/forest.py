@@ -1,12 +1,13 @@
 import math
 import random
 
-from lib.winter_demo.tree import Tree
+from lib.winter_demo.tree2 import Tree2, Tree2Models
 
 
 class Forest:
-    def __init__(self, land, clearing_center, seed=27):
+    def __init__(self, land, clearing_center, seed=27, models=None):
         self.land = land
+        self.models = models or Tree2Models()
         self.clearing_center = clearing_center
         self.random_generator = random.Random(seed)
         self.original_positions = ((-8.0, -4.0), (-5.5, 3.0), (6.5, -6.0), (9.0, 2.5),
@@ -19,6 +20,8 @@ class Forest:
         self.view_corridor_half_angle = 45.0
         self.view_corridor_length = 16.0
         self.placement_attempts = 20000
+        self.moved_off_hut_view = {17: (13.4, -0.5), 19: (19.3, -6.6)}
+        self.light_model_distance = 24.0
         self.positions = self._lay_out_positions()
         self.trees = self._plant_trees()
 
@@ -46,12 +49,16 @@ class Forest:
             if self._in_view_corridor(x, z) or self._too_close(x, z, positions):
                 continue
             positions.append((x, z))
+        for index, spot in self.moved_off_hut_view.items():
+            positions[index] = spot
         return positions
 
     def _plant_trees(self):
-        return [Tree(x, z, self.land.surface_height(x, z), snow_top=False, seed=index + 1)
+        return [Tree2(x, z, self.land.surface_height(x, z), self.models, seed=index + 1)
                 for index, (x, z) in enumerate(self.positions)]
 
-    def draw(self):
+    def draw(self, view_cone):
         for tree in self.trees:
-            tree.draw()
+            half_height = tree.height / 2.0
+            if view_cone.touches((tree.x, tree.ground_height + half_height, tree.z), half_height + tree.crown_radius):
+                tree.draw(light=math.dist((tree.x, tree.z), view_cone.eye[::2]) > self.light_model_distance)

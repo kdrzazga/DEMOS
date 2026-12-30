@@ -2,7 +2,7 @@ import os
 import sys
 
 import pygame
-from pygame.locals import DOUBLEBUF, FULLSCREEN, K_ESCAPE, KEYDOWN, MOUSEBUTTONDOWN, OPENGL, QUIT
+from pygame.locals import DOUBLEBUF, FULLSCREEN, K_ESCAPE, K_f, KEYDOWN, MOUSEBUTTONDOWN, OPENGL, QUIT
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
 
@@ -69,12 +69,15 @@ class PixeloveOle3(BaseDemo):
 					running = False
 				elif event.type == KEYDOWN and event.key == K_ESCAPE:
 					running = False
+				elif event.type == KEYDOWN and event.key == K_f:
+					self.log_frame()
 				elif event.type == MOUSEBUTTONDOWN:
 					self.trigger()
 			if self.show:
 				if self.paused:
 					self.show.render_blank()
 				else:
+					self.count_frame()
 					self.step(delta_seconds)
 			pygame.display.flip()
 		pygame.quit()

@@ -1,7 +1,7 @@
 import math
 import random
 
-from lib.winter_demo.tree import Tree
+from lib.winter_demo.tree2 import Tree2, Tree2Models
 
 
 class Forest:
@@ -49,7 +49,8 @@ class Forest:
         return positions
 
     def _plant_trees(self):
-        return [Tree(x, z, self.land.surface_height(x, z), snow_top=False, seed=index + 1)
+        models = Tree2Models()
+        return [Tree2(x, z, self.land.surface_height(x, z), models, seed=index + 1)
                 for index, (x, z) in enumerate(self.positions)]
 
     def draw(self):

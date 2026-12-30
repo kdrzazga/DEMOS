@@ -1,8 +1,11 @@
 import math
+import os
 import random
-from OpenGL.GL import *
-from OpenGL.GLU import *
 
+import numpy
+from OpenGL.GL import *
+
+from lib.modelling.mesh_list import compile_mesh, merge_pieces
 from lib.people.child_pose import SIDE_SIGNS, standing_pose
 from lib.people.joint_transform import (chain, gl_matrix, rotation_x, rotation_y, rotation_z, scaling,
                                         transform_point, translation)
@@ -57,183 +60,45 @@ class Child:
         self.shin_length = 0.24
         self.ankle_height = 0.06
 
-        self.quadric = gluNewQuadric()
-        gluQuadricNormals(self.quadric, GLU_SMOOTH)
-        self.part_lists = {"torso": self._compile(self._draw_torso),
-                           "head": self._compile(self._draw_head),
-                           "upper_arm": self._compile(self._draw_upper_arm),
-                           "forearm": self._compile(self._draw_forearm),
-                           "thigh": self._compile(self._draw_thigh),
-                           "shin": self._compile(self._draw_shin)}
+        self.model_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "models", "child.npz")
+        self.model_torso_width = 0.17
+        self.model_torso_depth = 0.13
+        self.head_plumpness = build ** 0.12
+        self.stretches = {"torso": (self.torso_width / self.model_torso_width, 1.0,
+                                    self.torso_depth / self.model_torso_depth),
+                          "head": (self.head_plumpness, 1.0, self.head_plumpness),
+                          "limb": (limb_girth, 1.0, limb_girth),
+                          "none": (1.0, 1.0, 1.0)}
+        self.part_lists = self._compile_parts()
 
     def update(self, dt):
         self.time += dt
 
-    def _compile(self, draw_part):
-        display_list = glGenLists(1)
-        glNewList(display_list, GL_COMPILE)
-        draw_part()
-        glEndList()
-        return display_list
+    def _slot_color(self, slot):
+        return numpy.array(getattr(self, slot + "_color"), dtype=numpy.float32)
 
-    def _blob(self, radius, scale):
-        glPushMatrix()
-        glScalef(*scale)
-        gluSphere(self.quadric, radius, 14, 12)
-        glPopMatrix()
+    def _compile_parts(self):
+        with numpy.load(self.model_path) as model:
+            pieces_by_part = {}
+            for index, part_name in enumerate(model["parts"]):
+                pieces_by_part.setdefault(str(part_name), []).append(self._fitted_piece(model, index))
+        return {part_name: compile_mesh(*merge_pieces(pieces)) for part_name, pieces in pieces_by_part.items()}
 
-    def _hanging_tube(self, top_radius, bottom_radius, length):
-        glPushMatrix()
-        glRotatef(90.0, 1.0, 0.0, 0.0)
-        gluCylinder(self.quadric, top_radius, bottom_radius, length, 12, 2)
-        glPopMatrix()
-
-    def _draw_torso(self):
-        glColor3f(*self.coat_color)
-        glPushMatrix()
-        glTranslatef(0.0, self.torso_center_y, 0.0)
-        self._blob(1.0, (self.torso_width, self.torso_half_height, self.torso_depth))
-        glPopMatrix()
-        glPushMatrix()
-        glTranslatef(0.0, 0.03, 0.0)
-        glScalef(1.0, 1.0, self.torso_depth / self.torso_width)
-        self._hanging_tube(self.torso_width * 0.92, self.torso_width * 1.05, 0.13)
-        glPopMatrix()
-
-        glColor3f(*self.button_color)
-        for button_index in range(3):
-            height = self.torso_center_y + 0.10 - button_index * 0.08
-            glPushMatrix()
-            glTranslatef(0.0, height, self.torso_depth * 0.97)
-            gluSphere(self.quadric, 0.016, 8, 6)
-            glPopMatrix()
-
-        glColor3f(*self.scarf_color)
-        glPushMatrix()
-        glTranslatef(0.0, self.neck_y - 0.03, 0.0)
-        self._blob(1.0, (self.torso_width * 0.62, 0.05, self.torso_depth * 0.85))
-        glPopMatrix()
-        glPushMatrix()
-        glTranslatef(self.torso_width * 0.30, self.neck_y - 0.10, self.torso_depth * 0.92)
-        glRotatef(-8.0, 0.0, 0.0, 1.0)
-        self._blob(1.0, (0.035, 0.10, 0.018))
-        glPopMatrix()
-
-    def _draw_face(self):
-        radius = self.head_radius
-        glColor3f(*self.skin_color)
-        gluSphere(self.quadric, radius, 18, 16)
-        glPushMatrix()
-        glTranslatef(0.0, -radius * 0.05, radius * 0.95)
-        self._blob(radius * 0.14, (1.0, 0.85, 0.9))
-        glPopMatrix()
-
-        glColor3f(*self.mouth_color)
-        glPushMatrix()
-        glTranslatef(0.0, -radius * 0.42, radius * 0.86)
-        self._blob(radius * 0.12, (1.4, 0.45, 0.5))
-        glPopMatrix()
-
-        for side in (-1.0, 1.0):
-            glColor3f(*self.blush_color)
-            glPushMatrix()
-            glTranslatef(side * radius * 0.52, -radius * 0.22, radius * 0.76)
-            self._blob(radius * 0.16, (1.0, 0.75, 0.5))
-            glPopMatrix()
-
-            glColor3f(*self.eye_color)
-            glPushMatrix()
-            glTranslatef(side * radius * 0.34, radius * 0.16, radius * 0.85)
-            self._blob(radius * 0.12, (0.85, 1.0, 0.7))
-            glPopMatrix()
-
-            glColor3f(*self.spark_color)
-            glPushMatrix()
-            glTranslatef(side * radius * 0.30, radius * 0.22, radius * 0.94)
-            gluSphere(self.quadric, radius * 0.04, 8, 6)
-            glPopMatrix()
-
-    def _draw_hair(self):
-        radius = self.head_radius
-        glColor3f(*self.hair_color)
-        glPushMatrix()
-        glTranslatef(0.0, radius * 0.25, -radius * 0.28)
-        self._blob(radius, (1.0, 0.80, 1.0))
-        glPopMatrix()
-
-    def _dome(self, radius, height_scale):
-        rings = 8
-        segments = 18
-        for ring in range(rings):
-            low = math.pi * 0.5 * ring / rings
-            high = math.pi * 0.5 * (ring + 1) / rings
-            glBegin(GL_QUAD_STRIP)
-            for segment in range(segments + 1):
-                around = math.tau * segment / segments
-                for latitude in (high, low):
-                    normal = (math.cos(latitude) * math.cos(around), math.sin(latitude),
-                              math.cos(latitude) * math.sin(around))
-                    glNormal3f(*normal)
-                    glVertex3f(normal[0] * radius, normal[1] * radius * height_scale, normal[2] * radius)
-            glEnd()
-
-    def _draw_cap(self):
-        radius = self.head_radius
-        glColor3f(*self.cap_color)
-        glPushMatrix()
-        glTranslatef(0.0, radius * 0.50, -radius * 0.04)
-        self._dome(radius * 1.06, 0.90)
-        glPopMatrix()
-        glPushMatrix()
-        glTranslatef(0.0, radius * 0.56, -radius * 0.04)
-        glRotatef(90.0, 1.0, 0.0, 0.0)
-        gluCylinder(self.quadric, radius * 1.12, radius * 1.10, radius * 0.24, 18, 1)
-        glPopMatrix()
-        glColor3f(*self.pompom_color)
-        glPushMatrix()
-        glTranslatef(0.0, radius * 1.52, -radius * 0.06)
-        gluSphere(self.quadric, radius * 0.28, 12, 10)
-        glPopMatrix()
-
-    def _draw_head(self):
-        glPushMatrix()
-        glTranslatef(0.0, self.head_radius * 0.95, 0.0)
-        self._draw_face()
-        self._draw_hair()
-        self._draw_cap()
-        glPopMatrix()
-
-    def _draw_upper_arm(self):
-        glColor3f(*self.coat_color)
-        gluSphere(self.quadric, self.arm_radius * 1.15, 10, 8)
-        self._hanging_tube(self.arm_radius, self.arm_radius * 0.95, self.upper_arm_length)
-
-    def _draw_forearm(self):
-        glColor3f(*self.coat_color)
-        gluSphere(self.quadric, self.arm_radius, 10, 8)
-        self._hanging_tube(self.arm_radius * 0.95, self.arm_radius * 0.9, self.forearm_length)
-        glColor3f(*self.mitten_color)
-        glPushMatrix()
-        glTranslatef(0.0, -self.forearm_length - self.mitten_radius * 0.7, 0.0)
-        self._blob(self.mitten_radius, (0.85, 1.2, 0.75))
-        glTranslatef(0.0, self.mitten_radius * 0.35, self.mitten_radius * 0.6)
-        self._blob(self.mitten_radius * 0.45, (0.8, 1.2, 0.8))
-        glPopMatrix()
-
-    def _draw_thigh(self):
-        glColor3f(*self.trouser_color)
-        gluSphere(self.quadric, self.leg_radius * 1.05, 10, 8)
-        self._hanging_tube(self.leg_radius, self.leg_radius * 0.9, self.thigh_length)
-
-    def _draw_shin(self):
-        glColor3f(*self.trouser_color)
-        gluSphere(self.quadric, self.leg_radius * 0.92, 10, 8)
-        self._hanging_tube(self.leg_radius * 0.9, self.leg_radius * 0.85, self.shin_length)
-        glColor3f(*self.boot_color)
-        glPushMatrix()
-        glTranslatef(0.0, -self.shin_length - self.ankle_height * 0.25, self.leg_radius * 0.6)
-        self._blob(1.0, (self.leg_radius * 1.1, self.ankle_height * 0.85, self.leg_radius * 1.9))
-        glPopMatrix()
+    def _fitted_piece(self, model, index):
+        vertices = model["vertices_%d" % index]
+        positions, normals, shades, weights = numpy.split(vertices, (3, 6, 7), axis=1)
+        stretch = numpy.array(self.stretches[str(model["stretches"][index])], dtype=numpy.float32)
+        if model["rigid"][index]:
+            anchor = model["anchors"][index]
+            positions = positions + anchor * stretch - anchor
+        else:
+            positions = positions * stretch
+            normals = normals / stretch
+            normals = normals / numpy.linalg.norm(normals, axis=1, keepdims=True)
+        main_color = self._slot_color(model["slots"][index])
+        mix_color = self._slot_color(model["mix_slots"][index])
+        colors = (main_color + (mix_color - main_color) * weights) * shades
+        return positions, normals, colors, model["indices_%d" % index]
 
     def _leg_drop(self, side):
         hip_swing, knee_bend = self.pose.leg(side)

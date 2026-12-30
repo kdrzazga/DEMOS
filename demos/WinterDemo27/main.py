@@ -21,6 +21,7 @@ from lib.people.footprints import Footprints
 from demos.WinterDemo27.stomped_caption import CaptionStomp, StompedCaption
 from demos.WinterDemo27.snow_logo import SnowLogo
 from demos.WinterDemo27.camera_path import CameraPath
+from demos.WinterDemo27.camera_tour import CameraTour
 from demos.WinterDemo27.ice_caption import IceCaption
 from demos.WinterDemo27.snowman_target import SnowmanTarget
 from demos.WinterDemo27.penguin_parade import PenguinParade
@@ -96,6 +97,7 @@ class WinterDemo27(PygameDemo):
         self.sleigh_speed = 24.0
         self.sleigh_body_color = (0.55, 0.20, 0.10)
         self.reindeer_brightness = 0.6
+        self.sway_before_flight = 2.0
         self.present_drop_leg = 1
         self.present_drop_lift = 1.0
         self.present_flight_time = 2.5
@@ -151,6 +153,7 @@ class WinterDemo27(PygameDemo):
         santa_ride.sleigh.repaint(self.sleigh_body_color)
         santa_ride.reindeer.darken(self.reindeer_brightness)
         self.sky_sleigh = SkySleighGlide(santa_ride, self._sleigh_flight_points(camera_position[0]), self.sleigh_speed)
+        self.camera_tour = self._plan_camera_tour()
         self.sky_present = SkyPresent(self._second_meadow_center(), self.land.surface_height,
                                       self.present_flight_time, seed=27)
         self.present_gathering = PresentGathering(self.snowball_fight, self._second_meadow_center())
@@ -164,6 +167,15 @@ class WinterDemo27(PygameDemo):
         def shifted(point):
             return center_x + point[0], point[1], point[2]
         return [(pause_before, shifted(start), shifted(end)) for pause_before, start, end in self.sleigh_flights]
+
+    def _plan_camera_tour(self):
+        *pair, last_penguin = self.penguin_parade.walkers
+        tour = CameraTour(pair, self._second_meadow_center(), (last_penguin.end_x, last_penguin.start[1]),
+                          self.land.surface_height, self.sleigh_delay + self.sky_sleigh.leg_end(0),
+                          last_penguin.wave_start())
+        for leg_index, camera_back in ((1, tour.kids_end), (2, tour.wave_end)):
+            self.sky_sleigh.hold_leg_until(leg_index, camera_back + self.sway_before_flight - self.sleigh_delay)
+        return tour
 
     def _return_fight_spots(self):
         center_x, center_z = self._second_meadow_center()
@@ -296,6 +308,7 @@ class WinterDemo27(PygameDemo):
             lean_eye, lean_target = self._lean_view()
             self.eye = tuple(start + (end - start) * lean for start, end in zip(self.eye, lean_eye))
             self.target = tuple(start + (end - start) * lean for start, end in zip(self.target, lean_target))
+            self.eye, self.target = self.camera_tour.view(leaning_for, (self.eye, self.target))
 
     def _drop_present_from_sleigh(self):
         if self.sky_present.launched() or self.sky_sleigh.leg_index != self.present_drop_leg:
@@ -442,7 +455,7 @@ class WinterDemo27(PygameDemo):
         self.snowball_fight.update(delta_seconds)
         self._play_scene()
         self.ice_caption.update(self._ice_caption_for(), delta_seconds)
-        self.penguin_parade.update(self._leaning_for())
+        self.penguin_parade.update(self._leaning_for(), self.eye)
         self.sky_sleigh.update(self._leaning_for() - self.sleigh_delay, delta_seconds)
         self._drop_present_from_sleigh()
         self.sky_present.update(delta_seconds)

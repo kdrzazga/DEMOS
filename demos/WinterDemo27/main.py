@@ -17,6 +17,7 @@ from lib.winter_demo.snowman2 import Snowman2, Snowman2Models
 from lib.winter_demo.vector_math import clamp01, ease
 from demos.WinterDemo27.forest import Forest
 from demos.WinterDemo27.forest_path import ForestPath
+from demos.WinterDemo27.fox_outings import FoxOutings
 from demos.WinterDemo27.front_forest import FrontForest
 from demos.WinterDemo27.opening_ride import OpeningRide
 from demos.WinterDemo27.view_cone import ViewCone
@@ -164,6 +165,7 @@ class WinterDemo27(PygameDemo):
                                               size=self.hut_size, facing=self.hut_facing)
         self.forest_path = ForestPath(self.path_end, self.hut_spot, self.land, seed=27)
         self.opening_ride = OpeningRide(self.forest_path, self.land.surface_height, self.opening_duration)
+        self.fox_outings = FoxOutings(self.forest_path, self.land, self.gingerbread_hut)
         self.front_forest = FrontForest(self.land, self.forest_path, self.front_meadow_center, self.forest.models, seed=27)
         self.snow_hill = SnowHill(self.hill_spot, self.hill_heading, self.land, seed=27)
         self.sled_party = SledParty(self.snow_hill, self._create_sledders(), self.first_sled_ride)
@@ -494,6 +496,7 @@ class WinterDemo27(PygameDemo):
         self.logo.draw(self._logo_opacity())
         self.forest.draw(view_cone)
         self.front_forest.draw(view_cone)
+        self.fox_outings.draw(view_cone)
         self.gingerbread_hut.draw()
         self.snow_hill.draw()
         if self.sled_party.in_view(view_cone):
@@ -515,6 +518,7 @@ class WinterDemo27(PygameDemo):
             walker.penguin.draw()
         self.sky_sleigh.ride.draw()
         self.sled_party.draw()
+        self.fox_outings.fox.draw()
         self.sky_present.prepare()
         self.finale.prepare()
 
@@ -551,6 +555,7 @@ class WinterDemo27(PygameDemo):
         self.snowball_fight.update(delta_seconds)
         self._play_scene()
         self.sled_party.update(self.elapsed)
+        self.fox_outings.update(self.elapsed, self.eye, delta_seconds)
         self.ice_caption.update(self._ice_caption_for(), delta_seconds)
         self.penguin_parade.update(self._leaning_for(), self.eye)
         self.sky_sleigh.update(self._leaning_for() - self.sleigh_delay, delta_seconds)

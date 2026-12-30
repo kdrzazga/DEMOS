@@ -33,6 +33,13 @@ class ForestPath:
         return tuple(end - along * before_end + across * aside
                      for end, along, across in zip(self.meadow_end, self.direction, self.side))
 
+    def height_across(self, aside):
+        offset = aside / self.half_width
+        for (start, low, _), (end, high, _) in zip(self.profile, self.profile[1:]):
+            if start <= offset <= end:
+                return self.lift + low + (high - low) * (offset - start) / (end - start)
+        return 0.0
+
     def distance_to(self, x, z):
         steps = int(self.length)
         return min(math.dist((x, z), self.spot(index)) for index in range(steps + 1))

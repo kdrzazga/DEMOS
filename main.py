@@ -135,7 +135,7 @@ DEMOS = {
     "divided": world_divided,
 }
 
-DEFAULT_DEMO = "winter"
+DEFAULT_DEMO = "winter27"
 
 
 def close_boot_splash():

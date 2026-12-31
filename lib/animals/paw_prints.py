@@ -5,12 +5,12 @@ from OpenGL.GL import *
 
 
 class PawPrints:
-    def __init__(self, ground_height, size=1.0):
+    def __init__(self, ground_height, size=1.0, largest_count=500):
         self.ground_height = ground_height
         self.color = (0.33, 0.35, 0.41)
         self.lift = 0.03
         self.slope_reach = 0.06
-        self.largest_count = 500
+        self.largest_count = largest_count
         self.pads = ((0.0, -0.018, 0.026, 0.022, 8), (-0.030, 0.020, 0.010, 0.015, 6), (-0.011, 0.040, 0.010, 0.016, 6),
                      (0.011, 0.040, 0.010, 0.016, 6), (0.030, 0.020, 0.010, 0.015, 6))
         self.outline = self._outline() * size

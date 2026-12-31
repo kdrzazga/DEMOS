@@ -168,6 +168,7 @@ class WinterDemo27(PygameDemo):
                                               size=self.hut_size, facing=self.hut_facing)
         self.forest_path = ForestPath(self.path_end, self.hut_spot, self.land, seed=27)
         self.opening_ride = OpeningRide(self.forest_path, self.land.surface_height, self.opening_duration)
+        self.fox_visit_delay = 15.8
         self.fox_outings = FoxOutings(self.forest_path, self.land, self.gingerbread_hut)
         self.front_forest = FrontForest(self.land, self.forest_path, self.front_meadow_center, self.forest.models, seed=27)
         self.snow_hill = SnowHill(self.hill_spot, self.hill_heading, self.land, seed=27)
@@ -259,7 +260,8 @@ class WinterDemo27(PygameDemo):
         return children
 
     def _create_sledders(self):
-        sledders = [Child(0.0, 0.0, 0.0, model_name="child_light", **look) for look in winter_kid_looks()]
+        red_sweater_look, *sledder_looks = winter_kid_looks()
+        sledders = [Child(0.0, 0.0, 0.0, model_name="child_light", **look) for look in sledder_looks]
         for sledder in sledders:
             sledder.size *= self.sledder_scale
         return sledders
@@ -354,6 +356,8 @@ class WinterDemo27(PygameDemo):
             self.reveal_path = self._build_reveal_path()
             self.fox_outings.run_behind_snowmen(self.clearing_spot, self.snowman_arc_radius,
                                                 self.elapsed + self.reveal_approach)
+            self.fox_outings.visit_caption(self.caption_stomp.caption,
+                                           self.elapsed + self.reveal_approach + self.fox_visit_delay)
         self.eye, self.target = self.reveal_path.view(self._story_time() - self.caption_stomp.leave_time)
         leaning_for = self._leaning_for()
         if leaning_for > 0.0:
@@ -516,7 +520,7 @@ class WinterDemo27(PygameDemo):
             walker.penguin.draw()
         self.sky_sleigh.ride.draw()
         self.sled_party.draw()
-        self.fox_outings.fox.draw()
+        self.fox_outings.warm_up()
         self.sky_present.prepare()
         self.finale.prepare()
         self.lens_snowball.lens_snow.prepare()

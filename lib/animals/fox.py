@@ -24,6 +24,30 @@ class FoxPose:
         self.hind_leg = {"left": (0.0, 0.0, 0.0), "right": (0.0, 0.0, 0.0)}
 
 
+def blended_pose(first, second, share):
+    def between(start, end):
+        if isinstance(start, dict):
+            return {side: between(start[side], end[side]) for side in start}
+        if isinstance(start, tuple):
+            return tuple(between(*pair) for pair in zip(start, end))
+        return start + (end - start) * share
+    pose = FoxPose()
+    for name, value in vars(first).items():
+        setattr(pose, name, between(value, getattr(second, name)))
+    return pose
+
+
+def sniffing_pose(time):
+    pose = FoxPose()
+    pose.head_nod = 58.0 + 6.0 * math.sin(math.tau * 3.2 * time)
+    pose.tail_swing = 13.0 * math.sin(math.tau * 1.6 * time)
+    pose.tail_lift = 10.0
+    for side in SIDE_SIGNS:
+        pose.front_leg[side] = (26.0, 50.0)
+        pose.hind_leg[side] = (18.0, 36.0, 24.0)
+    return pose
+
+
 def trotting_pose(phase, reach=1.0):
     pose = FoxPose()
     for side, sign in SIDE_SIGNS.items():
@@ -56,14 +80,22 @@ class Fox:
                        "tail_middle": (0.0, 0.318, -0.50), "tail_tip": (0.0, 0.266, -0.68)}
         self.paw_soles = {"front_lower": (0.056, 0.0, 0.178), "hind_foot": (0.056, 0.0, -0.250)}
         self.sided_parts = ("ear", "front_upper", "front_lower", "hind_thigh", "hind_shin", "hind_foot")
+        self._shape_joints()
         self.model_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "models", model_name + ".npz")
         self.part_lists = self._compile_parts()
+
+    def _shape_joints(self):
+        pass
+
+    def _fitted(self, part_name, positions, normals):
+        return positions, normals
 
     def _compile_parts(self):
         model = PieceModel(self.model_path)
         part_lists = {}
         for part_name in sorted(set(str(name) for name in model.arrays["parts"])):
             positions, normals, colors, indices = model.part(part_name, self.colors)
+            positions, normals = self._fitted(part_name, positions, normals)
             part_lists[part_name] = compile_mesh(positions, normals, colors, indices)
             if part_name in self.sided_parts:
                 mirror = numpy.array((-1.0, 1.0, 1.0), dtype=numpy.float32)

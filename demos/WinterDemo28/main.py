@@ -23,6 +23,7 @@ from lib.winter_demo.snow_scooter import SnowScooter, SnowScooterModels
 from lib.winter_demo.snow_spray import SnowSpray
 from lib.winter_demo.snow_tracks import SnowTracks
 from lib.winter_demo.snowman_fans import SnowmanFans
+from lib.winter_demo.travelling_snow import TravellingSnow
 from lib.winter_demo.view_cone import ViewCone
 from lib.winter_demo.winter_kids import winter_kid_looks
 
@@ -47,6 +48,7 @@ class WinterDemo28(PygameDemo):
         self.jump_places = ((0.14, 0), (0.39, 2), (0.64, 1), (0.87, 0))
         self.fans_stretch = (130.0, 186.0)
         self.breakaway_rider = 2
+        self.snowing_lap = 3
         self.igloo_place = (45.0, -11.5)
         self.igloo_turn = -20.0
         self.music_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "resources", "Xmas_Funs.mp3")
@@ -89,6 +91,7 @@ class WinterDemo28(PygameDemo):
         self.laps_done = 0
         self.tracks = [SnowTracks(ride, self.hills) for ride in self.rides]
         self.spray = SnowSpray(self.hills, seed=28)
+        self.snowfall = TravellingSnow(seed=28)
         self.santa = SantaCompanion(self.course, self.hills, self.rides, seed=28)
         self.rides[self.breakaway_rider].present = self.santa.present
         self.fans = SnowmanFans(self.course, self.hills, self.rides, *self.fans_stretch)
@@ -119,17 +122,19 @@ class WinterDemo28(PygameDemo):
     def step(self):
         delta_seconds = min(self.longest_frame, self.clock.get_time() / 1000.0)
         self._advance(delta_seconds)
-        self._log_laps()
+        self._count_laps()
         self.music.update(delta_seconds)
         self._draw()
         if self.music.finished():
             self.running = False
 
-    def _log_laps(self):
+    def _count_laps(self):
         laps = int((self.lap_rider.distance - self.lap_start) / self.course.length)
         if laps > self.laps_done:
             self.laps_done = laps
             self.log_frame("Lap %d " % laps)
+            if laps + 1 >= self.snowing_lap:
+                self.snowfall.start()
 
     def _advance(self, delta_seconds):
         for ride, tracks in zip(self.rides, self.tracks):
@@ -143,6 +148,7 @@ class WinterDemo28(PygameDemo):
         self.penguins.update(delta_seconds)
         self.igloo.update(delta_seconds)
         self.camera.update(delta_seconds)
+        self.snowfall.update(delta_seconds, self.camera.eye)
 
     def _draw(self):
         eye, target, field_of_view = self.camera.eye, self.camera.target, self.camera.field_of_view.value
@@ -166,6 +172,7 @@ class WinterDemo28(PygameDemo):
         self.penguins.draw()
         self.igloo.draw(view_cone)
         self.spray.draw(eye, target)
+        self.snowfall.draw(eye, target)
         self.music.draw_fade()
 
 

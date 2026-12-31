@@ -12,8 +12,8 @@ from OpenGL.GLU import gluOrtho2D
 
 from lib.demo_phases import CameraInterpolationHelper, Light, DemoPhase
 from demos.retrosfera10.models.mainhall import MainHall
-from demos.retrosfera10.models.townhall import Vector3
 from lib.texture import create_texture
+from lib.vector3 import Vector3
 
 
 class MainHallTimeline:

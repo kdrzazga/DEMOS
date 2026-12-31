@@ -15,9 +15,10 @@ from demos.amiga.cd32.logo_glyphs import Cd32LogoGlyphBuilder
 from demos.amiga.common import glsl
 from demos.amiga.common.disc import Disc, DiscLook
 from demos.amiga.common.extruded_glyphs import ExtrudedGlyphRenderer, GlyphMaterial
-from demos.amiga.common.gl_util import (Mesh, ShaderProgram, clamp01, ease_out_cubic, rotate_x, rotate_y, rotate_z,
-	smoothstep, translate, unit_quad_mesh)
+from demos.amiga.common.gl_util import Mesh, rotate_x, rotate_y, rotate_z, translate, unit_quad_mesh
 from demos.amiga.common.intro_window import IntroWindow
+from lib.shader import ShaderProgram
+from lib.easing import clamp01, ease_out_cubic, smoothstep
 
 RESOURCES_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "resources")
 
@@ -115,7 +116,7 @@ class DiscFlight:
 		return self.start + self.duration
 
 	def __call__(self, scene_time):
-		eased = ease_out_cubic((scene_time - self.start) / self.duration)
+		eased = ease_out_cubic(clamp01((scene_time - self.start) / self.duration))
 		position = [s + (r - s) * eased for s, r in zip(self.start_position, self.rest_position)]
 		remaining = 1.0 - eased
 		tilt = self.rest_tilt + math.radians(45) * remaining

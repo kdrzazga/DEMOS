@@ -4,8 +4,8 @@ import numpy
 
 from lib.animals.dragon import catmull_rom, normalized, unit_or_fallback
 from lib.animals.shark import hermite_profile
-from lib.fantasy.anatomy import smoothstep
 from lib.fantasy.rig import mirrored, side_name
+from lib.array_easing import ease
 
 
 class PalmRelief:
@@ -20,8 +20,8 @@ class PalmRelief:
     def displace(self, grid, centers, widths, heights, around):
         along = numpy.linspace(0.0, 1.0, len(centers))[:, None]
         across = numpy.sin(around)[None, :]
-        backside = smoothstep(-numpy.cos(around)[None, :] / 0.4)
-        palmside = smoothstep(numpy.cos(around)[None, :] / 0.4)
+        backside = ease(-numpy.cos(around)[None, :] / 0.4)
+        palmside = ease(numpy.cos(around)[None, :] / 0.4)
         narrow, wide = self.tendon_fan
         fan = narrow + (wide - narrow) * along
         width = self.tendon_width / widths.max()
@@ -29,7 +29,7 @@ class PalmRelief:
         veins = numpy.exp(-((across - 0.35 * numpy.sin(along * 7.0)) / (0.8 * width)) ** 2)
         swelling = numpy.sin(math.pi * numpy.clip(along * 1.05, 0.0, 1.0))
         hollow = numpy.exp(-(across / 0.45) ** 2) * swelling
-        relief = (backside * (self.tendon_height * tendons * smoothstep(along / 0.3) + self.vein_height * veins
+        relief = (backside * (self.tendon_height * tendons * ease(along / 0.3) + self.vein_height * veins
                               * swelling) - palmside * self.palm_hollow * hollow)
         outward = unit_or_fallback(grid - centers[:, None, :], numpy.zeros(3))
         shade = 1.0 - 0.16 * backside * (1.0 - numpy.clip(tendons, 0.0, 1.0)) * swelling - 0.12 * palmside * hollow
@@ -105,7 +105,7 @@ class HumanLimbs:
         thickness = radii[0] + (radii[1] - radii[0]) * along
         folds = sum(numpy.exp(-((along - joint - shift) / 0.012) ** 2) for joint in joints
                     for shift in (-0.035, 0.0, 0.035))
-        blush = numpy.clip(swell + 0.7 * smoothstep((along - 0.85) / 0.15), 0.0, 1.0) * self.knuckle_flush_share
+        blush = numpy.clip(swell + 0.7 * ease((along - 0.85) / 0.15), 0.0, 1.0) * self.knuckle_flush_share
         skin = numpy.asarray(self.skin)
         colors = skin + (numpy.asarray(self.knuckle_flush) - skin) * blush[:, None]
         colors = colors * (1.0 - 0.16 * numpy.clip(folds, 0.0, 1.0))[:, None]

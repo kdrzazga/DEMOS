@@ -4,8 +4,7 @@ import numpy as np
 from OpenGL.GL import *
 
 from demos.forty_five.rotation import rotation_x, rotation_y, rotation_z, transform_matrix
-from lib.flying_logo import ease_in_cubic, ease_out_cubic
-from lib.laser_line import smooth_step
+from lib.easing import ease_in_cubic, ease_out_cubic, smooth_curve
 
 
 class ChipPose:
@@ -213,7 +212,7 @@ class ChipAnimation:
 		resting_pose.fraction_from_top = neighbour_top + own_height / 2
 		return resting_pose
 
-	def glide_to(self, target_pose, glide_seconds, easing=smooth_step, roll_easing=None):
+	def glide_to(self, target_pose, glide_seconds, easing=smooth_curve, roll_easing=None):
 		self.visible = True
 		self.active_glide = ChipPoseGlide(self.pose, target_pose, glide_seconds, easing, roll_easing or easing)
 
@@ -223,7 +222,7 @@ class ChipAnimation:
 		                                                   self.gap_to_left_neighbour_fraction),
 		              rise_seconds)
 
-	def grow_into_view_at(self, target_pose, grow_seconds, easing=smooth_step):
+	def grow_into_view_at(self, target_pose, grow_seconds, easing=smooth_curve):
 		self.pose = target_pose.with_height(0.0)
 		self.glide_to(target_pose, grow_seconds, easing)
 
@@ -246,7 +245,7 @@ class ChipAnimation:
 
 	def _turn_near_the_end(self, drive_progress):
 		turn_progress = (drive_progress - self.turn_starts_at_drive_progress) / (1.0 - self.turn_starts_at_drive_progress)
-		return smooth_step(min(1.0, max(0.0, turn_progress)))
+		return smooth_curve(min(1.0, max(0.0, turn_progress)))
 
 	def take_place_turning_vertical(self, place_pose, travel_seconds):
 		vertical_place_pose = place_pose.copy()

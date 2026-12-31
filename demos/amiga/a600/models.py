@@ -4,16 +4,13 @@ Coordinates come from the 450x360 reference video (a600.mp4): 1 world unit = 100
 origin at screen centre. Colours were sampled from the video.
 """
 from demos.amiga.common.meshes import box_triangles, colored_mesh, extruded_polygon_triangles, translated
+from lib.easing import mix
 
 REFERENCE_SIZE = (450, 360)
 
 
 def ref_to_world(px, py):
 	return (px - REFERENCE_SIZE[0] / 2) / 100.0, (REFERENCE_SIZE[1] / 2 - py) / 100.0
-
-
-def lerp(a, b, t):
-	return tuple(x + (y - x) * t for x, y in zip(a, b))
 
 
 def gradient(stops):
@@ -23,7 +20,7 @@ def gradient(stops):
 			return stops[0][1]
 		for (y0, c0), (y1, c1) in zip(stops, stops[1:]):
 			if y <= y1:
-				return lerp(c0, c1, (y - y0) / (y1 - y0))
+				return mix(c0, c1, (y - y0) / (y1 - y0))
 		return stops[-1][1]
 	return color_at
 
@@ -57,8 +54,8 @@ class CheckmarkModel:
 		triangles = []
 		for index in range(self.slices):
 			t0, t1 = index / self.slices, (index + 1) / self.slices
-			corners_px = (lerp(start_left, end_left, t0), lerp(start_right, end_right, t0),
-				lerp(start_right, end_right, t1), lerp(start_left, end_left, t1))
+			corners_px = (mix(start_left, end_left, t0), mix(start_right, end_right, t0),
+				mix(start_right, end_right, t1), mix(start_left, end_left, t1))
 			corners = counter_clockwise([ref_to_world(px + offset_px, py) for px, py in corners_px])
 			triangles += extruded_polygon_triangles(corners, self.z_front + z_shift,
 				self.z_front - self.depth + z_shift, color_at)

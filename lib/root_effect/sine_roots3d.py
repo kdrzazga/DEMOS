@@ -9,14 +9,11 @@ from OpenGL.GLU import gluLookAt, gluPerspective
 from sine_roots import SineRootGrowth
 
 from lib.texture import create_texture
+from lib.easing import mix
 
 
 def to_unit_color(color):
     return tuple(channel / 255 for channel in color)
-
-
-def mix_colors(first, second, amount):
-    return tuple(a + (b - a) * amount for a, b in zip(first, second))
 
 
 def create_alpha_texture():

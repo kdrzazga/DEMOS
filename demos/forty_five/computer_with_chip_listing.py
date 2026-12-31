@@ -1,9 +1,9 @@
 from demos.forty_five.chips.chip_listing import ChipListing
 from demos.forty_five.phased_scene import PhasedScene
 from demos.forty_five.sound import load_sound
-from lib.flying_logo import ease_in_cubic, ease_out_cubic
 from lib.laser_line import PictureTexture
 from lib.picture_surface import PictureSurface
+from lib.easing import ease_in_cubic, ease_out_cubic
 
 
 class ComputerWithChipListing(PhasedScene):

@@ -21,6 +21,7 @@ from lib.geometry import color, face_normal, quad, textured_quad, upload_texture
 from demos.forty_five.surfaces import (circle_outline, draw_cap, draw_ring_surface, ring, rounded_rect_outline,
                                        superellipse_outline)
 from lib.display_list import new_display_list
+from lib.easing import smoothstep
 
 JOYSTICK_BLACK = (36, 36, 38)
 BOOT_BLACK = (22, 22, 22)
@@ -235,14 +236,9 @@ class JoystickStick:
 		self.neck_color = (28, 28, 30)
 		self._display_list = None
 
-	@staticmethod
-	def _smoothstep(edge0, edge1, value):
-		t = max(0.0, min(1.0, (value - edge0) / (edge1 - edge0)))
-		return t * t * (3 - 2 * t)
-
 	def section(self, y):
 		"""(half_width, front, back) of the grip's cross-section at height y."""
-		head = self._smoothstep(self.head_from, self.head_to, y)
+		head = smoothstep(self.head_from, self.head_to, y)
 		rise = (y - self.grip_bottom) / (self.grip_top - self.grip_bottom)
 		half_width = self.half_width_bottom + (self.half_width_head - self.half_width_bottom) * rise
 		front = self.front + (self.head_front - self.front) * head
@@ -250,7 +246,7 @@ class JoystickStick:
 		if 0.0 <= groove_position <= self.groove_count:
 			front -= self.groove_depth * math.sin(math.pi * groove_position) ** 2
 		back = self.back + (self.head_back - self.back) * head
-		scale = self.collar_scale + (1 - self.collar_scale) * self._smoothstep(
+		scale = self.collar_scale + (1 - self.collar_scale) * smoothstep(
 			self.grip_bottom, self.grip_bottom + self.collar_height, y)
 		return half_width * scale, front * scale, back * scale
 

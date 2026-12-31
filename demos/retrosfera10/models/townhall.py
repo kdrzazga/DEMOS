@@ -13,58 +13,7 @@ from OpenGL.GLU import gluBuild2DMipmaps
 
 from lib.display_list import new_display_list
 from lib.texture import create_texture
-
-
-class Vector3:
-	__slots__ = ("x", "y", "z")
-
-	def __init__(self, x, y, z):
-		self.x = float(x)
-		self.y = float(y)
-		self.z = float(z)
-
-	@classmethod
-	def up(cls):
-		return cls(0.0, 1.0, 0.0)
-
-	def __add__(self, other):
-		return Vector3(self.x + other.x, self.y + other.y, self.z + other.z)
-
-	def __sub__(self, other):
-		return Vector3(self.x - other.x, self.y - other.y, self.z - other.z)
-
-	def __mul__(self, scalar):
-		return Vector3(self.x * scalar, self.y * scalar, self.z * scalar)
-
-	__rmul__ = __mul__
-
-	def __neg__(self):
-		return Vector3(-self.x, -self.y, -self.z)
-
-	def dot(self, other):
-		return self.x * other.x + self.y * other.y + self.z * other.z
-
-	def cross(self, other):
-		return Vector3(
-			self.y * other.z - self.z * other.y,
-			self.z * other.x - self.x * other.z,
-			self.x * other.y - self.y * other.x,
-		)
-
-	def length(self):
-		return math.sqrt(self.dot(self))
-
-	def normalized(self):
-		length = self.length()
-		if length < 1e-9:
-			return Vector3.up()
-		return Vector3(self.x / length, self.y / length, self.z / length)
-
-	def at_height(self, height):
-		return Vector3(self.x, height, self.z)
-
-	def is_close_to(self, other):
-		return (self - other).length() < 1e-6
+from lib.vector3 import Vector3
 
 
 class ProceduralTexture:

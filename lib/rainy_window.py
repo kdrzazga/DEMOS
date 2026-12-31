@@ -6,6 +6,7 @@ import pygame
 from OpenGL.GL import *
 
 from lib.texture import create_texture
+from lib.shader import ShaderProgram
 
 VERTEX_SOURCE = """
 #version 120
@@ -51,42 +52,6 @@ void main() {
 	gl_FragColor = vec4(mix(behind_pane, through_drop, coverage), 1.0);
 }
 """
-
-
-class ShaderProgram:
-
-	def __init__(self, vertex_source, fragment_source):
-		self.program = self.link(self.compile(GL_VERTEX_SHADER, vertex_source),
-		                         self.compile(GL_FRAGMENT_SHADER, fragment_source))
-
-	@staticmethod
-	def compile(kind, source):
-		shader = glCreateShader(kind)
-		glShaderSource(shader, source)
-		glCompileShader(shader)
-		if not glGetShaderiv(shader, GL_COMPILE_STATUS):
-			raise RuntimeError(glGetShaderInfoLog(shader).decode())
-		return shader
-
-	@staticmethod
-	def link(vertex_shader, fragment_shader):
-		program = glCreateProgram()
-		glAttachShader(program, vertex_shader)
-		glAttachShader(program, fragment_shader)
-		glLinkProgram(program)
-		if not glGetProgramiv(program, GL_LINK_STATUS):
-			raise RuntimeError(glGetProgramInfoLog(program).decode())
-		return program
-
-	def location(self, uniform_name):
-		return glGetUniformLocation(self.program, uniform_name)
-
-	def use(self):
-		glUseProgram(self.program)
-
-	@staticmethod
-	def release():
-		glUseProgram(0)
 
 
 class RenderTarget:

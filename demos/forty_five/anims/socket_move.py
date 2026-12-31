@@ -3,7 +3,7 @@ import math
 import numpy as np
 
 from demos.forty_five.rotation import slerp_rotation
-from lib.laser_line import smooth_step
+from lib.easing import smooth_curve
 
 
 class SocketMove:
@@ -46,11 +46,11 @@ class SocketMove:
 		seated_position, seated_rotation = self._seated_eye_pose()
 		hover_position = seated_position + self.board_arrival.eye_up_direction * self.hover_height_cm
 		if self.elapsed_seconds < self.travel_seconds:
-			progress = smooth_step(self.elapsed_seconds / self.travel_seconds)
+			progress = smooth_curve(self.elapsed_seconds / self.travel_seconds)
 			start_position, start_rotation, start_scale = self.start_transform
 			position = start_position + (hover_position - start_position) * progress
 			position = position + np.array((0.0, math.sin(math.pi * progress) * self.arc_height, 0.0))
 			scale = math.exp(math.log(start_scale) * (1.0 - progress))
 			return position, slerp_rotation(start_rotation, seated_rotation, progress), scale
-		press_progress = smooth_step(min(1.0, (self.elapsed_seconds - self.travel_seconds) / self.press_seconds))
+		press_progress = smooth_curve(min(1.0, (self.elapsed_seconds - self.travel_seconds) / self.press_seconds))
 		return hover_position + (seated_position - hover_position) * press_progress, seated_rotation, 1.0

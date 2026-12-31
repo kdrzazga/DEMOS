@@ -7,7 +7,7 @@ from demos.forty_five.paths import LIB_RESOURCES_DIRECTORY
 from demos.forty_five.phased_scene import PhasedScene
 from demos.forty_five.typed_lines import built_typed_label, draw_label_facing_screen
 from lib.geometry import image_texture
-from lib.laser_line import smooth_step
+from lib.easing import smooth_curve
 
 KOMODA_AMIGA_PLUS_LOGO_PATH = os.path.join(LIB_RESOURCES_DIRECTORY, "K&Alogo.png")
 DEMO_WORD = "Demo"
@@ -81,7 +81,7 @@ class FinalGoodbye(PhasedScene):
 		self._enter("caption_fade")
 
 	def _phase_progress(self, seconds):
-		return smooth_step(min(1.0, self.phase_seconds / seconds))
+		return smooth_curve(min(1.0, self.phase_seconds / seconds))
 
 	@property
 	def _years_count_centre_target(self):

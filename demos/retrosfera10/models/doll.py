@@ -10,9 +10,9 @@ from OpenGL.GL import (
 	glRotatef, glScalef, glTexCoord2f, glTexImage2D, glTranslatef, glVertex3f,
 )
 
-from demos.retrosfera10.models.townhall import Vector3
 from lib.display_list import compile_display_list
 from lib.texture import create_texture
+from lib.vector3 import Vector3
 
 
 class DollLook:

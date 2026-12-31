@@ -4,7 +4,8 @@ from dataclasses import dataclass
 from OpenGL.GL import *
 
 from demos.amiga.common import glsl
-from demos.amiga.common.gl_util import ShaderProgram, unit_quad_mesh
+from demos.amiga.common.gl_util import unit_quad_mesh
+from lib.shader import ShaderProgram
 
 
 @dataclass

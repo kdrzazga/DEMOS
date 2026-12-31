@@ -5,10 +5,7 @@ import pygame
 
 from lib import Globals
 from lib.speech_lines import read_speech
-
-
-def smooth(progress):
-    return progress * progress * (3.0 - 2.0 * progress)
+from lib.easing import smooth_curve
 
 
 class Stage:
@@ -19,7 +16,7 @@ class Stage:
         return min(max((time - start) / duration, 0.0), 1.0)
 
     def eased(self, time, start, duration):
-        return smooth(self.phase(time, start, duration))
+        return smooth_curve(self.phase(time, start, duration))
 
     def turn_once(self, show, time, start, duration):
         show.pose.turn_degrees = 360.0 * self.eased(time, start, duration)

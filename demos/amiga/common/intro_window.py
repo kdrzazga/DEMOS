@@ -11,7 +11,9 @@ import pygame
 from OpenGL.GL import *
 
 from demos.amiga.common import glsl
-from demos.amiga.common.gl_util import ShaderProgram, perspective, smoothstep, translate, unit_quad_mesh
+from demos.amiga.common.gl_util import perspective, translate, unit_quad_mesh
+from lib.shader import ShaderProgram
+from lib.easing import smoothstep
 
 
 class FadeOverlay:

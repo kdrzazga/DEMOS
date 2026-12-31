@@ -5,6 +5,7 @@ import pygame
 from OpenGL.GL import *
 
 from lib.texture import create_texture
+from lib.easing import smooth_curve
 
 
 def blend_colors(first_color, second_color, amount):
@@ -181,10 +182,6 @@ class LaserLine:
 		glEnd()
 
 
-def smooth_step(progress):
-	return progress * progress * (3.0 - 2.0 * progress)
-
-
 class PictureTexture:
 
 	def __init__(self, surface):
@@ -246,7 +243,7 @@ class LaserSweepSegment:
 
 	def position_at(self, elapsed_seconds):
 		progress = min(1.0, max(0.0, (elapsed_seconds - self.start_second) / self.duration_seconds))
-		travelled = (self.end_position_fraction - self.start_position_fraction) * smooth_step(progress)
+		travelled = (self.end_position_fraction - self.start_position_fraction) * smooth_curve(progress)
 		return self.start_position_fraction + travelled
 
 

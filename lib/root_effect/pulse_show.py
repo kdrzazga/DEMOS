@@ -1,6 +1,8 @@
 import math
 
-from sine_roots3d import RootPatch, mix_colors
+from sine_roots3d import RootPatch
+
+from lib.easing import ease, mix
 
 
 class PulsingPalette:
@@ -19,10 +21,10 @@ class PulsingPalette:
         return 0.5 - 0.5 * math.cos(2 * math.pi * self.elapsed_seconds / self.period_seconds)
 
     def surface_color(self):
-        return mix_colors(self.darkest_surface, self.brightest_surface, self.progress())
+        return mix(self.darkest_surface, self.brightest_surface, self.progress())
 
     def shifting_root_color(self):
-        return mix_colors(self.white, self.cream, self.progress())
+        return mix(self.white, self.cream, self.progress())
 
     def patch_color(self, patch_index):
         if patch_index % 5 == 0:
@@ -87,11 +89,6 @@ class OpeningSequence:
         self.stage()
 
 
-def smooth_step(amount):
-    amount = min(max(amount, 0.0), 1.0)
-    return amount * amount * (3.0 - 2.0 * amount)
-
-
 class PulseShow:
     def __init__(self, roots):
         self.roots = roots
@@ -118,7 +115,7 @@ class PulseShow:
     def lean_degrees(self):
         seconds_leaning = self.elapsed_seconds - self.lean_starts_at_seconds
         swing = self.lean_swing_degrees * math.sin(2 * math.pi * seconds_leaning / self.lean_period_seconds)
-        settling = smooth_step((self.elapsed_seconds - self.lean_settles_at_seconds) / self.settle_duration_seconds)
+        settling = ease((self.elapsed_seconds - self.lean_settles_at_seconds) / self.settle_duration_seconds)
         return self.default_lean_degrees + swing * (1.0 - settling)
 
     def update(self, delta_seconds):

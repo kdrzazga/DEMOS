@@ -3,11 +3,11 @@ import math
 import numpy
 
 from lib.animals.dragon import catmull_rom, normalized
-from lib.fantasy.anatomy import smoothstep
 from lib.fantasy.gargoyle import Gargoyle, GargoyleModel
 from lib.fantasy.gpu_mesh import SwiftFigure
 from lib.fantasy.pazure import Pazure
 from lib.fantasy.rig import both_sides, side_name, sided
+from lib.array_easing import ease
 
 
 def blended_turn(start, end, share):
@@ -65,7 +65,7 @@ class SneakRoute:
         return distance, steps / 2.0, stride
 
     def walking(self, seconds):
-        return max(float(smoothstep((seconds - start + 0.1) / 0.6) * smoothstep((end + 0.1 - seconds) / 0.6))
+        return max(float(ease((seconds - start + 0.1) / 0.6) * ease((end + 0.1 - seconds) / 0.6))
                    for start, end in self.legs)
 
     def place(self, seconds):
@@ -106,7 +106,7 @@ class SneakingGait:
         if phase < self.stance_share:
             return reach - 2.0 * reach * phase / self.stance_share, 0.0, 0.0
         swing = (phase - self.stance_share) / (1.0 - self.stance_share)
-        ahead = -reach + 2.0 * reach * float(smoothstep(swing))
+        ahead = -reach + 2.0 * reach * float(ease(swing))
         return ahead, self.foot_lift * math.sin(math.pi * swing) ** 1.2, 24.0 * math.sin(math.pi * swing) * (1.0 - swing)
 
     def leg(self, pose, side, target, hips, lean):
@@ -130,7 +130,7 @@ class SneakingGait:
         _, cycle, stride = route.progress(seconds)
         stride = stride / self.scale
         walking = route.walking(seconds)
-        rising = float(smoothstep((seconds - route.standoff - 0.6) / 1.4))
+        rising = float(ease((seconds - route.standoff - 0.6) / 1.4))
         hiding = (1.0 - walking) * (1.0 - rising)
         breath = math.sin(seconds * 2.4)
         step = math.sin(2.0 * math.pi * cycle)
@@ -160,7 +160,7 @@ class SneakingGait:
             sided(pose, "forearm", side, fore)
 
     def fire_strength(self, seconds):
-        return float(smoothstep((seconds - self.route.standoff - 3.4) / 1.6))
+        return float(ease((seconds - self.route.standoff - 3.4) / 1.6))
 
     def fire(self, pose, seconds):
         strength = self.fire_strength(seconds)
@@ -287,7 +287,7 @@ class Leap:
 
     def airborne(self, seconds):
         fraction = self.fraction(seconds)
-        return float(smoothstep(fraction / 0.22) * smoothstep((1.0 - fraction) / 0.25))
+        return float(ease(fraction / 0.22) * ease((1.0 - fraction) / 0.25))
 
     def heading(self):
         span = self.landing - self.origin
@@ -354,8 +354,8 @@ class HuntingGargoyle(SwiftFigure, Gargoyle):
             elif seconds > leap.start:
                 resting, landing = self.perched_yaws[number], self.perched_yaws[number + 1]
                 fraction = leap.fraction(seconds)
-                yaw = blended_turn(resting, leap.heading(), float(smoothstep(fraction / 0.25)))
-                yaw = blended_turn(yaw, landing, float(smoothstep((fraction - 0.65) / 0.35)))
+                yaw = blended_turn(resting, leap.heading(), float(ease(fraction / 0.25)))
+                yaw = blended_turn(yaw, landing, float(ease((fraction - 0.65) / 0.35)))
                 return leap.place(seconds), yaw, leap.airborne(seconds)
         place = self.leaps[stage - 1].landing if stage else self.leaps[0].origin
         return place.copy(), self.perched_yaws[stage], 0.0
@@ -490,7 +490,7 @@ class Hunt:
         return tuple(yaws)
 
     def menace(self, seconds):
-        return float(smoothstep((seconds - self.route.standoff - 1.6) / 1.5))
+        return float(ease((seconds - self.route.standoff - 1.6) / 1.5))
 
     def threat_turn(self, pazure, seconds):
         turns = []
@@ -501,7 +501,7 @@ class Hunt:
             turns.append((nearness ** 4, pazure.look_at(place, seconds)))
         total = sum(weight for weight, _ in turns)
         toward = sum(weight * turn for weight, turn in turns) / total
-        calm = 1.0 - float(smoothstep((seconds - self.route.standoff) / 1.2))
+        calm = 1.0 - float(ease((seconds - self.route.standoff) / 1.2))
         sweep = 55.0 * math.sin((seconds - self.route.standoff) * 0.95)
         return toward * calm + sweep * (1.0 - calm)
 

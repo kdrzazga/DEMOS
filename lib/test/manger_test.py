@@ -9,7 +9,7 @@ from OpenGL.GL import *
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
 
-from lib.urban.manger.glb_scene import (GlbScene, ShaderProgram, SunShadow, SCENE_VERTEX_SHADER,
+from lib.urban.manger.glb_scene import (GlbScene, SceneProgram, SunShadow, SCENE_VERTEX_SHADER,
                                         SCENE_FRAGMENT_SHADER, SHADOW_VERTEX_SHADER, SHADOW_FRAGMENT_SHADER,
                                         look_at, perspective)
 
@@ -46,8 +46,8 @@ class MangerTest:
         glDisable(GL_CULL_FACE)
         glClearColor(0.01, 0.014, 0.035, 1.0)
         self.scene = GlbScene(self.scene_path)
-        self.scene_program = ShaderProgram(SCENE_VERTEX_SHADER, SCENE_FRAGMENT_SHADER, ("position", "normal", "uv"))
-        self.shadow_program = ShaderProgram(SHADOW_VERTEX_SHADER, SHADOW_FRAGMENT_SHADER, ("position",))
+        self.scene_program = SceneProgram(SCENE_VERTEX_SHADER, SCENE_FRAGMENT_SHADER, ("position", "normal", "uv"))
+        self.shadow_program = SceneProgram(SHADOW_VERTEX_SHADER, SHADOW_FRAGMENT_SHADER, ("position",))
         self.shadow = SunShadow(self.shadow_map_size, self.shadow_half_size, self.shadow_center, self.shadow_distance)
         self.reset_view()
 
@@ -100,7 +100,7 @@ class MangerTest:
         glEnable(GL_POLYGON_OFFSET_FILL)
         glPolygonOffset(2.0, 4.0)
         self.shadow_program.use()
-        self.shadow_program.set_matrix("light_matrix", light_matrix)
+        self.shadow_program.set_mat4("light_matrix", light_matrix)
         self.scene.draw(self.shadow_program, with_surface=False)
         glDisable(GL_POLYGON_OFFSET_FILL)
         glBindFramebuffer(GL_FRAMEBUFFER, 0)
@@ -112,17 +112,17 @@ class MangerTest:
         view = look_at(self.position, self.position + self.view_direction(), (0.0, 1.0, 0.0))
         program = self.scene_program
         program.use()
-        program.set_matrix("view_projection", projection @ view)
-        program.set_matrix("light_matrix", light_matrix)
-        program.set_vector("sun_direction", sun_direction)
-        program.set_vector("sun_irradiance", sun_irradiance)
-        program.set_vector("ambient", self.ambient)
+        program.set_mat4("view_projection", projection @ view)
+        program.set_mat4("light_matrix", light_matrix)
+        program.set_vec3("sun_direction", *sun_direction)
+        program.set_vec3("sun_irradiance", *sun_irradiance)
+        program.set_vec3("ambient", *self.ambient)
         program.set_float("exposure", self.exposure)
         program.set_float("shadow_texel", 1.0 / self.shadow_map_size)
         lights = self.scene.point_lights[:self.max_point_lights]
         program.set_int("point_count", len(lights))
-        program.set_vectors("point_positions", [position for position, _ in lights])
-        program.set_vectors("point_intensities", [intensity for _, intensity in lights])
+        program.set_vec3_array("point_positions", [position for position, _ in lights])
+        program.set_vec3_array("point_intensities", [intensity for _, intensity in lights])
         glActiveTexture(GL_TEXTURE2)
         glBindTexture(GL_TEXTURE_2D, self.shadow.texture)
         program.set_int("shadow_map", 2)

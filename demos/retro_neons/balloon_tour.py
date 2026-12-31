@@ -2,11 +2,7 @@ import math
 
 from demos.retro_neons.flight import FlightCamera
 from lib.vector3 import Vector3
-
-
-def eased(progress):
-    progress = min(max(progress, 0.0), 1.0)
-    return progress * progress * (3.0 - 2.0 * progress)
+from lib.easing import ease
 
 
 class ContinuedShot:
@@ -52,7 +48,7 @@ class BalloonShot:
 
     def eye_and_target(self, seconds):
         target = self._followed(self.balloon.position)
-        two_share = eased(self.companion.flight_seconds / self.moving_to_two_seconds)
+        two_share = ease(self.companion.flight_seconds / self.moving_to_two_seconds)
         if two_share == 0.0:
             return self.eye, target
         middle = (self.balloon.position + self.companion.position) * 0.5
@@ -95,7 +91,7 @@ class CutTour:
             if seconds < cut.start_seconds:
                 break
             since_cut = seconds - cut.start_seconds
-            view = self._between(view, cut.shot.eye_and_target(since_cut), eased(since_cut / cut.turning_seconds))
+            view = self._between(view, cut.shot.eye_and_target(since_cut), ease(since_cut / cut.turning_seconds))
         return view
 
     @staticmethod

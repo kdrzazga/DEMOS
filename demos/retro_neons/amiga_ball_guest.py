@@ -2,9 +2,10 @@ import math
 
 from OpenGL.GL import *
 
-from demos.retro_neons.rainbow_balloon import CompanionFlight, eased
+from demos.retro_neons.rainbow_balloon import CompanionFlight
 from lib.amiga.amiga_ball import AmigaBall
 from lib.vector3 import Vector3
+from lib.easing import ease
 
 
 class AmigaBallFlight(CompanionFlight):
@@ -76,9 +77,9 @@ class AmigaBallGuest:
             self.seconds_on_screen += seconds
 
     def placement_matrix(self):
-        size = eased(self.seconds_on_screen / self.appearing_seconds)
+        size = ease(self.seconds_on_screen / self.appearing_seconds)
         depth = size * (self.flat_depth_share + (1.0 - self.flat_depth_share)
-                        * eased(self.flight_seconds / self.inflating_seconds))
+                        * ease(self.flight_seconds / self.inflating_seconds))
         return (*(self.image_right * size), 0.0, 0.0, size, 0.0, 0.0, *(self.screen_normal * depth), 0.0,
                 *self.position, 1.0)
 

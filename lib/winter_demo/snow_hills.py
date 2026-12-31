@@ -4,11 +4,7 @@ import numpy
 from OpenGL.GL import *
 
 from lib.modelling.mesh_list import compile_mesh
-
-
-def smooth_step(values):
-    values = numpy.clip(values, 0.0, 1.0)
-    return values * values * (3.0 - 2.0 * values)
+from lib.array_easing import ease
 
 
 class JumpHill:
@@ -33,8 +29,8 @@ class JumpHill:
         along = offset_x * sine + offset_z * cosine
         across = numpy.abs(offset_x * cosine - offset_z * sine)
         climbed = numpy.clip(along / self.climb_length + 1.0, 0.0, 1.0) ** self.steepening
-        fallen = 1.0 - smooth_step(along / self.drop_length)
-        return self.height * climbed * fallen * (1.0 - smooth_step((across - self.half_width) / self.side_slope))
+        fallen = 1.0 - ease(along / self.drop_length)
+        return self.height * climbed * fallen * (1.0 - ease((across - self.half_width) / self.side_slope))
 
 
 class SnowHills:
@@ -64,7 +60,7 @@ class SnowHills:
         height = sum(size * numpy.sin(along_x * x + along_z * z + phase) for size, along_x, along_z, phase in self.waves)
         reach, around = numpy.hypot(x, z), numpy.arctan2(x, z)
         peaks = 0.75 + sum(size * numpy.sin(count * around + phase) for count, size, phase in self.mountain_peaks)
-        return height + self.mountain_height * peaks * smooth_step((reach - self.mountain_start) / self.mountain_width)
+        return height + self.mountain_height * peaks * ease((reach - self.mountain_start) / self.mountain_width)
 
     def heights(self, x, z):
         x, z = numpy.asarray(x, dtype=float), numpy.asarray(z, dtype=float)
@@ -109,7 +105,7 @@ class SnowHills:
 
     def _hill_surface(self, hill, x, z):
         raised = hill.heights(x, z)
-        return self._natural_heights(x, z) + raised - self.buried_rim * (1.0 - smooth_step(raised / self.buried_rim))
+        return self._natural_heights(x, z) + raised - self.buried_rim * (1.0 - ease(raised / self.buried_rim))
 
     def _mesh(self, x, z, surface):
         y = surface(x, z)
@@ -118,7 +114,7 @@ class SnowHills:
         slope_z = (surface(x, z + step) - surface(x, z - step)) / (2.0 * step)
         normals = numpy.stack((-slope_x, numpy.ones_like(y), -slope_z), axis=-1)
         normals /= numpy.linalg.norm(normals, axis=-1, keepdims=True)
-        highness = smooth_step((y + 2.2) / 4.4)[..., None]
+        highness = ease((y + 2.2) / 4.4)[..., None]
         colors = numpy.array(self.hollow_color) * (1.0 - highness) + numpy.array(self.snow_color) * highness
         colors = colors + self.random_generator.uniform(-self.sparkle, self.sparkle, y.shape)[..., None]
         corners = numpy.arange(y.size).reshape(y.shape)

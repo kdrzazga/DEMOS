@@ -11,12 +11,12 @@ from demos.divided.dead_land import DeadLandScene
 from demos.divided.people import Count, VioletCountModel, Wizard
 from demos.divided.twilight import LongShadows, SunShafts, TwilightLand, TwilightSky
 from lib.animals.dragon import StatueMesh, catmull_rom, mottling, surface_normals, unit_or_fallback
-from lib.fantasy.anatomy import smoothstep
 from lib.fantasy.gargoyle import Gargoyle, GargoyleModel
 from lib.fantasy.gpu_mesh import DetailGovernor, StaticMesh, SwiftFigure, View
 from lib.fantasy.scenes.bridge import LavaBridgeScene, SineNoise
 from lib.fantasy.scenes.tower import CameraFlight, TowerScene
 from lib.fantasy.tower import DarkTower, DarkTowerModel
+from lib.array_easing import ease
 
 
 class SwiftGargoyle(SwiftFigure, Gargoyle):
@@ -781,7 +781,7 @@ class DividedWorld:
         z = numpy.asarray(z, dtype=numpy.float64)
         height = self.barren_height(x, z)
         for region in self.regions:
-            closeness = 1.0 - smoothstep(region.distance_outside(x, z) / self.edge_blend)
+            closeness = 1.0 - ease(region.distance_outside(x, z) / self.edge_blend)
             height = height + (region.edge_height(x, z) - height) * closeness
         return height
 
@@ -814,7 +814,7 @@ class DividedWorld:
         left, right, _, _ = self.tower.rect
         middle = (left + right) / 2.0
         reach = (right - left) / 2.0 + 25.0
-        return self.mountain_line - self.mountain_retreat * smoothstep((reach - numpy.abs(x - middle)) / 20.0)
+        return self.mountain_line - self.mountain_retreat * ease((reach - numpy.abs(x - middle)) / 20.0)
 
     def build_mountains(self):
         mesh = StatueMesh()
@@ -961,7 +961,7 @@ class DividedWorld:
     def render(self, eye):
         dead_land = self.dead_land
         first, last = self.dusk_edges
-        self.dusk = float(smoothstep((eye[0] - first) / (last - first)))
+        self.dusk = float(ease((eye[0] - first) / (last - first)))
         glPushAttrib(GL_LIGHTING_BIT | GL_ENABLE_BIT | GL_FOG_BIT | GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT
                      | GL_POINT_BIT | GL_CURRENT_BIT)
         glEnable(GL_LIGHTING)

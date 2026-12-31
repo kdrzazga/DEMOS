@@ -6,7 +6,8 @@ import numpy as np
 from OpenGL.GL import *
 
 from demos.amiga.cdtv import shaders
-from demos.amiga.common.gl_util import Mesh, ShaderProgram, rotate_y, rotate_z, translate
+from demos.amiga.common.gl_util import Mesh, rotate_y, rotate_z, translate
+from lib.shader import ShaderProgram
 
 
 @dataclass

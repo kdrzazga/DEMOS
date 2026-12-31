@@ -3,8 +3,8 @@ import math
 from OpenGL.GL import *
 from OpenGL.GLU import gluLookAt, gluPerspective
 
-from lib.rainy_window import ShaderProgram
 from lib.texture import create_texture
+from lib.shader import ShaderProgram
 
 VERTEX_SOURCE = """
 #version 120

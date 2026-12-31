@@ -4,10 +4,7 @@ import numpy
 from OpenGL.GL import *
 from OpenGL.GLU import gluBuild2DMipmaps
 
-
-def smoothstep(edge_start, edge_end, value):
-    fraction = numpy.clip((value - edge_start) / (edge_end - edge_start), 0.0, 1.0)
-    return fraction * fraction * (3.0 - 2.0 * fraction)
+from lib.array_easing import smoothstep
 
 
 def hermite_profile(knots, values, samples):

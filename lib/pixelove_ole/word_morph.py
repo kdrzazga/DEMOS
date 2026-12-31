@@ -1,15 +1,11 @@
 import math
 
 from lib.pixelove_ole.letters import LetterRow
-
-
-def ease_in_out(t):
-    t = min(1.0, max(0.0, t))
-    return t * t * (3.0 - 2.0 * t)
+from lib.easing import ease
 
 
 def phase(progress, start, end):
-    return ease_in_out((progress - start) / (end - start))
+    return ease((progress - start) / (end - start))
 
 
 class LetterMove:

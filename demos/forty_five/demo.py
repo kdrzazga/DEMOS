@@ -25,7 +25,6 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..",
 from OpenGL.GL import *
 
 from lib import Globals
-from lib.laser_line import smooth_step
 from lib.music_fade_out import MusicFadeOut
 from lib.picture_surface import ScreenPlane
 from lib.pygame_demo import PygameDemo
@@ -59,6 +58,7 @@ from demos.forty_five.typed_lines import built_typed_label
 from demos.forty_five.vic20_80 import Vic20Arrival
 from demos.forty_five.yannes82 import RobertYannesIntroduction
 from demos.forty_five.year_flashes import YearFlashFactory
+from lib.easing import smooth_curve
 
 
 class C64Demo(PygameDemo):
@@ -223,7 +223,7 @@ class C64Demo(PygameDemo):
 		elif self.phase == "fly_through":
 			centre, right, up, caption_distance = self.animation.caption_frame()
 			progress = min(1.0, self.phase_seconds / self.fly_through_seconds)
-			self.animation.camera_advance = (caption_distance + self.fly_through_overshoot) * smooth_step(progress)
+			self.animation.camera_advance = (caption_distance + self.fly_through_overshoot) * smooth_curve(progress)
 			if progress >= 1.0:
 				self._begin_mos_team()
 

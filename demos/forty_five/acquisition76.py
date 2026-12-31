@@ -3,14 +3,14 @@ import os
 import pygame
 from OpenGL.GL import *
 
-from lib.flying_logo import ease_out_cubic
-from lib.laser_line import PictureTexture, smooth_step
+from lib.laser_line import PictureTexture
 from lib.morphing_caption import MorphingCaption
 from lib.picture_surface import PictureSurface
 from lib.speech_bubble import SpeechBubble
 from demos.forty_five.font import FONT_PATH
 from demos.forty_five.paths import COMMODORE_HISTORY_DIRECTORY, MOS_HISTORY_DIRECTORY
 from demos.forty_five.year_flashes import YearFlashFactory
+from lib.easing import ease_out_cubic, smooth_curve
 
 JABBA_IMAGE_PATH = os.path.join(COMMODORE_HISTORY_DIRECTORY, "jabba.png")
 JACK_TRAMIEL_IMAGE_PATH = os.path.join(COMMODORE_HISTORY_DIRECTORY, "Jack.png")
@@ -161,12 +161,12 @@ class MosAcquisition:
 	@property
 	def caption_morph_progress(self):
 		seconds_into_morph = self.elapsed_seconds - self.morph_start_second
-		return smooth_step(max(0.0, min(1.0, seconds_into_morph / (self.morph_end_second - self.morph_start_second))))
+		return smooth_curve(max(0.0, min(1.0, seconds_into_morph / (self.morph_end_second - self.morph_start_second))))
 
 	@property
 	def shrink_progress(self):
 		seconds_into_shrink = self.elapsed_seconds - self.shrink_start_second
-		return smooth_step(max(0.0, min(1.0, seconds_into_shrink / self.shrink_seconds)))
+		return smooth_curve(max(0.0, min(1.0, seconds_into_shrink / self.shrink_seconds)))
 
 	def update(self, seconds):
 		self.elapsed_seconds += seconds

@@ -7,8 +7,7 @@ from demos.forty_five.c64breadbox.c64_board import C64Board
 from demos.forty_five.c64breadbox.layout import BoardLayoutFactory
 from demos.forty_five.chips.labelled_chip import ChipFactory
 from demos.forty_five.rotation import rotation_x, rotation_y
-from lib.flying_logo import ease_out_cubic
-from lib.laser_line import smooth_step
+from lib.easing import ease_out_cubic, smooth_curve
 
 
 class BoardArrival:
@@ -113,7 +112,7 @@ class BoardArrival:
 	def _step_back_progress(self):
 		if self.step_back_elapsed_seconds is None:
 			return 0.0
-		return smooth_step(min(1.0, self.step_back_elapsed_seconds / self.step_back_seconds))
+		return smooth_curve(min(1.0, self.step_back_elapsed_seconds / self.step_back_seconds))
 
 	def begin_acrobatics(self):
 		self.acrobatics_elapsed_seconds = 0.0
@@ -136,13 +135,13 @@ class BoardArrival:
 	def _zoom_progress(self):
 		if self.showcase_elapsed_seconds is None:
 			return 0.0
-		return smooth_step(min(1.0, self.showcase_elapsed_seconds / self.zoom_seconds))
+		return smooth_curve(min(1.0, self.showcase_elapsed_seconds / self.zoom_seconds))
 
 	def _spin_progress(self):
 		if self.showcase_elapsed_seconds is None:
 			return 0.0
 		spin_seconds_elapsed = self.showcase_elapsed_seconds - self.zoom_seconds
-		return smooth_step(min(1.0, max(0.0, spin_seconds_elapsed / self.spin_seconds)))
+		return smooth_curve(min(1.0, max(0.0, spin_seconds_elapsed / self.spin_seconds)))
 
 	def _acrobatics_seconds_since(self, start_second):
 		if self.acrobatics_elapsed_seconds is None:
@@ -150,7 +149,7 @@ class BoardArrival:
 		return max(0.0, self.acrobatics_elapsed_seconds - start_second)
 
 	def _acrobatics_progress(self, start_second, seconds):
-		return smooth_step(min(1.0, self._acrobatics_seconds_since(start_second) / seconds))
+		return smooth_curve(min(1.0, self._acrobatics_seconds_since(start_second) / seconds))
 
 	def _current_camera_distance(self):
 		zoomed_distance = (self.camera_distance

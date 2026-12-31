@@ -4,10 +4,10 @@ import numpy
 from OpenGL.GL import *
 
 from lib.animals.dragon import Sculptor, StatueMesh, mottling, normalized, surface_normals, unit_or_fallback
-from lib.fantasy.anatomy import smoothstep
 from lib.fantasy.scenes.bridge import Embers, LavaRiver, SineNoise
 from lib.fantasy.tower import DarkTower
 from lib.fantasy.troll import StoneLumps
+from lib.array_easing import ease
 
 
 class CameraFlight:
@@ -102,10 +102,10 @@ class TowerScene:
 
     def ground_height(self, x, depth):
         distance = numpy.abs(x - self.river_center(depth))
-        bank = smoothstep((distance - 0.85 * self.lava_half_width(depth)) / 1.6)
+        bank = ease((distance - 0.85 * self.lava_half_width(depth)) / 1.6)
         height = (-0.55 + 0.55 * bank + 0.25 * bank * self.ground_noise(x * 0.6, depth * 0.6)
                   + 0.06 * numpy.clip(distance - 4.0, 0.0, None) * self.ground_noise(depth * 0.3, x * 0.3))
-        plateau = smoothstep((self.plateau_radius - numpy.hypot(x, depth)) / 0.8)
+        plateau = ease((self.plateau_radius - numpy.hypot(x, depth)) / 0.8)
         return height * (1.0 - plateau)
 
     def build_terrain(self):
@@ -116,7 +116,7 @@ class TowerScene:
         grid = numpy.stack((x, self.ground_height(x, depth), depth), axis=-1)
         normals = unit_or_fallback(surface_normals(grid, grid - (0.0, 1.0, 0.0), False), numpy.array((0.0, 1.0, 0.0)))
         distance = numpy.abs(x - self.river_center(depth)) - self.lava_half_width(depth)
-        scorch = (1.0 - smoothstep(distance / 1.1))[..., None]
+        scorch = (1.0 - ease(distance / 1.1))[..., None]
         colors = numpy.asarray(self.ground_color) * (1.0 - scorch) + numpy.asarray(self.scorched_color) * scorch
         colors = colors * mottling(grid * 0.5, 0.3)[..., None]
         mesh = StatueMesh()
@@ -196,7 +196,7 @@ class TowerScene:
         angle = numpy.linspace(0.0, 2.0 * math.pi, segments + 1)[None, :]
         u, v = radius * numpy.cos(angle), radius * numpy.sin(angle)
         grid = center + (across * u[..., None] + upward * v[..., None]) * self.moon_radius
-        maria = smoothstep((self.moon_noise(u * 1.3 + 0.4, v * 1.3 - 0.2) + 0.1) / 0.5)
+        maria = ease((self.moon_noise(u * 1.3 + 0.4, v * 1.3 - 0.2) + 0.1) / 0.5)
         craters = 0.5 + 0.5 * self.moon_noise(u * 4.0, v * 4.0)
         limb = 1.0 - 0.25 * radius ** 3
         shade = (0.78 + 0.22 * (1.0 - maria) - 0.08 * craters) * limb

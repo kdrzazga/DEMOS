@@ -9,6 +9,8 @@ from contextlib import contextmanager
 
 from OpenGL.GL import *
 
+from lib.easing import mix
+
 LOGO_IMAGE_SIZE = 1024
 LOGO_PIXELS_PER_UNIT = 100.0
 
@@ -26,10 +28,6 @@ def logo_length(pixels):
 
 def shade(color, factor):
     return tuple(min(1.0, max(0.0, channel * factor)) for channel in color[:3])
-
-
-def mix(first, second, amount):
-    return tuple(a + (b - a) * amount for a, b in zip(first, second))
 
 
 class Gradient:

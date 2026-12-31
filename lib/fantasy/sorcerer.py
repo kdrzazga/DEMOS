@@ -5,9 +5,10 @@ from OpenGL.GL import *
 
 from lib.animals.dragon import Sculptor, catmull_rom, normalized, surface_normals, unit_or_fallback
 from lib.animals.shark import hermite_profile
-from lib.fantasy.anatomy import HairGrower, Jaw, Speech, smoothstep
+from lib.fantasy.anatomy import HairGrower, Jaw, Speech
 from lib.fantasy.rig import Bone, Choreography, LabeledMesh, Skeleton, Skin, jaw_bone, mirrored, sided, translation, \
     mirrored_all, side_name
+from lib.array_easing import ease
 
 
 class RobeFolds:
@@ -379,7 +380,7 @@ class SorcererModel:
                                               2.0 * math.pi - self.hood_opening - azimuth) / 0.25, 0.0, 1.0)
         outer = numpy.asarray(self.hood) * (1.0 + 0.35 * edge)[..., None]
         inner = numpy.broadcast_to(numpy.asarray(self.hood_lining), grid.shape)
-        head_following = smoothstep((grid[..., 1] - self.hood_neck_height) / self.hood_neck_blend)
+        head_following = ease((grid[..., 1] - self.hood_neck_height) / self.hood_neck_blend)
         self.mesh.next_weights = head_following
         self.mesh.add_grid(grid + normals * self.hood_thickness, normals, outer)
         self.mesh.next_weights = head_following
@@ -402,10 +403,10 @@ class SorcererModel:
         draped = numpy.nonzero(hanging)[0]
         lateral = positions[draped, 0]
         labels[draped] = numpy.where(lateral >= 0.0, right, left)
-        following = self.robe_leg_share * smoothstep((self.robe_leg_start - positions[draped, 1]) / self.robe_leg_fade)
-        beside_leg = smoothstep(numpy.abs(lateral) / self.robe_leg_seam)
+        following = self.robe_leg_share * ease((self.robe_leg_start - positions[draped, 1]) / self.robe_leg_fade)
+        beside_leg = ease(numpy.abs(lateral) / self.robe_leg_seam)
         overrides[draped] = following * beside_leg
-        below_knee = smoothstep((self.knees[1] - positions[draped, 1]) / self.robe_knee_blend + 0.5)
+        below_knee = ease((self.knees[1] - positions[draped, 1]) / self.robe_knee_blend + 0.5)
         between_legs = following * (1.0 - beside_leg)
         shins = following * beside_leg * below_knee
         self.skirt_pulls = tuple((draped[pull > 0.0], pull[pull > 0.0, None].astype(numpy.float32), bone, origin)
@@ -420,7 +421,7 @@ class SorcererModel:
         lateral = self.cloth[0][self.mantle_span, 0].astype(numpy.float64)
         right, left = self.skeleton.index["upper_arm_r"], self.skeleton.index["upper_arm_l"]
         labels[self.mantle_span] = numpy.where(lateral >= 0.0, right, left)
-        overrides[self.mantle_span] = smoothstep((numpy.abs(lateral) - self.mantle_arm_start) / self.mantle_arm_span)
+        overrides[self.mantle_span] = ease((numpy.abs(lateral) - self.mantle_arm_start) / self.mantle_arm_span)
 
     def build_leg(self, side):
         sculptor = self.sculptor

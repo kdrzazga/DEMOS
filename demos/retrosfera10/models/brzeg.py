@@ -12,8 +12,9 @@ from lib.urban.house_factory import HouseFactories
 from lib.urban.city import CityEntranceSign
 from lib.urban.shapes import Shapes
 from lib.vegetation import Grove
-from demos.retrosfera10.models.townhall import TownHall, Vector3
+from demos.retrosfera10.models.townhall import TownHall
 from lib.display_list import compile_display_list
+from lib.vector3 import Vector3
 
 
 class HouseRow:

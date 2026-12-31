@@ -32,11 +32,7 @@ from demos.retro_neons.scene_mirror import SceneMirror
 from lib.urban.neon.textures import GlTexture
 from lib.urban.neon.woman import Woman, WomanPose
 from lib.vector3 import Vector3
-
-
-def smoothstep(progress):
-    progress = min(max(progress, 0.0), 1.0)
-    return progress * progress * (3.0 - 2.0 * progress)
+from lib.easing import ease
 
 
 def between(origin, target, amount):
@@ -270,7 +266,7 @@ class NewspaperWoman(Woman):
 
     def _draw_moving(self):
         progress = self._stage_progress()
-        eased = smoothstep(progress)
+        eased = ease(progress)
         position = self.rail_position
         heading_degrees = 0.0
         pose = self.standing_pose

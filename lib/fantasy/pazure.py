@@ -6,7 +6,7 @@ from OpenGL.GL import *
 
 from lib.animals.dragon import Sculptor, catmull_rom, mottling, normalized, surface_normals, unit_or_fallback
 from lib.animals.shark import hermite_profile
-from lib.fantasy.anatomy import HairGrower, MuscleRelief, Speech, smoothstep
+from lib.fantasy.anatomy import HairGrower, MuscleRelief, Speech
 from lib.fantasy.fireballs import Fireballs, ThrowingTarget
 from lib.fantasy.gpu_mesh import Sway, SwiftFigure
 from lib.fantasy.human_head import mixed
@@ -14,6 +14,7 @@ from lib.fantasy.human_limbs import HumanLimbs
 from lib.fantasy.physique import ArmRelief, BaggyFolds, HairLock, PazureHead, TorsoDetail
 from lib.fantasy.rig import Choreography, LabeledMesh, Skin, biped_skeleton, jaw_bone, mirrored, side_name, sided
 from lib.fantasy.sculpting import tuft_cloud
+from lib.array_easing import ease
 
 
 class FireballThrow(Choreography):
@@ -201,9 +202,9 @@ class PazureModel(HumanLimbs):
 
     def chest_hair_density(self, positions):
         x, y, z = positions[:, 0], positions[:, 1], positions[:, 2]
-        chest = ((1.0 - smoothstep((numpy.abs(x) - 0.06) / 0.08)) * smoothstep((y - 1.2) / 0.06)
-                 * (1.0 - smoothstep((y - 1.43) / 0.04)) * (z > 0.06))
-        trail = (1.0 - smoothstep(numpy.abs(x) / 0.025)) * smoothstep((y - 1.02) / 0.04) * (y < 1.25) * (z > 0.06)
+        chest = ((1.0 - ease((numpy.abs(x) - 0.06) / 0.08)) * ease((y - 1.2) / 0.06)
+                 * (1.0 - ease((y - 1.43) / 0.04)) * (z > 0.06))
+        trail = (1.0 - ease(numpy.abs(x) / 0.025)) * ease((y - 1.02) / 0.04) * (y < 1.25) * (z > 0.06)
         return chest, trail
 
     def shade_chest_hair(self, part):
@@ -249,7 +250,7 @@ class PazureModel(HumanLimbs):
             across, height = side * self.nipple_place[0], self.nipple_place[1]
             offset = numpy.hypot(positions[:, 0] - across, positions[:, 1] - height)
             offset = numpy.where(positions[:, 2] > 0.0, offset, 1.0)
-            areola = 0.85 * (1.0 - smoothstep((offset - 0.0095) / 0.0045))
+            areola = 0.85 * (1.0 - ease((offset - 0.0095) / 0.0045))
             colors = mixed(colors, self.nipple, areola)
             nearest = int(offset.argmin())
             self.sculptor.ellipsoid(positions[nearest] + normals[nearest] * 0.0005, normals[nearest], 0.0035, 0.0036,
@@ -302,11 +303,11 @@ class PazureModel(HumanLimbs):
         around = numpy.linspace(0.0, 2.0 * math.pi, 73)[None, :]
         half_width, half_height = self.ear_size
         upward, backward = numpy.sin(around), numpy.cos(around)
-        narrowing = 1.0 - 0.34 * smoothstep(-upward) + 0.08 * smoothstep(upward)
-        attached = smoothstep((backward + 0.75) / 0.45)
+        narrowing = 1.0 - 0.34 * ease(-upward) + 0.08 * ease(upward)
+        attached = ease((backward + 0.75) / 0.45)
         helix = numpy.exp(-((reach - 0.90) / 0.085) ** 2) * (0.25 + 0.75 * attached) * (
-                1.0 - 0.75 * smoothstep((-upward - 0.55) / 0.3))
-        antihelix = numpy.exp(-((reach - 0.58) / 0.11) ** 2) * smoothstep((backward + 0.35) / 0.6)
+                1.0 - 0.75 * ease((-upward - 0.55) / 0.3))
+        antihelix = numpy.exp(-((reach - 0.58) / 0.11) ** 2) * ease((backward + 0.35) / 0.6)
         concha = numpy.exp(-(reach / 0.36) ** 2)
         tragus = numpy.exp(-((reach - 0.48) / 0.14) ** 2) * numpy.exp(-(((around - math.pi) / 0.35) ** 2))
         lift = 0.0050 * helix + 0.0036 * antihelix + 0.0045 * tragus - 0.0075 * concha
@@ -341,8 +342,8 @@ class PazureModel(HumanLimbs):
         surface = relief.surface.reshape(-1, 3)
         normals = numpy.asarray(self.mesh.normals[chunk], dtype=numpy.float64).reshape(-1, 3)
         progress = numpy.repeat(relief.progress(len(relief.surface)), relief.surface.shape[1])
-        density = (smoothstep((progress - 0.56) / 0.12) * smoothstep((0.97 - progress) / 0.05)
-                   * smoothstep((normals[:, 0] * side + 0.35) / 0.7))
+        density = (ease((progress - 0.56) / 0.12) * ease((0.97 - progress) / 0.05)
+                   * ease((normals[:, 0] * side + 0.35) / 0.7))
         count = self.forearm_hair_count
         chosen = generator.choice(len(surface), count, p=density / density.sum())
         outward = normals[chosen]
@@ -396,7 +397,7 @@ class PazureModel(HumanLimbs):
         folds.surface = folds.surface[:90]
         for shift in (0.0, 0.05):
             self.stitch(folds, numpy.linspace(0.16, 0.80, 90),
-                        0.17 + shift * 0.6 - 0.17 * smoothstep((numpy.linspace(0.0, 1.0, 90) - 0.6) / 0.4))
+                        0.17 + shift * 0.6 - 0.17 * ease((numpy.linspace(0.0, 1.0, 90) - 0.6) / 0.4))
         for side in (1.0, -1.0):
             slant = numpy.linspace(0.0, 1.0, 70)
             for shift in (0.0, 0.05):
@@ -411,8 +412,8 @@ class PazureModel(HumanLimbs):
         right, left = self.skeleton.index["thigh_r"], self.skeleton.index["thigh_l"]
         labels[:self.hips_count] = numpy.where(lateral >= 0.0, right, left)
         overrides[:self.hips_count] = (
-                self.hips_leg_share * smoothstep((self.hips_leg_start - positions[:, 1]) / self.hips_leg_fade)
-                * smoothstep(numpy.abs(lateral) / self.hips_leg_seam))
+                self.hips_leg_share * ease((self.hips_leg_start - positions[:, 1]) / self.hips_leg_fade)
+                * ease(numpy.abs(lateral) / self.hips_leg_seam))
 
     def belt_point(self, angle, lift, height):
         width, depth = self.belt_radii

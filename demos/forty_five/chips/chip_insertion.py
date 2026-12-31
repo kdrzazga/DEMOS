@@ -3,13 +3,9 @@ import math
 import numpy as np
 
 from demos.forty_five.rotation import slerp_rotation
-from lib.laser_line import smooth_step
+from lib.easing import clamp01, smooth_curve
 
 LABEL_FACING_VIEWER = np.array(((0.0, 0.0, 1.0), (1.0, 0.0, 0.0), (0.0, 1.0, 0.0)))
-
-
-def clamp_progress(value):
-	return max(0.0, min(1.0, value))
 
 
 class ChipInsertion:
@@ -72,20 +68,20 @@ class ChipInsertion:
 		show_end = zoom_end + self.show_seconds
 		travel_end = show_end + self.travel_seconds
 		if active_seconds < zoom_end:
-			progress = smooth_step(clamp_progress(active_seconds / self.zoom_seconds))
+			progress = smooth_curve(clamp01(active_seconds / self.zoom_seconds))
 			parked, showcase = self._parked_eye_position(), self._showcase_eye_position()
 			self.chip.set_pose(*self.camera.eye_to_world(parked + (showcase - parked) * progress, LABEL_FACING_VIEWER))
 		elif active_seconds < show_end:
 			self.chip.set_pose(*self.camera.eye_to_world(self._showcase_eye_position(), LABEL_FACING_VIEWER))
 		elif active_seconds < travel_end:
-			progress = smooth_step(clamp_progress((active_seconds - show_end) / self.travel_seconds))
+			progress = smooth_curve(clamp01((active_seconds - show_end) / self.travel_seconds))
 			start_position, start_rotation = self.camera.eye_to_world(self._showcase_eye_position(), LABEL_FACING_VIEWER)
 			hover_position, hover_rotation = self._hover_pose()
 			position = start_position + (hover_position - start_position) * progress
 			position[1] += math.sin(math.pi * progress) * self.arc_height
 			self.chip.set_pose(position, slerp_rotation(start_rotation, hover_rotation, progress))
 		else:
-			progress = smooth_step(clamp_progress((active_seconds - travel_end) / self.press_seconds))
+			progress = smooth_curve(clamp01((active_seconds - travel_end) / self.press_seconds))
 			hover_position, rotation = self._hover_pose()
 			seated_position, _ = self.chip.seated_pose(self.seat)
 			self.chip.set_pose(hover_position + (seated_position - hover_position) * progress, rotation)

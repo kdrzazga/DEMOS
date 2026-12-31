@@ -16,8 +16,8 @@ from OpenGL.GLU import gluOrtho2D
 from lib.space.earth import Earth
 from lib.demo_phases import CameraInterpolationHelper, GeoPoint, Light, DemoPhase
 from lib.typing_effect.typer import Typer
-from demos.retrosfera10.models.townhall import Vector3
 from lib.texture import create_texture
+from lib.vector3 import Vector3
 
 
 class InterPhaseDataHandover:

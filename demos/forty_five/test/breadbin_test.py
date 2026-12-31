@@ -11,7 +11,7 @@ from demos.forty_five.c64breadbox.breadbin import Breadbin
 from demos.forty_five.c64breadbox.breadbin_merge import BreadbinMerge
 from demos.forty_five.c64breadbox.c64_board import C64Board
 from demos.forty_five.c64breadbox.layout import BoardLayoutFactory
-from demos.forty_five.orbit_camera import OrbitCamera
+from demos.forty_five.orbit_camera import BoardCamera
 from demos.forty_five.scene import setup_scene
 
 
@@ -25,11 +25,6 @@ class BreadbinTest(PygameDemo):
 		self.top_view = (0.0, 90.0, 55.0)
 		self.right_view = (-90.0, 10.0, 50.0)
 		self.back_view = (180.0, 15.0, 55.0)
-		self.min_distance, self.max_distance = 8.0, 150.0
-		self.drag_degrees_per_pixel = 0.35
-		self.idle_spin_degrees = 0.1
-		self.idle_frames_before_spin = 300
-		self.frames_since_drag = 0
 		self.board_visible = True
 		super().__init__(1280, 800, "C64 breadbin", fps=60, windowed=windowed, triggered=triggered)
 
@@ -37,7 +32,7 @@ class BreadbinTest(PygameDemo):
 		pygame.mouse.set_visible(True)
 		aspect_ratio = self.width / self.height
 		setup_scene(aspect_ratio, self.field_of_view_degrees, self.background_color)
-		self.camera = OrbitCamera(self.field_of_view_degrees, aspect_ratio, *self.default_view)
+		self.camera = BoardCamera(self.field_of_view_degrees, aspect_ratio, *self.default_view)
 		board_layout = BoardLayoutFactory.create_assy_250425()
 		self.board = C64Board(board_layout)
 		self.board.build()
@@ -49,12 +44,9 @@ class BreadbinTest(PygameDemo):
 		if event.type == pygame.KEYDOWN:
 			self._handle_key(event.key)
 		elif event.type == pygame.MOUSEMOTION and event.buttons[0]:
-			delta_x, delta_y = event.rel
-			self.camera.yaw_degrees += delta_x * self.drag_degrees_per_pixel
-			self.camera.pitch_degrees = max(-89.0, min(90.0, self.camera.pitch_degrees + delta_y * self.drag_degrees_per_pixel))
-			self.frames_since_drag = 0
+			self.camera.drag(*event.rel)
 		elif event.type == pygame.MOUSEWHEEL:
-			self.camera.distance = max(self.min_distance, min(self.max_distance, self.camera.distance * (0.9 ** event.y)))
+			self.camera.zoom(event.y)
 
 	def _handle_key(self, key):
 		if key == pygame.K_h:
@@ -64,24 +56,18 @@ class BreadbinTest(PygameDemo):
 		elif key == pygame.K_b:
 			self.board_visible = not self.board_visible
 		elif key == pygame.K_t:
-			self._set_view(self.top_view)
+			self.camera.set_view(*self.top_view)
 		elif key == pygame.K_r:
-			self._set_view(self.right_view)
+			self.camera.set_view(*self.right_view)
 		elif key == pygame.K_p:
-			self._set_view(self.back_view)
+			self.camera.set_view(*self.back_view)
 		elif key == pygame.K_HOME:
-			self._set_view(self.default_view)
+			self.camera.set_view(*self.default_view)
 		elif key == pygame.K_SPACE:
 			self.merge.restart()
 
-	def _set_view(self, view):
-		self.camera.yaw_degrees, self.camera.pitch_degrees, self.camera.distance = view
-		self.frames_since_drag = 0
-
 	def step(self):
-		self.frames_since_drag += 1
-		if self.frames_since_drag > self.idle_frames_before_spin:
-			self.camera.yaw_degrees += self.idle_spin_degrees
+		self.camera.spin_when_idle()
 
 		if not self.merge.done:
 			self.merge.update(1.0 / self.fps)

@@ -1,4 +1,4 @@
-from lib.flying_logo import ease_out_cubic
+from lib.easing import ease_out_cubic
 
 
 class BreadbinMergeStep:

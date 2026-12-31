@@ -2,10 +2,10 @@ import pygame
 from OpenGL.GL import *
 
 from lib.geometry import upload_texture
-from lib.laser_line import smooth_step
 from demos.forty_five.font import FONT_PATH
 from demos.forty_five.overlay import screen_overlay
 from demos.forty_five.typed_lines import built_typed_label, draw_label_facing_screen
+from lib.easing import smooth_curve
 
 ANNOUNCEMENT_LINES = (
 	"Ladies and gentlemen!",
@@ -80,7 +80,7 @@ class ZoomingCaption(CaptionTexture):
 		return self.started and self.elapsed_seconds >= self.zoom_seconds + self.hold_seconds
 
 	def width(self):
-		progress = smooth_step(min(1.0, self.elapsed_seconds / self.zoom_seconds))
+		progress = smooth_curve(min(1.0, self.elapsed_seconds / self.zoom_seconds))
 		width_in_screen_widths = (self.start_width_in_screen_widths
 		                          + (self.final_width_in_screen_widths - self.start_width_in_screen_widths) * progress)
 		return width_in_screen_widths * self.screen_plane.visible_width
@@ -195,7 +195,7 @@ class GrandPresentation:
 	def _retreat_progress(self):
 		if self.phase != "retreat":
 			return 0.0
-		return smooth_step(min(1.0, self.retreat_elapsed_seconds / self.retreat_seconds))
+		return smooth_curve(min(1.0, self.retreat_elapsed_seconds / self.retreat_seconds))
 
 	def _advance_typing(self):
 		self._current_label.update()

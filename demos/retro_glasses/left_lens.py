@@ -13,9 +13,10 @@ from lib.amiga.amos import Amos
 from lib.animated_sprite import PygameAnimatedSprite
 from lib.tunnel import OpenGlTunnel, SurfaceTunnelEffect
 from demos.retro_glasses.actors import BorderColoredLens
-from demos.retro_glasses.stages import Stage, smooth
+from demos.retro_glasses.stages import Stage
 from lib.display_list import new_display_list
 from lib.texture import create_texture
+from lib.easing import smooth_curve
 
 
 class FillingBlackBars:
@@ -155,14 +156,14 @@ class AmigaBallTunnel(OpenGlTunnel):
         return next(button for button in self.amos.screen.top_menu.buttons if button.label == label)
 
     def wall_brightness(self):
-        fade_out = smooth(self.share_of(self.since_amos_arrival(), 0.0, self.amos_wall_fade_duration))
+        fade_out = smooth_curve(self.share_of(self.since_amos_arrival(), 0.0, self.amos_wall_fade_duration))
         return super().wall_brightness() * (1.0 - fade_out)
 
     def sway_share(self):
-        return 1.0 - smooth(self.share_of(self.since_amos_arrival(), 0.0, self.amos_sway_settle_duration))
+        return 1.0 - smooth_curve(self.share_of(self.since_amos_arrival(), 0.0, self.amos_sway_settle_duration))
 
     def amos_zoom_share(self):
-        return smooth(self.share_of(self.since_amos_arrival(), self.amos_sway_settle_duration,
+        return smooth_curve(self.share_of(self.since_amos_arrival(), self.amos_sway_settle_duration,
                                     self.amos_zoom_duration))
 
     def look(self):
@@ -203,9 +204,9 @@ class AmigaBallTunnel(OpenGlTunnel):
         zoom_start = self.boot_screen_approach_duration
         spin_start = zoom_start + self.boot_screen_zoom_duration
         exit_start = spin_start + self.boot_screen_spin_duration
-        approach = smooth(self.share_of(elapsed, 0.0, self.boot_screen_approach_duration))
+        approach = smooth_curve(self.share_of(elapsed, 0.0, self.boot_screen_approach_duration))
         zoom = self.share_of(elapsed, zoom_start, self.boot_screen_zoom_duration)
-        spin = smooth(self.share_of(elapsed, spin_start, self.boot_screen_spin_duration))
+        spin = smooth_curve(self.share_of(elapsed, spin_start, self.boot_screen_spin_duration))
         leaving = self.share_of(elapsed, exit_start, self.boot_screen_exit_duration)
         depth = (self.boot_screen_far_depth
                  + (self.boot_screen_hover_depth - self.boot_screen_far_depth) * approach

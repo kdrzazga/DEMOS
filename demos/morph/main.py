@@ -17,13 +17,9 @@ from demos.morph.drawing import Drawing
 from demos.morph.model import StrongholdModel
 from demos.morph.pieces import stronghold_pieces, stronghold_rock_zone
 from demos.morph.scene import Scene
+from lib.easing import ease
 
 SCAN_PATH = os.path.join(os.path.dirname(__file__), "res", "stronghold_scan.png")
-
-
-def smooth(fraction):
-    fraction = min(1.0, max(0.0, fraction))
-    return fraction * fraction * (3.0 - 2.0 * fraction)
 
 
 class Stage:
@@ -99,7 +95,7 @@ class MorphDemo(PygameDemo):
         self.scene.draw_image(self.scene.scan_texture, paper_tinted=False)
 
     def _render_clean(self, progress):
-        sweep = smooth(progress) * self.model.drawing.width
+        sweep = ease(progress) * self.model.drawing.width
         self.scene.draw_image(self.scene.clean_texture, 0, sweep)
         self.scene.draw_image(self.scene.scan_texture, sweep, None, paper_tinted=False)
         self.scene.draw_scan_line(sweep, alpha=min(1.0, 4 * (1.0 - progress)))
@@ -112,24 +108,24 @@ class MorphDemo(PygameDemo):
         self.scene.draw_scan_line(sweep, alpha=min(1.0, 8 * (1.0 - progress)))
 
     def _render_outline(self, progress):
-        self.scene.draw_model(0.0, highlight=0.3 * smooth(progress * 2.0 - 1.0))
-        self.scene.draw_probes(self.probe_sweep[1], alpha=1.0 - smooth(progress * 2.0))
-        self.scene.draw_outlines(smooth(progress / 0.7))
+        self.scene.draw_model(0.0, highlight=0.3 * ease(progress * 2.0 - 1.0))
+        self.scene.draw_probes(self.probe_sweep[1], alpha=1.0 - ease(progress * 2.0))
+        self.scene.draw_outlines(ease(progress / 0.7))
 
     def _render_morph(self, progress):
-        morph = smooth(progress)
+        morph = ease(progress)
         self._look_morphed(morph, self.orbit_yaw * morph, self.orbit_pitch * morph)
-        self.scene.draw_model(morph, highlight=0.3 * (1.0 - smooth(progress * 3.0)))
-        self.scene.draw_outlines(1.0, alpha=1.0 - smooth(progress * 5.0))
+        self.scene.draw_model(morph, highlight=0.3 * (1.0 - ease(progress * 3.0)))
+        self.scene.draw_outlines(1.0, alpha=1.0 - ease(progress * 5.0))
 
     def _render_rocks(self, progress):
         self._look_morphed(1.0, self.orbit_yaw, self.orbit_pitch)
-        height_map_shown = smooth(progress / 0.3) * (1.0 - smooth((progress - 0.65) / 0.35))
-        self.scene.draw_model(1.0, lift=smooth((progress - 0.25) / 0.6), swell_tint=0.6 * height_map_shown)
+        height_map_shown = ease(progress / 0.3) * (1.0 - ease((progress - 0.65) / 0.35))
+        self.scene.draw_model(1.0, lift=ease((progress - 0.25) / 0.6), swell_tint=0.6 * height_map_shown)
 
     def _render_fix(self, progress):
         self._look_morphed(1.0, self.orbit_yaw, self.orbit_pitch)
-        self.scene.draw_model(1.0, lift=1.0, fix=smooth(progress))
+        self.scene.draw_model(1.0, lift=1.0, fix=ease(progress))
 
     def _render_orbit(self, progress):
         angle = 2 * math.pi * progress
@@ -137,13 +133,13 @@ class MorphDemo(PygameDemo):
         self.scene.draw_model(1.0, lift=1.0, fix=1.0)
 
     def _render_unmorph(self, progress):
-        morph = 1.0 - smooth(progress)
+        morph = 1.0 - ease(progress)
         self._look_morphed(morph, self.orbit_yaw * morph, self.orbit_pitch * morph)
         self.scene.draw_model(morph, lift=morph, fix=1.0)
 
     def _render_restore(self, progress):
         self.scene.draw_image(self.scene.clean_texture)
-        self.scene.draw_image(self.scene.scan_texture, alpha=smooth(progress), paper_tinted=False)
+        self.scene.draw_image(self.scene.scan_texture, alpha=ease(progress), paper_tinted=False)
 
     def _look_morphed(self, morph, yaw, pitch):
         self.scene.look(yaw, pitch, self.pivot_depth * morph)

@@ -6,9 +6,10 @@ from OpenGL.GL import *
 from lib.animals.dragon import Sculptor, catmull_rom, mottling, normalized, surface_normals, \
     unit_or_fallback
 from lib.animals.shark import quadratic_curve
-from lib.fantasy.anatomy import Jaw, MuscleRelief, Speech, smoothstep
+from lib.fantasy.anatomy import Jaw, MuscleRelief, Speech
 from lib.fantasy.rig import Bone, Choreography, LabeledMesh, Skin, biped_skeleton, both_sides, jaw_bone, mirrored, \
     mirrored_all, side_name
+from lib.array_easing import ease
 
 
 class DemonModel:
@@ -147,8 +148,8 @@ class DemonModel:
         _, overrides, _ = self.wing_bones
         chest = self.skeleton.bones[self.skeleton.index["chest"]]
         positions = self.wings[0].astype(numpy.float64)
-        rising = smoothstep((positions - chest.pivot) @ chest.axis / chest.blend_radius)
-        outward = smoothstep((numpy.abs(positions[:, 0]) - self.wing_flank[0]) / self.wing_chest_span)
+        rising = ease((positions - chest.pivot) @ chest.axis / chest.blend_radius)
+        outward = ease((numpy.abs(positions[:, 0]) - self.wing_flank[0]) / self.wing_chest_span)
         overrides[:] = numpy.maximum(rising, outward)
 
     def prepare_wing_hinges(self):
@@ -156,8 +157,8 @@ class DemonModel:
         shoulder_reach = self.wing_shoulder[0]
         reach = shoulder_reach + (numpy.abs(positions[:, 0]) - shoulder_reach) / self.wing_scale
         self.wing_sides = numpy.where(positions[:, 0] >= 0.0, 1.0, -1.0).astype(numpy.float32)
-        self.wing_weights = smoothstep((reach - self.wing_hinge_start) / self.wing_hinge_span).astype(numpy.float32)
-        self.wingtip_weights = smoothstep((reach - self.wingtip_hinge_start)
+        self.wing_weights = ease((reach - self.wing_hinge_start) / self.wing_hinge_span).astype(numpy.float32)
+        self.wingtip_weights = ease((reach - self.wingtip_hinge_start)
                                           / self.wingtip_hinge_span).astype(numpy.float32)
         pivots = numpy.zeros((len(positions), 2), dtype=numpy.float32)
         pivots[:, 0] = self.wing_sides * self.wing_shoulder[0]

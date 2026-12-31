@@ -2,11 +2,7 @@ import math
 
 from lib.people.child_pose import SIDE_SIGNS, hit_pose, release_pose, scooping_snow_pose, standing_pose, wind_up_pose
 from lib.people.snowball import Snowball
-
-
-def smooth(progress):
-    progress = max(0.0, min(1.0, progress))
-    return progress * progress * (3.0 - 2.0 * progress)
+from lib.easing import ease
 
 
 class SnowballThrower:
@@ -263,7 +259,7 @@ class SnowballThrower:
         return math.sin(math.pi * self.flinch_time / self.flinch_duration) * self.flinch_strength
 
     def _phase_progress(self):
-        return smooth(self.phase_time / max(self.phase_length, 1e-6))
+        return ease(self.phase_time / max(self.phase_length, 1e-6))
 
     def _advance_throw_cycle(self, dt):
         released = None

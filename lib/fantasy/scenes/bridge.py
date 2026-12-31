@@ -5,8 +5,8 @@ from OpenGL.GL import *
 
 from lib.animals.dragon import Sculptor, StatueMesh, catmull_rom, mottling, normalized, surface_normals, \
     unit_or_fallback
-from lib.fantasy.anatomy import smoothstep
 from lib.fantasy.troll import StoneLumps, Troll
+from lib.array_easing import ease
 
 
 class SineNoise:
@@ -90,14 +90,14 @@ class LavaRiver:
         self.indices = numpy.ascontiguousarray(quads.reshape(-1).astype(numpy.uint32))
         self.colors = numpy.zeros_like(self.positions)
         self.rapids = numpy.exp(-((self.along - scene.rapids_center) / scene.rapids_length) ** 2)
-        self.edge_cooling = smoothstep((numpy.abs(self.across) * self.width_scale - 0.75) / 0.5)
+        self.edge_cooling = ease((numpy.abs(self.across) * self.width_scale - 0.75) / 0.5)
         self.paint(0.0)
 
     def paint(self, seconds):
         flowing = self.along - self.flow_speed * seconds * (1.0 + 2.5 * self.rapids)
         swirl = self.swirl_noise(flowing * 0.8, self.across * 1.5, drift=seconds * self.churn_speed)
         crust = self.crust_noise(flowing * 1.3 + swirl * 0.6, self.across * 2.2, drift=seconds * self.churn_speed)
-        heat = smoothstep((crust + 0.15) / 0.7) * (1.0 - 0.75 * self.edge_cooling) + 0.6 * self.rapids
+        heat = ease((crust + 0.15) / 0.7) * (1.0 - 0.75 * self.edge_cooling) + 0.6 * self.rapids
         cracks = numpy.exp(-(crust / self.crack_sharpness) ** 2) * (1.0 - self.edge_cooling)
         heat = numpy.clip(heat, 0.0, 1.0)[..., None]
         colors = self.crust * (1.0 - heat) + self.hot * heat
@@ -272,11 +272,11 @@ class LavaBridgeScene:
         return 0.75 + 0.12 * numpy.sin(0.5 * depth + 1.0)
 
     def lava_level(self, depth):
-        return 0.22 - 0.14 * smoothstep((numpy.asarray(depth) - self.rapids_center + 0.3) / 0.6)
+        return 0.22 - 0.14 * ease((numpy.asarray(depth) - self.rapids_center + 0.3) / 0.6)
 
     def ground_height(self, x, depth):
         distance = numpy.abs(x - self.river_center(depth))
-        bank = smoothstep((distance - 0.85 * self.lava_half_width(depth)) / 1.4)
+        bank = ease((distance - 0.85 * self.lava_half_width(depth)) / 1.4)
         rough = self.ground_noise(x, depth)
         return -0.15 + 1.45 * bank ** 1.1 + 0.14 * bank * rough + 0.18 * numpy.clip(distance - 2.6, 0.0, None)
 
@@ -289,7 +289,7 @@ class LavaBridgeScene:
         grid = numpy.stack((x, height, depth), axis=-1)
         normals = unit_or_fallback(surface_normals(grid, grid - (0.0, 1.0, 0.0), False), numpy.array((0.0, 1.0, 0.0)))
         distance = numpy.abs(x - self.river_center(depth)) - self.lava_half_width(depth)
-        scorch = 1.0 - smoothstep(distance / 0.9)
+        scorch = 1.0 - ease(distance / 0.9)
         colors = (numpy.asarray(self.ground_color) * (1.0 - scorch[..., None])
                   + numpy.asarray(self.scorched_color) * scorch[..., None])
         colors = colors * mottling(grid * 0.6, 0.3)[..., None]

@@ -8,6 +8,7 @@ from lib.urban.glass.glass_style import GlassStyle
 from lib.urban.glass.night_lights import DisplayList
 from lib.urban.shapes import Shapes
 from lib.vector3 import Vector3
+from lib.orbit_camera import orbit_point
 
 
 class NightGround:
@@ -44,7 +45,7 @@ class NightGround:
         glEnd()
 
 
-class OrbitCamera:
+class CirclingCamera:
 
     def __init__(self, target, distance, lowest_height, highest_height):
         self.target = target
@@ -68,8 +69,7 @@ class OrbitCamera:
         middle = (self.lowest_height + self.highest_height) / 2.0
         swing = (self.highest_height - self.lowest_height) / 2.0
         height = middle - swing * math.cos(self.elapsed * self.rise_speed)
-        return Vector3(self.target.x + self.distance * math.sin(angle), height,
-                       self.target.z + self.distance * math.cos(angle))
+        return Vector3(*orbit_point(self.target.x, self.target.z, self.distance, height, angle))
 
     def look(self):
         gluLookAt(*self.eye(), *self.target, 0.0, 1.0, 0.0)

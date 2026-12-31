@@ -2,8 +2,8 @@ import math
 
 from OpenGL.GL import *
 
-from lib.laser_line import smooth_step
 from lib.picture_crossfade import PictureCrossfade
+from lib.easing import smooth_curve
 
 
 class ScreenPlane:
@@ -22,7 +22,7 @@ class ScreenPlane:
 
 class PictureGlide:
 
-	def __init__(self, start_screen_fractions, target_screen_fractions, glide_seconds, easing=smooth_step):
+	def __init__(self, start_screen_fractions, target_screen_fractions, glide_seconds, easing=smooth_curve):
 		self.start_screen_fractions = start_screen_fractions
 		self.target_screen_fractions = target_screen_fractions
 		self.glide_seconds = glide_seconds
@@ -82,7 +82,7 @@ class PictureSurface:
 		self.center_screen_fractions = center_screen_fractions
 		self.active_glide = None
 
-	def glide_center_to(self, target_screen_fractions, glide_seconds, easing=smooth_step):
+	def glide_center_to(self, target_screen_fractions, glide_seconds, easing=smooth_curve):
 		self.active_glide = PictureGlide(self.center_screen_fractions, target_screen_fractions, glide_seconds, easing)
 		self.swing_elapsed_seconds = 0.0
 

@@ -5,6 +5,8 @@ from pygame.locals import DOUBLEBUF, KEYDOWN, K_ESCAPE, OPENGL, QUIT
 from OpenGL.GL import *
 from OpenGL.GLU import gluLookAt, gluPerspective
 
+from lib.orbit_camera import orbit_point
+
 
 class ModelViewer:
 
@@ -48,8 +50,7 @@ class ModelViewer:
         return self.orbit_eye(self.orbit_radius, self.orbit_height), self.look_at
 
     def orbit_eye(self, radius, height):
-        orbit = self.elapsed * self.orbit_speed
-        return math.sin(orbit) * radius, height, math.cos(orbit) * radius
+        return orbit_point(0.0, 0.0, radius, height, self.elapsed * self.orbit_speed)
 
     def framing_radius(self, width, depth, margin):
         half_height_angle = math.radians(self.field_of_view / 2.0)

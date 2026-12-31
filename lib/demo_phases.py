@@ -4,16 +4,12 @@ from OpenGL.GL import (
 )
 from OpenGL.GLU import gluLookAt, gluPerspective
 
+from lib.easing import clamp01, ease
+
 
 class CameraInterpolationHelper:
-	@staticmethod
-	def clamp(value):
-		return max(0.0, min(1.0, value))
-
-	@staticmethod
-	def smooth(value):
-		value = CameraInterpolationHelper.clamp(value)
-		return value * value * (3.0 - 2.0 * value)
+	clamp = staticmethod(clamp01)
+	smooth = staticmethod(ease)
 
 	@staticmethod
 	def blend(start, end, factor):

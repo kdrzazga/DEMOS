@@ -32,7 +32,7 @@ class Ground:
 		glEnd()
 
 
-class OrbitCamera:
+class ZoomCamera:
 	def __init__(self, distance, height, target_height, minimum_distance, maximum_distance):
 		self.distance = distance
 		self.height = height
@@ -63,7 +63,7 @@ class TownHallTestApp:
 		self.sky_color = (0.55, 0.72, 0.92)
 		self.light_direction = (0.55, 0.85, 0.65, 0.0)
 		self.caption = caption
-		self.camera = OrbitCamera(camera_distance, 28.0, 12.0, 25.0, 320.0)
+		self.camera = ZoomCamera(camera_distance, 28.0, 12.0, 25.0, 320.0)
 		self.ground = Ground(220.0, (0.42, 0.42, 0.4))
 		self.model = None
 

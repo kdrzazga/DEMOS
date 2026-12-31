@@ -5,6 +5,7 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..",
 
 from lib.model_viewer import ModelViewer
 from lib.space.solar_system3 import SolarSystem3
+from lib.easing import smooth_curve
 
 
 class SolarSystem3Test(ModelViewer):
@@ -23,9 +24,6 @@ class SolarSystem3Test(ModelViewer):
         self.system = SolarSystem3(0.0, 0.0, 0.0, planet_scale=1.0, orbit_scale=95.0, year_seconds=20.0)
         self.system.update(0.0)
 
-    def _ease(self, value):
-        return value * value * (3.0 - 2.0 * value)
-
     def _framing(self, planet):
         return max(planet.radius * 5.5, 8.0)
 
@@ -34,7 +32,7 @@ class SolarSystem3Test(ModelViewer):
         stride = self.elapsed / self.dwell
         index = int(stride) % len(planets)
         follow = (index + 1) % len(planets)
-        blend = self._ease(min(1.0, max(0.0, (stride - int(stride)) * 2.0 - 1.0)))
+        blend = smooth_curve(min(1.0, max(0.0, (stride - int(stride)) * 2.0 - 1.0)))
         near = planets[index]
         far = planets[follow]
         target = (near.x + (far.x - near.x) * blend,

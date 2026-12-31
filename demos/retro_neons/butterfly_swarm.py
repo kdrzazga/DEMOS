@@ -5,11 +5,7 @@ from demos.retro_neons.butterfly_model import Butterfly, ButterflyModel, WingPai
 from lib.animals.butterfly import Butterfly2D
 from lib.butterfly_credits import ButterfliesAnim
 from lib.vector3 import Vector3
-
-
-def eased(progress):
-    progress = min(max(progress, 0.0), 1.0)
-    return progress * progress * (3.0 - 2.0 * progress)
+from lib.easing import ease
 
 
 class EscapingButterflies(ButterfliesAnim):
@@ -226,12 +222,12 @@ class FreeButterfly:
         return self.open_air.nearest_inside(self.errand.goal(seconds, camera))
 
     def _pose(self, acceleration):
-        upright = eased(self.age / self.turning_upright_seconds)
+        upright = ease(self.age / self.turning_upright_seconds)
         upward = Vector3(0.0, 1.0, 0.0) + Vector3(acceleration.x, 0.0, acceleration.z) * self.banking
         self.butterfly.upward = (self.screen_normal * (1.0 - upright) + upward * upright).normalized()
         self.butterfly.heading = self._heading(upright)
         self.butterfly.size = (self.start_size + (self.free_size - self.start_size)
-                               * eased(self.age / self.growing_seconds))
+                               * ease(self.age / self.growing_seconds))
         if self.dance_place is not None:
             self._pose_for_dance(self.dance_place.closeness(self.position))
         flutter = self.flutter_height * self.butterfly.size * upright * -math.cos(self.butterfly.flap_phase)

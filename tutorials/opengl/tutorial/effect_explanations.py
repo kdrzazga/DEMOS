@@ -169,17 +169,25 @@ EFFECT_EXPLANATIONS = {
             "The shifts make each of them brightest in a different place, which gives the rainbow."),
         Explanation(
             "FRAGMENT_SOURCE", "gl_FragColor =", "gl_FragColor",
-            "The result of the fragment shader: red, green, blue, alpha."),
+            "The colour of this one pixel: red, green, blue, alpha.\n"
+            "The graphics card writes it straight to the picture. It never waits in RAM."),
         Explanation(
             "PlasmaScene.__init__", "ShaderProgram(", "Compile the shaders",
-            "The driver translates both texts into a program for the graphics card. "
+            "Until now the shaders were only text. "
+            "Here the driver translates them into a program for the graphics card.\n"
             "An error in GLSL shows up here, when the demo starts, and not in Python's own check."),
         Explanation(
             "PlasmaScene.draw_shape", "draw_textured_rectangle", "Only four corners",
             "Python sends just four vertices. All the detail is made on the graphics card."),
         Explanation(
-            "PlasmaScene.draw", "self.program.use", "use()",
-            "From now on everything is drawn with our shaders. "
+            "PlasmaScene.draw", "", "Graphics card or processor?",
+            "The processor sends one number and four corners. The graphics card calculates every pixel.\n"
+            "In lesson 17 numpy calculated the picture in RAM and glTexImage2D uploaded it. "
+            "Here there is no pixel array and no upload."),
+        Explanation(
+            "PlasmaScene.draw", "self.program.use", "use(): this line decides",
+            "From now on our shaders choose the colours. "
+            "Without it the same rectangle would have one plain colour.\n"
             "glColor, lighting and textures have no effect unless the shader uses them."),
         Explanation(
             "PlasmaScene.draw", "self.program.set_float", "set_float(name, value)",

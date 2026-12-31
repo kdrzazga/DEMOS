@@ -40,6 +40,7 @@ from demos.WinterDemo27.caption_light_wave import CaptionLightWave
 from demos.WinterDemo27.comet import Comet
 from demos.WinterDemo27.lens_snow import LensSnow
 from demos.WinterDemo27.lens_snowball import LensSnowball
+from demos.WinterDemo27.santa_sky import SantaSky
 from demos.WinterDemo27.sleigh_dust import SleighDust
 from demos.WinterDemo27.sky_present import SkyPresent
 from demos.WinterDemo27.present_gathering import PresentGathering
@@ -203,6 +204,8 @@ class WinterDemo27(PygameDemo):
         santa_ride.reindeer.darken(self.reindeer_brightness)
         self.sky_sleigh = SkySleighGlide(santa_ride, self._sleigh_flight_points(camera_position[0]), self.sleigh_speed)
         self.caption_light_wave = CaptionLightWave(self.ice_caption, self.sky_sleigh, self.caption_wave_leg)
+        self.santa_sky = SantaSky(self.sky_sleigh, self.sky_color, self.field_of_view,
+                                  self.width / self.height)
         self.sleigh_dust = SleighDust(self.sky_sleigh, self.dust_leg, self.field_of_view, seed=27)
         self.camera_tour = self._plan_camera_tour()
         self.comet = Comet(self.width / self.height)
@@ -493,7 +496,9 @@ class WinterDemo27(PygameDemo):
         glMatrixMode(GL_MODELVIEW)
 
     def _draw(self):
+        self.santa_sky.apply()
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT)
+        self.santa_sky.draw(self.eye, self.target)
         self.comet.draw(self.elapsed)
         glLoadIdentity()
         gluLookAt(self.eye[0], self.eye[1], self.eye[2],
@@ -585,6 +590,7 @@ class WinterDemo27(PygameDemo):
         self.ice_caption.update(self._ice_caption_for(), delta_seconds)
         self.penguin_parade.update(self._leaning_for(), self.eye)
         self.sky_sleigh.update(self._leaning_for() - self.sleigh_delay, delta_seconds)
+        self.santa_sky.update(self._leaning_for() - self.sleigh_delay)
         self.sleigh_dust.update(self.eye, self.target, delta_seconds)
         self._drop_present_from_sleigh()
         self.sky_present.update(delta_seconds)

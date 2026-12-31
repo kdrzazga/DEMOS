@@ -13,3 +13,10 @@ Pixelove Ole - pixeloveole
 ### Small apps:
 
 venv\Scripts\python -m demos.c64.magazine.magazine_viewer kna
+
+
+### Tutorials:
+
+OpenGL in Python and the lib framework, 15 animated lessons - hover over the marked code to see an explanation, press Tab to see the lib source
+
+venv\Scripts\python tutorials\opengl\main.py

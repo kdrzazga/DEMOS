@@ -24,12 +24,13 @@ from lib.winter_demo.view_cone import ViewCone
 from lib.people.child import Child
 from lib.people.snowball_fight import SnowballFight
 from lib.people.footprints import Footprints
-from demos.WinterDemo27.stomped_caption import CaptionStomp, StompedCaption
+from demos.WinterDemo27.stomped_caption import CaptionStomp
 from demos.WinterDemo27.waiting_prank import WaitingPrank
-from demos.WinterDemo27.snow_logo import SnowLogo
+from lib.winter_demo.snow_logo import SnowLogo
 from demos.WinterDemo27.camera_path import CameraPath
 from demos.WinterDemo27.camera_tour import CameraTour
-from demos.WinterDemo27.ice_caption import IceCaption
+from lib.winter_demo.caption_layout import StompedCaption
+from lib.winter_demo.ice_caption import IceCaption
 from demos.WinterDemo27.snowman_target import SnowmanTarget
 from demos.WinterDemo27.snow_hill import SnowHill
 from demos.WinterDemo27.sled_party import SledParty

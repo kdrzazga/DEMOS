@@ -32,11 +32,14 @@ class SnowTracks:
         heights = self.hills.heights(edges[:, 0], edges[:, 1]) + self.lift
         self.marks.append((numpy.column_stack((edges[:, 0], heights, edges[:, 1])), not self.ride.airborne))
 
+    def _fades(self, count):
+        ages = numpy.arange(count, 0, -1) / self.longest
+        return numpy.clip((1.0 - ages) / self.fading_share, 0.0, 1.0) * self.opacity
+
     def geometry(self):
         points = numpy.array([mark for mark, _ in self.marks], dtype=numpy.float32)
         pressed = numpy.array([touching for _, touching in self.marks])
-        ages = numpy.arange(len(points), 0, -1) / self.longest
-        fades = numpy.clip((1.0 - ages) / self.fading_share, 0.0, 1.0) * self.opacity
+        fades = self._fades(len(points))
         shades = numpy.empty((len(points), 4, 4), dtype=numpy.float32)
         shades[:, :, :3] = self.color
         shades[:, :, 3] = fades[:, None]
@@ -45,12 +48,27 @@ class SnowTracks:
         indices = (joined[:, None, None] * 4 + corners).ravel()
         return points.reshape(-1, 3), shades.reshape(-1, 4), indices.astype(numpy.uint32)
 
-    def draw(self):
+    def _use_arrays(self, points, shades):
+        glEnableClientState(GL_VERTEX_ARRAY)
+        glEnableClientState(GL_COLOR_ARRAY)
+        glVertexPointer(3, GL_FLOAT, 0, points)
+        glColorPointer(4, GL_FLOAT, 0, shades)
+
+    def _release_arrays(self):
+        glDisableClientState(GL_COLOR_ARRAY)
+        glDisableClientState(GL_VERTEX_ARRAY)
+
+    def _draw_marks(self):
         if len(self.marks) < 2:
             return
         points, shades, indices = self.geometry()
         if len(indices) == 0:
             return
+        self._use_arrays(points, shades)
+        glDrawElements(GL_QUADS, len(indices), GL_UNSIGNED_INT, indices)
+        self._release_arrays()
+
+    def draw(self):
         glPushAttrib(GL_ENABLE_BIT | GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_CURRENT_BIT | GL_POLYGON_BIT)
         for feature in (GL_LIGHTING, GL_TEXTURE_2D, GL_CULL_FACE):
             glDisable(feature)
@@ -59,11 +77,5 @@ class SnowTracks:
         glDepthMask(GL_FALSE)
         glEnable(GL_POLYGON_OFFSET_FILL)
         glPolygonOffset(-4.0, -4.0)
-        glEnableClientState(GL_VERTEX_ARRAY)
-        glEnableClientState(GL_COLOR_ARRAY)
-        glVertexPointer(3, GL_FLOAT, 0, points)
-        glColorPointer(4, GL_FLOAT, 0, shades)
-        glDrawElements(GL_QUADS, len(indices), GL_UNSIGNED_INT, indices)
-        glDisableClientState(GL_COLOR_ARRAY)
-        glDisableClientState(GL_VERTEX_ARRAY)
+        self._draw_marks()
         glPopAttrib()

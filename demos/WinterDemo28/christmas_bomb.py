@@ -41,12 +41,14 @@ class ChristmasBombModels:
 
 
 class ChristmasBomb:
-    def __init__(self, models, hang_point, radius=1.0, glass_color=(0.92, 0.05, 0.08), facing=0.0, seed=0):
+    def __init__(self, models, hang_point, radius=1.0, glass_color=(0.92, 0.05, 0.08), facing=0.0, seed=0,
+                 mirror=None):
         self.models = models
         self.hang_point = hang_point
         self.radius = radius
         self.glass_color = glass_color
         self.facing = facing
+        self.color_evenness = 0.0
         self.reflector_color = (0.94, 0.95, 1.0)
         self.metal_color = (1.0, 0.76, 0.34)
         self.glitter_color = (0.95, 0.97, 1.0)
@@ -59,7 +61,7 @@ class ChristmasBomb:
         self.twist_angle = 12.0
         self.twist_speed = 0.45
         self.elapsed = 0.0
-        self.mirror = SurroundingsMirror(self.center(), radius * 0.5)
+        self.mirror = mirror or SurroundingsMirror(self.center(), radius * 0.5)
 
     def center(self):
         x, y, z = self.hang_point
@@ -96,6 +98,7 @@ class ChristmasBomb:
         shader.set_color("reflector_color", self.reflector_color)
         shader.set_color("metal_color", self.metal_color)
         shader.set_color("glitter_color", self.glitter_color)
+        shader.set_color_evenness(self.color_evenness)
         shader.set_bare_metal(True)
         self._bind_textures(self.models.decoration_texture, self.mirror.texture)
         glPushMatrix()

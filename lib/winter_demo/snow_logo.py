@@ -49,6 +49,9 @@ class SnowLogo:
         glEndList()
         return display_list
 
+    def _draw_picture(self):
+        glCallList(self.display_list)
+
     def draw(self, opacity):
         if opacity <= 0.0:
             return
@@ -63,6 +66,6 @@ class SnowLogo:
         glDepthFunc(GL_LEQUAL)
         glBindTexture(GL_TEXTURE_2D, self.texture)
         glColor4f(1.0, 1.0, 1.0, opacity)
-        glCallList(self.display_list)
+        self._draw_picture()
         glBindTexture(GL_TEXTURE_2D, 0)
         glPopAttrib()

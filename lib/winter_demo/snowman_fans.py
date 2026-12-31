@@ -44,6 +44,10 @@ class SnowmanFans:
                               + self.wiggle * cheering * math.sin(rhythm * 0.5))
             snowman.ground_height = ground + self.hop_height * cheering * abs(math.sin(rhythm))
 
+    def warm_up(self):
+        for snowman in self.snowmen:
+            snowman.draw()
+
     def draw(self, view_cone):
         for snowman in self.snowmen:
             height = snowman.height()

@@ -8,8 +8,8 @@ from OpenGL.GLU import *
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
 
-from demos.WinterDemo27.ice_letters import IceLetter
-from demos.WinterDemo27.stomped_caption import StompedCaption
+from lib.winter_demo.ice_letters import IceLetter
+from lib.winter_demo.caption_layout import StompedCaption
 
 
 class IceLettersTest:

@@ -14,12 +14,15 @@ class CameraShot:
 
 
 class RideCamera:
-    def __init__(self, course, hills, rides, jump_hills, santa):
+    def __init__(self, course, hills, rides, jump_hills, santa, christmas_tree):
         self.course = course
         self.hills = hills
         self.rides = rides
         self.jump_hills = jump_hills
         self.santa = santa
+        self.christmas_tree = christmas_tree
+        self.tree_clearance = christmas_tree.crown_radius + 3.4
+        self.detour_reach = 20.0
         self.riding_shots = (CameraShot(215.0, 15.0, 6.5, 55.0), CameraShot(12.0, 12.0, 2.2, 46.0),
                              CameraShot(-75.0, 11.0, 2.0, 40.0), CameraShot(165.0, 11.0, 3.4, 60.0),
                              CameraShot(48.0, 14.0, 4.2, 44.0))
@@ -34,7 +37,7 @@ class RideCamera:
         self.side_shot = CameraShot(0.0, 6.6, 0.75, 50.0)
         self.side_turn = (62.0, 118.0)
         self.back_shot = CameraShot(180.0, 7.2, 2.5, 48.0)
-        self.jump_views = ("side", "back", "back", "side", "back", "side", "back", "side", "side",
+        self.jump_views = ("side", "side", "back", "back", "back", "side", "back", "side", "side",
                            "side", "back", "back", "side", "back", "back", "side", "back")
         self.jump_lead = 33.0
         self.jump_tail = 11.0
@@ -59,6 +62,7 @@ class RideCamera:
         self.focus_lane = SmoothValue(0.0, 2.2)
         self.focus_share = SmoothValue(0.0, 2.2)
         self.focus_flight = SmoothValue(0.0, 7.0)
+        self.zoom = opening.field_of_view
         self.eye = (0.0, 0.0, 0.0)
         self.target = (0.0, 0.0, 1.0)
         self.update(0.0)
@@ -155,6 +159,17 @@ class RideCamera:
         self.field_of_view.approach(shot.field_of_view, dt)
         self._follow_focus(middle, dt)
         self._look(middle)
+        self.zoom = self.field_of_view.value
+
+    def _in_front_of_tree(self, x, z):
+        towards_road = self.christmas_tree.towards_road
+        sine, cosine = math.sin(towards_road), math.cos(towards_road)
+        offset_x, offset_z = x - self.christmas_tree.x, z - self.christmas_tree.z
+        in_front = offset_x * sine + offset_z * cosine
+        beside = abs(offset_x * cosine - offset_z * sine)
+        missing = max(0.0, self.tree_clearance - in_front)
+        push = missing * missing / (missing + 1.0) * ease(1.0 - beside / self.detour_reach)
+        return x + sine * push, z + cosine * push
 
     def _look(self, middle):
         focus_distance = middle + self.focus_along.value
@@ -165,6 +180,7 @@ class RideCamera:
         around = self.course.heading(focus_distance) + math.radians(self.angle.value)
         eye_x = x + math.sin(around) * self.radius.value
         eye_z = z + math.cos(around) * self.radius.value
+        eye_x, eye_z = self._in_front_of_tree(eye_x, eye_z)
         height = max(self.hills.land_height(eye_x, eye_z) + self.height.value,
                      self.hills.surface_height(eye_x, eye_z) + self.lowest)
         nearest = min(math.hypot(ride.x - eye_x, ride.z - eye_z) for ride in self.rides)

@@ -31,6 +31,7 @@ uniform vec3 reflector_color;
 uniform vec3 metal_color;
 uniform vec3 glitter_color;
 uniform float bare_metal;
+uniform float color_evenness;
 varying vec3 eye_position;
 varying vec3 eye_normal;
 varying vec3 eye_east;
@@ -77,8 +78,9 @@ void main() {
 
     vec3 sharp = mirrored(bounced, 0.0);
     vec3 silvering = mix(glass_color, reflector_color, paint.b);
-    vec3 glass = sharp * silvering * 1.25 + glass_color * (0.05 + 0.10 * lit) * (1.0 - paint.b);
-    glass = mix(glass, sharp, fresnel * 0.85);
+    vec3 brightness = vec3(dot(sharp, vec3(0.30, 0.59, 0.11)));
+    vec3 glass = mix(sharp, brightness, color_evenness) * silvering * 1.25 + glass_color * (0.05 + 0.10 * lit) * (1.0 - paint.b);
+    glass = mix(glass, mix(sharp, brightness * silvering, color_evenness), fresnel * 0.85);
     glass += light_color * (pow(glare, 600.0) + 0.18 * pow(glare, 40.0));
 
     vec3 metal = mirrored(bounced, mix(2.5, 1.2, bare_metal)) * metal_color * 1.2;
@@ -113,7 +115,7 @@ class GlassShader:
             raise RuntimeError(glGetProgramInfoLog(self.program))
         self.locations = {name: glGetUniformLocation(self.program, name)
                           for name in ("surroundings", "decoration", "eye_to_world", "glass_color", "reflector_color",
-                                       "metal_color", "glitter_color", "bare_metal")}
+                                       "metal_color", "glitter_color", "bare_metal", "color_evenness")}
         glUseProgram(self.program)
         glUniform1i(self.locations["decoration"], 0)
         glUniform1i(self.locations["surroundings"], 1)
@@ -137,6 +139,9 @@ class GlassShader:
 
     def set_bare_metal(self, bare):
         glUniform1f(self.locations["bare_metal"], 1.0 if bare else 0.0)
+
+    def set_color_evenness(self, evenness):
+        glUniform1f(self.locations["color_evenness"], evenness)
 
     def release(self):
         glUseProgram(0)

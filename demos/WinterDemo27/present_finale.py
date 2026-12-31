@@ -35,7 +35,7 @@ class PresentFinale:
         self.eye_clearance = 0.8
         self.burst = SweetBurst(self.sweet_count - 1, ground_height, seed=34)
         self.greeting = GreetingCandy(font_path, field_of_view, aspect)
-        self.closing_words = ClosingWords()
+        self.closing_words = ClosingWords(self.greeting)
         self.view = None
         self.forward_angle = 0.0
         self.ribbon = PulledRibbon(present, ground_height)

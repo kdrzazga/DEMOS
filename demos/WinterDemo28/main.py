@@ -18,6 +18,8 @@ from lib.winter_demo.demo_music import DemoMusic
 from lib.winter_demo.lasting_tracks import LastingTracks
 from lib.winter_demo.loop_course import LoopCourse
 from lib.winter_demo.penguin_visitors import PenguinVisitors
+from lib.winter_demo.present_glance import PresentGlance
+from lib.winter_demo.ribbon_opener import RibbonOpener
 from lib.winter_demo.santa_companion import SantaCompanion
 from lib.winter_demo.scooter_ride import ScooterRide
 from lib.winter_demo.scooter_rider import ScooterRider
@@ -113,6 +115,9 @@ class WinterDemo28(PygameDemo):
         self.closing_scene = ClosingScene(self.course, self.hills, *self.closing_place, self.music_length)
         self.forest.make_room(self.closing_scene.x, self.closing_scene.z, self.closing_scene.room_radius)
         self.penguins = PenguinVisitors(self.course, self.hills, self.rides, self.santa.present, self.forest.trees)
+        self.ribbon_opener = RibbonOpener(self.rides[self.breakaway_rider], self.course, self.hills, self.rides,
+                                          self.penguins)
+        self.present_glance = PresentGlance(self.ribbon_opener)
         self.camera = RideCamera(self.course, self.hills, self.rides, self.jump_hills, self.santa,
                                  self.christmas_tree)
         self.bomb_visit = BombVisit(self.course, self.hills, self.rides, self.christmas_tree, self.huge_tree_place[0])
@@ -188,9 +193,11 @@ class WinterDemo28(PygameDemo):
         self.santa.update(delta_seconds)
         self.fans.update(delta_seconds)
         self.penguins.update(delta_seconds)
+        self.ribbon_opener.update(delta_seconds)
         self.igloo.update(delta_seconds)
         self.christmas_tree.update(delta_seconds)
         self.camera.update(delta_seconds)
+        self.present_glance.turn(self.camera)
         self.bomb_visit.update(delta_seconds, self.camera)
         self.closing_scene.update(delta_seconds, self.camera)
         self.snowfall.update(delta_seconds, self.camera.eye)
@@ -228,6 +235,7 @@ class WinterDemo28(PygameDemo):
                 ride.draw()
         self.santa.draw()
         self.penguins.draw()
+        self.ribbon_opener.draw()
         self.igloo.draw(view_cone)
         self.closing_scene.draw()
         self.spray.draw(eye, target)

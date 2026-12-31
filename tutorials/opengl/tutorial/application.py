@@ -3,6 +3,8 @@ from OpenGL.GL import *
 
 from tutorial.code_page import CodePageLoader
 from tutorial.code_panel import CodePanel
+from tutorial.effect_explanations import EFFECT_EXPLANATIONS
+from tutorial.effect_lessons import PlasmaLesson, SaturnLesson, TunnelLesson
 from tutorial.explanations import EXPLANATIONS
 from tutorial.framework_explanations import FRAMEWORK_EXPLANATIONS
 from tutorial.framework_lessons import (FirstDemoLesson, HelpersLesson, OrbitCameraLesson,
@@ -22,7 +24,8 @@ class TutorialApplication:
         self.window_width = 1366
         self.window_height = 768
         self.page_loader = CodePageLoader(tutorial_directory, demos_directory,
-                                          EXPLANATIONS | FRAMEWORK_EXPLANATIONS | WINTER_EXPLANATIONS)
+                                          EXPLANATIONS | FRAMEWORK_EXPLANATIONS
+                                          | WINTER_EXPLANATIONS | EFFECT_EXPLANATIONS)
         self.background_color = (0.04, 0.05, 0.09, 1.0)
         self.divider_color = (0.25, 0.28, 0.40, 1.0)
         self.longest_frame = 0.1
@@ -48,7 +51,8 @@ class TutorialApplication:
         self.lessons = [PixelLesson(), LineLesson(), TriangleLesson(), TrihedronLesson(),
                         BallLesson(), PictureLesson(), PictureBallLesson(),
                         MeshLesson(), SeaLesson(), FirstDemoLesson(), HelpersLesson(),
-                        OrbitCameraLesson(), SmoothMovementLesson(), SnowmanLesson(), FallingSnowLesson()]
+                        OrbitCameraLesson(), SmoothMovementLesson(), SnowmanLesson(), FallingSnowLesson(),
+                        TunnelLesson(), SaturnLesson(), PlasmaLesson()]
         self.lesson_index = 0
         self.pages = []
         self.page_index = 0

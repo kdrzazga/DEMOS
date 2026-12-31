@@ -51,7 +51,7 @@ class ExplainedCode:
     def find_text_lines(self):
         text_lines = set()
         for node in ast.walk(self.module):
-            if isinstance(node, ast.Constant) and isinstance(node.value, str) and node.end_lineno > node.lineno:
+            if isinstance(node, ast.Expr) and isinstance(node.value, ast.Constant):
                 text_lines.update(range(node.lineno, node.end_lineno + 1))
         return text_lines
 
@@ -72,12 +72,31 @@ class ExplainedCode:
     def find_scope(self, scope):
         node = self.module
         for name in filter(None, scope.split(".")):
-            node = next((child for child in node.body if getattr(child, "name", None) == name), None)
+            node = next((child for child in node.body if self.name_of(child) == name), None)
             if node is None:
                 raise LookupError(f"'{scope}' does not exist in the snippet")
         return node
 
+    def name_of(self, node):
+        if isinstance(node, ast.Assign):
+            return getattr(node.targets[0], "id", None)
+        return getattr(node, "name", None)
+
+    def shader_statement_lines(self, scope_node):
+        first_line = None
+        for line_number in range(scope_node.lineno, scope_node.end_lineno + 1):
+            line = self.source_lines[line_number - 1].rstrip()
+            if not line:
+                continue
+            first_line = first_line or line_number
+            if "#version" in line or line.endswith((";", "{", "}", '"""')):
+                yield first_line, line_number
+                first_line = None
+
     def statement_lines(self, scope_node):
+        if isinstance(scope_node, ast.Assign):
+            yield from self.shader_statement_lines(scope_node)
+            return
         for node in ast.walk(scope_node):
             if node is scope_node or not isinstance(node, ast.stmt):
                 continue

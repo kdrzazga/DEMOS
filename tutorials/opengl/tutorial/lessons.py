@@ -28,6 +28,7 @@ class Lesson:
         self.build_duration = 0.0
         self.camera_tilt = 22.0
         self.camera = None
+        self.shows_floor_grid = True
         self.library_files = ()
         self.elapsed = 0.0
 

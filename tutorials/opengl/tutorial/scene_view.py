@@ -61,6 +61,7 @@ class SceneView:
             lesson.camera.apply()
         glEnable(GL_DEPTH_TEST)
         glDisable(GL_BLEND)
-        self.floor_grid.draw()
+        if lesson.shows_floor_grid:
+            self.floor_grid.draw()
         lesson.draw()
         glDisable(GL_DEPTH_TEST)

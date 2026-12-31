@@ -5,6 +5,8 @@ import numpy
 import pygame
 from OpenGL.GL import *
 
+from lib.texture import create_texture
+
 VERTEX_SOURCE = """
 #version 120
 varying vec2 pane_point;
@@ -92,12 +94,7 @@ class RenderTarget:
 	def __init__(self, size):
 		self.size = size
 		self.previous_framebuffer = 0
-		self.texture = glGenTextures(1)
-		glBindTexture(GL_TEXTURE_2D, self.texture)
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR)
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR)
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE)
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE)
+		self.texture = create_texture(wrap=GL_CLAMP_TO_EDGE)
 		glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, size[0], size[1], 0, GL_RGBA, GL_UNSIGNED_BYTE, None)
 		glBindTexture(GL_TEXTURE_2D, 0)
 		self.framebuffer = glGenFramebuffers(1)
@@ -126,12 +123,7 @@ class DropletSprite:
 	def __init__(self):
 		self.pixels_across = 64
 		self.edge_steepness = 2.2
-		self.texture = glGenTextures(1)
-		glBindTexture(GL_TEXTURE_2D, self.texture)
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR)
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR)
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE)
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE)
+		self.texture = create_texture(wrap=GL_CLAMP_TO_EDGE)
 		glPixelStorei(GL_UNPACK_ALIGNMENT, 1)
 		glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, self.pixels_across, self.pixels_across, 0,
 		             GL_RGBA, GL_UNSIGNED_BYTE, self.lens_pixels())
@@ -368,12 +360,7 @@ class RainyWindow:
 	@staticmethod
 	def upload_picture(surface):
 		width, height = surface.get_size()
-		texture = glGenTextures(1)
-		glBindTexture(GL_TEXTURE_2D, texture)
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR)
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR)
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE)
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE)
+		texture = create_texture(wrap=GL_CLAMP_TO_EDGE)
 		glPixelStorei(GL_UNPACK_ALIGNMENT, 1)
 		glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, width, height, 0, GL_RGB, GL_UNSIGNED_BYTE,
 		             pygame.image.tobytes(surface, "RGB", True))

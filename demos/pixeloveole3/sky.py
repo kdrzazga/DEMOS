@@ -3,6 +3,8 @@ import random
 
 from OpenGL.GL import *
 
+from lib.display_list import new_display_list
+
 
 class Sky:
     def __init__(self, zenith, horizon, seed=5, radius=1000.0, slices=24, stacks=8, cloud_count=34):
@@ -34,11 +36,9 @@ class Sky:
         return tuple(self.horizon[index] + (self.zenith[index] - self.horizon[index]) * blend for index in range(3))
 
     def build(self, shapes):
-        self.display_list = glGenLists(1)
-        glNewList(self.display_list, GL_COMPILE)
-        self._draw_dome()
-        self._draw_clouds(shapes)
-        glEndList()
+        with new_display_list() as self.display_list:
+            self._draw_dome()
+            self._draw_clouds(shapes)
 
     def _draw_dome(self):
         for stack in range(self.stacks):

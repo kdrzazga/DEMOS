@@ -7,6 +7,9 @@ import pygame
 from OpenGL.GL import *
 from OpenGL.GLU import gluBuild2DMipmaps, gluLookAt, gluPerspective
 
+from lib.display_list import new_display_list
+from lib.texture import create_texture
+
 
 class Dot:
     def __init__(self, screen_width, screen_height):
@@ -269,11 +272,9 @@ class OpenGlTunnel:
         self.floor_list = self.compile_surfaces([(-half_width, -half_height, half_width, -half_height)])
 
     def compile_surfaces(self, edges):
-        display_list = glGenLists(1)
-        glNewList(display_list, GL_COMPILE)
-        for edge in edges:
-            self.emit_surface(*edge)
-        glEndList()
+        with new_display_list() as display_list:
+            for edge in edges:
+                self.emit_surface(*edge)
         return display_list
 
     def emit_surface(self, first_x, first_y, second_x, second_y):
@@ -313,12 +314,7 @@ class OpenGlTunnel:
 
     def repeating_texture(self, surface):
         width, height = surface.get_size()
-        texture = glGenTextures(1)
-        glBindTexture(GL_TEXTURE_2D, texture)
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR)
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR)
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT)
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT)
+        texture = create_texture(GL_LINEAR_MIPMAP_LINEAR, wrap=GL_REPEAT)
         glPixelStorei(GL_UNPACK_ALIGNMENT, 1)
         gluBuild2DMipmaps(GL_TEXTURE_2D, GL_RGBA, width, height, GL_RGBA, GL_UNSIGNED_BYTE,
                           pygame.image.tobytes(surface, "RGBA", False))

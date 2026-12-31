@@ -7,6 +7,8 @@ from OpenGL.GL import *
 from .lesson5_ball import Ball
 from .lesson12_bald_head import BaldHead, BaldHeadScene
 
+from lib.display_list import compile_display_list, new_display_list
+
 
 class Eyeball(Ball):
     def __init__(self, radius):
@@ -82,16 +84,14 @@ class Ear:
         glVertex3f(*position)
 
     def compile(self):
-        self.display_list = glGenLists(1)
-        glNewList(self.display_list, GL_COMPILE)
-        glColor3f(*self.skin_color)
-        for segment in range(self.segments):
-            glBegin(GL_TRIANGLE_STRIP)
-            for tube_segment in range(self.tube_segments + 1):
-                self.emit_rim_vertex(segment + 1, tube_segment)
-                self.emit_rim_vertex(segment, tube_segment)
-            glEnd()
-        glEndList()
+        with new_display_list() as self.display_list:
+            glColor3f(*self.skin_color)
+            for segment in range(self.segments):
+                glBegin(GL_TRIANGLE_STRIP)
+                for tube_segment in range(self.tube_segments + 1):
+                    self.emit_rim_vertex(segment + 1, tube_segment)
+                    self.emit_rim_vertex(segment, tube_segment)
+                glEnd()
 
     def draw_bowl(self):
         glPushMatrix()
@@ -176,10 +176,7 @@ class Hair:
 
     def draw(self):
         if self.display_list is None:
-            self.display_list = glGenLists(1)
-            glNewList(self.display_list, GL_COMPILE)
-            self.emit_shape()
-            glEndList()
+            self.display_list = compile_display_list(self.emit_shape)
         glCallList(self.display_list)
 
 

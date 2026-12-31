@@ -11,6 +11,7 @@ from demos.pixeloveole3.sky import Sky
 from demos.pixeloveole3.streets import StreetScape, YJunction
 from lib.urban.textures import TextureFactory
 from lib.vegetation import Grove
+from lib.display_list import new_display_list
 
 
 class OrbitCamera:
@@ -99,11 +100,9 @@ class LibraryScene:
                         dormer_positions=(-46.0, -41.0, -36.0, -31.0), railing_color=(0.36, 0.30, 0.25))
 
     def _compile(self):
-        display_list = glGenLists(1)
-        glNewList(display_list, GL_COMPILE)
-        for part in (self.street, self.library, self.office, self.tenement, self.city, self.grove):
-            part.draw(self.shapes)
-        glEndList()
+        with new_display_list() as display_list:
+            for part in (self.street, self.library, self.office, self.tenement, self.city, self.grove):
+                part.draw(self.shapes)
         return display_list
 
     def render(self, elapsed, view=None):

@@ -8,21 +8,17 @@ from OpenGL.GL import *
 from OpenGL.GLU import gluLookAt, gluPerspective
 
 from demos.morph.pieces import Tower
+from lib.texture import create_texture
 
 
 def upload_texture(pixels):
     height, width, channels = pixels.shape
     pixel_format = GL_RGBA if channels == 4 else GL_RGB
-    texture = glGenTextures(1)
-    glBindTexture(GL_TEXTURE_2D, texture)
+    texture = create_texture(GL_LINEAR_MIPMAP_LINEAR, wrap=GL_CLAMP_TO_EDGE)
     glPixelStorei(GL_UNPACK_ALIGNMENT, 1)
     glTexImage2D(GL_TEXTURE_2D, 0, pixel_format, width, height, 0, pixel_format, GL_UNSIGNED_BYTE,
                  np.ascontiguousarray(pixels, np.uint8))
     glGenerateMipmap(GL_TEXTURE_2D)
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR)
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR)
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE)
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE)
     return texture
 
 
@@ -252,13 +248,10 @@ class Scene:
         if key not in self.caption_textures:
             surface = font.render(text, True, [int(255 * c) for c in self.ink_color])
             pixels = pygame.image.tobytes(surface, "RGBA", True)
-            texture = glGenTextures(1)
-            glBindTexture(GL_TEXTURE_2D, texture)
+            texture = create_texture()
             glPixelStorei(GL_UNPACK_ALIGNMENT, 1)
             glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, surface.get_width(), surface.get_height(), 0,
                          GL_RGBA, GL_UNSIGNED_BYTE, pixels)
-            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR)
-            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR)
             self.caption_textures[key] = (texture, surface.get_width(), surface.get_height())
         return self.caption_textures[key]
 

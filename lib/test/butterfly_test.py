@@ -12,6 +12,7 @@ from OpenGL.GLU import gluPerspective
 
 from lib.animals.butterfly import Butterfly2D, Butterfly3D, WingPattern
 from lib.butterfly_credits import ButterflyCredits
+from lib.texture import create_texture
 
 
 class CreditsOverlay:
@@ -31,10 +32,7 @@ class CreditsOverlay:
 
     def upload_panel(self):
         if self.texture is None:
-            self.texture = glGenTextures(1)
-            glBindTexture(GL_TEXTURE_2D, self.texture)
-            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR)
-            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR)
+            self.texture = create_texture()
         glBindTexture(GL_TEXTURE_2D, self.texture)
         glPixelStorei(GL_UNPACK_ALIGNMENT, 1)
         pixels = pygame.image.tobytes(self.panel_surface, "RGBA", True)

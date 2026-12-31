@@ -8,6 +8,7 @@ from demos.WinterDemo28.bomb_shapes import FittingsShape, GlassShape
 from demos.WinterDemo28.glass_shader import GlassShader
 from demos.WinterDemo28.surroundings_mirror import SurroundingsMirror
 from lib.modelling.mesh_list import create_repeating_texture
+from lib.display_list import compile_display_list
 
 
 class ChristmasBombModels:
@@ -30,10 +31,7 @@ class ChristmasBombModels:
         glVertexPointer(3, GL_FLOAT, 0, positions)
         glNormalPointer(GL_FLOAT, 0, normals)
         glTexCoordPointer(2, GL_FLOAT, 0, map_points)
-        display_list = glGenLists(1)
-        glNewList(display_list, GL_COMPILE)
-        glDrawElements(GL_TRIANGLES, len(indices), GL_UNSIGNED_INT, indices)
-        glEndList()
+        display_list = compile_display_list(glDrawElements, GL_TRIANGLES, len(indices), GL_UNSIGNED_INT, indices)
         glDisableClientState(GL_TEXTURE_COORD_ARRAY)
         glDisableClientState(GL_NORMAL_ARRAY)
         glDisableClientState(GL_VERTEX_ARRAY)

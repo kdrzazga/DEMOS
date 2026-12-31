@@ -20,6 +20,7 @@ from OpenGL.GL import *
 
 import demos.forty_five.c64c.keys as k
 from lib.geometry import color, image_texture, quad, text_texture, textured_quad
+from lib.display_list import new_display_list
 
 
 class Commodore64:
@@ -125,20 +126,18 @@ class Commodore64:
 			("CONTROL PORT 1", 9.0), ("CONTROL PORT 2", 9.0), ("POWER", 5.0), ("ON", 1.6), ("OFF", 1.6))}
 		self._textures = [self._badge_texture, *self._label_textures.values()]
 
-		self._display_list = glGenLists(1)
-		glNewList(self._display_list, GL_COMPILE)
-		self._draw_shell()
-		glPushMatrix()
-		self._enter_keyboard_frame()
-		self._draw_keyboard_surface()
-		self._draw_badge()
-		self._draw_power_led()
-		glPopMatrix()
-		self._draw_vents()
-		self._draw_seams()
-		self._draw_back_panel()
-		self._draw_right_panel()
-		glEndList()
+		with new_display_list() as self._display_list:
+			self._draw_shell()
+			glPushMatrix()
+			self._enter_keyboard_frame()
+			self._draw_keyboard_surface()
+			self._draw_badge()
+			self._draw_power_led()
+			glPopMatrix()
+			self._draw_vents()
+			self._draw_seams()
+			self._draw_back_panel()
+			self._draw_right_panel()
 
 	def _label_texture(self, text, aspect):
 		height_px = 64

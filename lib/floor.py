@@ -34,6 +34,7 @@ from OpenGL.GL import (
 from OpenGL.GLU import gluPerspective
 
 from lib.globals import Constants
+from lib.texture import create_texture
 
 
 class JumpingLetter:
@@ -139,10 +140,7 @@ class JumpingLettersToCaption:
         glyph = chr(Constants.FONT_BASE + ord(char))
         surface = font.render(glyph, True, color)
         data = pygame.image.tobytes(surface, "RGBA")
-        texture = glGenTextures(1)
-        glBindTexture(GL_TEXTURE_2D, texture)
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR)
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR)
+        texture = create_texture()
         glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, surface.get_width(), surface.get_height(),
                      0, GL_RGBA, GL_UNSIGNED_BYTE, data)
         return texture

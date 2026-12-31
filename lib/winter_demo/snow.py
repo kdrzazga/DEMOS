@@ -2,6 +2,8 @@ import math
 import random
 from OpenGL.GL import *
 
+from lib.display_list import new_display_list
+
 
 class Snowflake:
     def __init__(self, bounds, random_generator, dome=None):
@@ -75,14 +77,12 @@ class Snow:
                                   base[1] + math.sin(branch_angle) * branch_length)
                     segments.append((base, branch_tip))
 
-        display_list = glGenLists(1)
-        glNewList(display_list, GL_COMPILE)
-        glBegin(GL_LINES)
-        for (start_x, start_y), (end_x, end_y) in segments:
-            glVertex3f(start_x, start_y, 0.0)
-            glVertex3f(end_x, end_y, 0.0)
-        glEnd()
-        glEndList()
+        with new_display_list() as display_list:
+            glBegin(GL_LINES)
+            for (start_x, start_y), (end_x, end_y) in segments:
+                glVertex3f(start_x, start_y, 0.0)
+                glVertex3f(end_x, end_y, 0.0)
+            glEnd()
         return display_list
 
     def update(self, dt):

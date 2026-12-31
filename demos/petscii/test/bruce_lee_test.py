@@ -12,11 +12,7 @@ from OpenGL.GL import (
     GL_NEAREST,
     GL_PROJECTION,
     GL_QUADS,
-    GL_RGBA,
     GL_TEXTURE_2D,
-    GL_TEXTURE_MAG_FILTER,
-    GL_TEXTURE_MIN_FILTER,
-    GL_UNSIGNED_BYTE,
     glBegin,
     glBindTexture,
     glClear,
@@ -24,13 +20,10 @@ from OpenGL.GL import (
     glColor3f,
     glEnable,
     glEnd,
-    glGenTextures,
     glLoadIdentity,
     glMatrixMode,
     glRotatef,
     glTexCoord2f,
-    glTexImage2D,
-    glTexParameteri,
     glTranslatef,
     glVertex3f,
 )
@@ -41,6 +34,7 @@ sys.path.insert(0, _ROOT)
 
 from demos.petscii.files.petscii.bruce_lee_stages import BruceLeeStage1
 from demos.petscii.files.petscii.bruce_lee import BruceLee
+from lib.texture import upload_surface
 
 CHAR_SIZE = 24
 SWAY_DEGREES = 10.0   # peak left/right tilt
@@ -54,14 +48,7 @@ LIGHT_GRAY = 15           # matches the stage background so Bruce's cells blend 
 
 
 def upload(surface):
-    texture = glGenTextures(1)
-    data = pygame.image.tobytes(surface, "RGBA")
-    glBindTexture(GL_TEXTURE_2D, texture)
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST)
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST)
-    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, surface.get_width(), surface.get_height(),
-                 0, GL_RGBA, GL_UNSIGNED_BYTE, data)
-    return texture
+    return upload_surface(surface, GL_NEAREST, GL_NEAREST)
 
 
 def draw_surface(half_width, half_height):

@@ -5,6 +5,8 @@ from OpenGL.GL import *
 
 from .lesson13_head import Head, HeadScene
 
+from lib.display_list import compile_display_list
+
 
 class RoundedRectangle:
     def __init__(self, center, half_width, half_length):
@@ -70,10 +72,7 @@ class Bar:
 
     def draw(self):
         if self.display_list is None:
-            self.display_list = glGenLists(1)
-            glNewList(self.display_list, GL_COMPILE)
-            self.emit_shape()
-            glEndList()
+            self.display_list = compile_display_list(self.emit_shape)
         glCallList(self.display_list)
 
 
@@ -165,10 +164,7 @@ class Lens:
 
     def draw(self):
         if self.display_list is None:
-            self.display_list = glGenLists(1)
-            glNewList(self.display_list, GL_COMPILE)
-            self.emit_shape()
-            glEndList()
+            self.display_list = compile_display_list(self.emit_shape)
         glMaterialfv(GL_FRONT_AND_BACK, GL_SPECULAR, self.shine)
         glMaterialf(GL_FRONT_AND_BACK, GL_SHININESS, self.shininess)
         glColor3f(*self.color)

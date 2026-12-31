@@ -5,7 +5,6 @@ from OpenGL.GL import (
     GL_BLEND,
     GL_CLAMP_TO_BORDER,
     GL_DEPTH_TEST,
-    GL_LINEAR,
     GL_MODELVIEW,
     GL_ONE_MINUS_SRC_ALPHA,
     GL_PROJECTION,
@@ -14,10 +13,6 @@ from OpenGL.GL import (
     GL_SRC_ALPHA,
     GL_TEXTURE_2D,
     GL_TEXTURE_BORDER_COLOR,
-    GL_TEXTURE_MAG_FILTER,
-    GL_TEXTURE_MIN_FILTER,
-    GL_TEXTURE_WRAP_S,
-    GL_TEXTURE_WRAP_T,
     GL_UNSIGNED_BYTE,
     glBegin,
     glBindTexture,
@@ -28,13 +23,11 @@ from OpenGL.GL import (
     glDisable,
     glEnable,
     glEnd,
-    glGenTextures,
     glLoadIdentity,
     glMatrixMode,
     glTexCoord2f,
     glTexImage2D,
     glTexParameterfv,
-    glTexParameteri,
     glTranslatef,
     glVertex3f,
 )
@@ -55,6 +48,7 @@ from demos.petscii.files.petscii.images.caption21 import Caption21
 from demos.petscii.files.petscii.images.caption22 import Caption22
 from demos.petscii.files.petscii.images.caption_empty import CaptionEmpty
 from lib.multi_petscii_image import MultiPetsciiImage
+from lib.texture import create_texture
 
 
 DEFAULT_CAPTION_TYPES = (
@@ -168,12 +162,7 @@ class MultiPetsciiImageManager:
 
     def _upload(self, surface):
         data = pygame.image.tobytes(surface, "RGBA")
-        texture = glGenTextures(1)
-        glBindTexture(GL_TEXTURE_2D, texture)
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR)
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR)
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_BORDER)
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_BORDER)
+        texture = create_texture(wrap=GL_CLAMP_TO_BORDER)
         glTexParameterfv(GL_TEXTURE_2D, GL_TEXTURE_BORDER_COLOR, [0.0, 0.0, 0.0, 0.0])
         glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, surface.get_width(),
                      surface.get_height(), 0, GL_RGBA, GL_UNSIGNED_BYTE, data)

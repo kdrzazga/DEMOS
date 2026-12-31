@@ -1,5 +1,7 @@
 from OpenGL.GL import *
 
+from lib.display_list import compile_display_list
+
 
 class LogoPart:
     """One separately movable element of the 3D logo.
@@ -58,10 +60,7 @@ class LogoPart:
         self.scale = 1.0
 
     def compile(self):
-        self.display_list = glGenLists(1)
-        glNewList(self.display_list, GL_COMPILE)
-        self.build()
-        glEndList()
+        self.display_list = compile_display_list(self.build)
 
     def release(self):
         if self.display_list:

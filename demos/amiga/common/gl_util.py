@@ -8,6 +8,8 @@ import math
 import numpy as np
 from OpenGL.GL import *
 
+from lib.texture import create_texture
+
 
 class ShaderProgram:
 
@@ -107,15 +109,10 @@ def unit_quad_mesh():
 def upload_rgba_texture(rgba):
 	"""rgba: uint8 array (h, w, 4), row 0 = bottom (GL convention). Mipmapped, clamped."""
 	height, width = rgba.shape[:2]
-	texture = glGenTextures(1)
-	glBindTexture(GL_TEXTURE_2D, texture)
+	texture = create_texture(GL_LINEAR_MIPMAP_LINEAR, wrap=GL_CLAMP_TO_EDGE)
 	glPixelStorei(GL_UNPACK_ALIGNMENT, 1)
 	glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, np.ascontiguousarray(rgba))
 	glGenerateMipmap(GL_TEXTURE_2D)
-	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR)
-	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR)
-	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE)
-	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE)
 	return texture
 
 

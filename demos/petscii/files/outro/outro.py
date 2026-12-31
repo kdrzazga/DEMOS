@@ -57,6 +57,7 @@ from demos.petscii.files.petscii.images.multi_petscii_image_manager import Multi
 from demos.petscii.files.outro.sound_and_talk import SoundAndTalk
 from demos.petscii.files.petscii.images.caption_groups import CAPTION_GROUPS
 from lib.typing_effect.typer import Typer
+from lib.texture import create_texture
 
 
 class Outro:
@@ -451,10 +452,7 @@ class Outro:
         if self.texture is not None:
             glDeleteTextures([self.texture])
         data = pygame.image.tobytes(self.surface, "RGBA")
-        texture = glGenTextures(1)
-        glBindTexture(GL_TEXTURE_2D, texture)
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST)
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST)
+        texture = create_texture(GL_NEAREST, GL_NEAREST)
         glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, self.surface.get_width(),
                      self.surface.get_height(), 0, GL_RGBA, GL_UNSIGNED_BYTE, data)
         return texture

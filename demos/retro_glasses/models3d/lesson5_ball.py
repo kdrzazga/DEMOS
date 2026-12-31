@@ -2,6 +2,8 @@ import math
 
 from OpenGL.GL import *
 
+from lib.display_list import new_display_list
+
 
 class Ball:
     def __init__(self, radius, color):
@@ -33,12 +35,10 @@ class Ball:
         glEnd()
 
     def compile(self):
-        self.display_list = glGenLists(1)
-        glNewList(self.display_list, GL_COMPILE)
-        glColor3f(*self.color)
-        for stack_index in range(self.stacks):
-            self.draw_strip(stack_index)
-        glEndList()
+        with new_display_list() as self.display_list:
+            glColor3f(*self.color)
+            for stack_index in range(self.stacks):
+                self.draw_strip(stack_index)
 
     def enable_lighting(self):
         glEnable(GL_LIGHTING)

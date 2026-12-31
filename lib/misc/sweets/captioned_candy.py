@@ -3,6 +3,8 @@ from OpenGL.GL import *
 from OpenGL.GLU import *
 
 from lib.misc.sweets.candy import Candy
+from lib.display_list import new_display_list
+from lib.texture import create_texture
 
 
 class CaptionedCandy(Candy):
@@ -79,12 +81,7 @@ class CaptionedCandy(Candy):
 
     def _upload(self, surface):
         pixels = pygame.image.tobytes(surface, "RGBA", True)
-        texture = glGenTextures(1)
-        glBindTexture(GL_TEXTURE_2D, texture)
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR)
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR)
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE)
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE)
+        texture = create_texture(GL_LINEAR_MIPMAP_LINEAR, wrap=GL_CLAMP_TO_EDGE)
         gluBuild2DMipmaps(GL_TEXTURE_2D, GL_RGBA, surface.get_width(), surface.get_height(),
                           GL_RGBA, GL_UNSIGNED_BYTE, pixels)
         glBindTexture(GL_TEXTURE_2D, 0)
@@ -96,19 +93,17 @@ class CaptionedCandy(Candy):
         return half_depth * max(0.0, rest) ** (1.0 / self.core_power)
 
     def _compile_caption(self):
-        display_list = glGenLists(1)
-        glNewList(display_list, GL_COMPILE)
-        for row in range(self.caption_rows):
-            glBegin(GL_QUAD_STRIP)
-            for column in range(self.caption_columns + 1):
-                across = column / self.caption_columns
-                for up in (row / self.caption_rows, (row + 1) / self.caption_rows):
-                    x = (across - 0.5) * self.caption_width
-                    y = (up - 0.5) * self.caption_height
-                    glTexCoord2f(across, up)
-                    glVertex3f(x, y, self.front_depth(x, y) + self.caption_lift)
-            glEnd()
-        glEndList()
+        with new_display_list() as display_list:
+            for row in range(self.caption_rows):
+                glBegin(GL_QUAD_STRIP)
+                for column in range(self.caption_columns + 1):
+                    across = column / self.caption_columns
+                    for up in (row / self.caption_rows, (row + 1) / self.caption_rows):
+                        x = (across - 0.5) * self.caption_width
+                        y = (up - 0.5) * self.caption_height
+                        glTexCoord2f(across, up)
+                        glVertex3f(x, y, self.front_depth(x, y) + self.caption_lift)
+                glEnd()
         return display_list
 
     def prepare(self):

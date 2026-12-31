@@ -2,6 +2,8 @@ import pygame
 from OpenGL.GL import *
 from OpenGL.GLU import gluProject
 
+from lib.texture import create_texture
+
 
 class OutlinedTextTexture:
 
@@ -36,12 +38,7 @@ class OutlinedTextTexture:
 	def _upload_surface_as_texture(surface):
 		width, height = surface.get_size()
 		rgba_bytes_top_row_first = pygame.image.tobytes(surface, "RGBA", False)
-		texture_id = glGenTextures(1)
-		glBindTexture(GL_TEXTURE_2D, texture_id)
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST)
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST)
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE)
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE)
+		texture_id = create_texture(GL_NEAREST, GL_NEAREST, GL_CLAMP_TO_EDGE)
 		glPixelStorei(GL_UNPACK_ALIGNMENT, 1)
 		glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE,
 		             rgba_bytes_top_row_first)

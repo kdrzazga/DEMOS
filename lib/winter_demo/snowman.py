@@ -2,6 +2,8 @@ import math
 from OpenGL.GL import *
 from OpenGL.GLU import *
 
+from lib.display_list import new_display_list
+
 
 class Snowman:
     def __init__(self, x, z, ground_height, scale=1.0, facing=0.0, ball_count=3, with_hat=True, with_nose=True):
@@ -43,27 +45,25 @@ class Snowman:
         return head_y + hat_top
 
     def _compile(self):
-        display_list = glGenLists(1)
-        glNewList(display_list, GL_COMPILE)
+        with new_display_list() as display_list:
 
-        balls = self._balls()
-        body_y, body_radius = balls[-2]
-        head_y, _ = balls[-1]
+            balls = self._balls()
+            body_y, body_radius = balls[-2]
+            head_y, _ = balls[-1]
 
-        glColor3f(*self.snow_color)
-        for center_y, radius in balls:
-            glPushMatrix()
-            glTranslatef(0.0, center_y, 0.0)
-            self._sphere(radius)
-            glPopMatrix()
+            glColor3f(*self.snow_color)
+            for center_y, radius in balls:
+                glPushMatrix()
+                glTranslatef(0.0, center_y, 0.0)
+                self._sphere(radius)
+                glPopMatrix()
 
-        self._draw_face(head_y)
-        self._draw_buttons(body_y, body_radius)
-        self._draw_arms(body_y, body_radius)
-        if self.with_hat:
-            self._draw_hat(head_y)
+            self._draw_face(head_y)
+            self._draw_buttons(body_y, body_radius)
+            self._draw_arms(body_y, body_radius)
+            if self.with_hat:
+                self._draw_hat(head_y)
 
-        glEndList()
         return display_list
 
     def _draw_face(self, head_y):

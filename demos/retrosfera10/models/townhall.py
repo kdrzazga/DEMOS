@@ -3,15 +3,16 @@ import random
 
 import pygame
 from OpenGL.GL import (
-	GL_AMBIENT_AND_DIFFUSE, GL_COLOR_MATERIAL, GL_COMPILE, GL_ENABLE_BIT, GL_FRONT_AND_BACK, GL_LIGHTING,
-	GL_LIGHTING_BIT, GL_LIGHT_MODEL_TWO_SIDE, GL_LINEAR, GL_LINEAR_MIPMAP_LINEAR, GL_NORMALIZE, GL_REPEAT,
-	GL_RGBA, GL_TEXTURE_2D, GL_TEXTURE_BIT, GL_TEXTURE_MAG_FILTER, GL_TEXTURE_MIN_FILTER, GL_TEXTURE_WRAP_S,
-	GL_TEXTURE_WRAP_T, GL_TRIANGLES, GL_TRUE, GL_UNSIGNED_BYTE, glBegin, glBindTexture, glCallList,
-	glColor3f, glColorMaterial, glDeleteLists, glDeleteTextures, glDisable, glEnable, glEnd, glEndList,
-	glGenLists, glGenTextures, glLightModeli, glNewList, glNormal3f, glPopAttrib, glPushAttrib,
-	glTexCoord2f, glTexParameteri, glVertex3f,
+	GL_AMBIENT_AND_DIFFUSE, GL_COLOR_MATERIAL, GL_ENABLE_BIT, GL_FRONT_AND_BACK, GL_LIGHTING,
+	GL_LIGHTING_BIT, GL_LIGHT_MODEL_TWO_SIDE, GL_LINEAR_MIPMAP_LINEAR, GL_NORMALIZE, GL_REPEAT, GL_RGBA,
+	GL_TEXTURE_2D, GL_TEXTURE_BIT, GL_TRIANGLES, GL_TRUE, GL_UNSIGNED_BYTE, glBegin, glBindTexture,
+	glCallList, glColor3f, glColorMaterial, glDeleteLists, glDeleteTextures, glDisable, glEnable, glEnd,
+	glLightModeli, glNormal3f, glPopAttrib, glPushAttrib, glTexCoord2f, glVertex3f,
 )
 from OpenGL.GLU import gluBuild2DMipmaps
+
+from lib.display_list import new_display_list
+from lib.texture import create_texture
 
 
 class Vector3:
@@ -81,12 +82,7 @@ class ProceduralTexture:
 		surface = pygame.Surface((self.width, self.height), pygame.SRCALPHA)
 		self.paint(surface)
 		pixels = pygame.image.tobytes(surface, "RGBA", True)
-		self.texture_id = glGenTextures(1)
-		glBindTexture(GL_TEXTURE_2D, self.texture_id)
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT)
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT)
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR)
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR)
+		self.texture_id = create_texture(GL_LINEAR_MIPMAP_LINEAR, wrap=GL_REPEAT)
 		gluBuild2DMipmaps(GL_TEXTURE_2D, GL_RGBA, self.width, self.height, GL_RGBA, GL_UNSIGNED_BYTE, pixels)
 		return self
 
@@ -278,23 +274,21 @@ class MeshBuilder:
 			self.ring(material, center, bottom_radius, top_radius, bottom, top, sides)
 
 	def compile(self):
-		list_id = glGenLists(1)
-		glNewList(list_id, GL_COMPILE)
-		for material, polygons in self.groups.items():
-			material.apply()
-			glBegin(GL_TRIANGLES)
-			for polygon in polygons:
-				normal = polygon.normal
-				glNormal3f(normal.x, normal.y, normal.z)
-				tangent, bitangent = polygon.surface_axes()
-				for triangle in polygon.triangles():
-					for point in triangle:
-						if material.texture is not None:
-							glTexCoord2f(*material.texture_coordinates(point, tangent, bitangent))
-						glVertex3f(point.x, point.y, point.z)
-			glEnd()
-		glDisable(GL_TEXTURE_2D)
-		glEndList()
+		with new_display_list() as list_id:
+			for material, polygons in self.groups.items():
+				material.apply()
+				glBegin(GL_TRIANGLES)
+				for polygon in polygons:
+					normal = polygon.normal
+					glNormal3f(normal.x, normal.y, normal.z)
+					tangent, bitangent = polygon.surface_axes()
+					for triangle in polygon.triangles():
+						for point in triangle:
+							if material.texture is not None:
+								glTexCoord2f(*material.texture_coordinates(point, tangent, bitangent))
+							glVertex3f(point.x, point.y, point.z)
+				glEnd()
+			glDisable(GL_TEXTURE_2D)
 		return list_id
 
 

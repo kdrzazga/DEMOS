@@ -2,6 +2,8 @@ import numpy as np
 import pygame
 from OpenGL.GL import *
 
+from lib.texture import create_texture
+
 
 class OutlineStrengthMap:
 
@@ -67,12 +69,7 @@ class SprayTexture:
 
 	@staticmethod
 	def _new_texture():
-		texture = glGenTextures(1)
-		glBindTexture(GL_TEXTURE_2D, texture)
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR)
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR)
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE)
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE)
+		texture = create_texture(wrap=GL_CLAMP_TO_EDGE)
 		return texture
 
 	def _upload_art(self, surface):

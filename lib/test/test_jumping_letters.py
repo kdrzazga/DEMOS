@@ -4,66 +4,42 @@ import sys
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
 
 import pygame
-from pygame.locals import DOUBLEBUF, OPENGL
-from OpenGL.GL import *
-from OpenGL.GLU import gluPerspective
+from OpenGL.GL import GL_TEXTURE_2D, glEnable
 
+from lib.flat_viewer import FlatViewer
 from lib.floor import JumpingLettersToCaption
 
-WIDTH, HEIGHT = 800, 600
-FPS = 60
-CAMERA_DISTANCE = 4.0
-DURATION = 150
 
+class JumpingLettersTest(FlatViewer):
 
-def build_captions():
-    return [
-        JumpingLettersToCaption('LOAD "*",8,1', 0, DURATION, -1.5, 0.5, 0.0),
-        JumpingLettersToCaption("LOADING", DURATION//2, DURATION, -1.5, -0.6, 0.0),
-    ]
+    def __init__(self):
+        super().__init__(800, 600, "JumpingLettersToCaption test - space replays, esc quits", 4.0, (0.0, 0.0, 0.0))
 
+    def build(self):
+        glEnable(GL_TEXTURE_2D)
+        self.duration = 150
+        self.replay()
 
-def main():
-    pygame.init()
-    pygame.display.set_mode((WIDTH, HEIGHT), DOUBLEBUF | OPENGL)
-    pygame.display.set_caption("JumpingLettersToCaption test - space replays, esc quits")
-    clock = pygame.time.Clock()
+    def replay(self):
+        self.captions = [
+            JumpingLettersToCaption('LOAD "*",8,1', 0, self.duration, -1.5, 0.5, 0.0),
+            JumpingLettersToCaption("LOADING", self.duration // 2, self.duration, -1.5, -0.6, 0.0),
+        ]
+        self.caption_frame = 0
 
-    glViewport(0, 0, WIDTH, HEIGHT)
-    glMatrixMode(GL_PROJECTION)
-    glLoadIdentity()
-    gluPerspective(45.0, WIDTH / HEIGHT, 0.1, 100.0)
-    glMatrixMode(GL_MODELVIEW)
-    glEnable(GL_TEXTURE_2D)
-    glClearColor(0.0, 0.0, 0.0, 1.0)
+    def on_key(self, key):
+        if key == pygame.K_SPACE:
+            self.replay()
 
-    captions = build_captions()
-    frame = 0
-    running = True
-    while running:
-        clock.tick(FPS)
-        for event in pygame.event.get():
-            if event.type == pygame.QUIT or (
-                    event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE):
-                running = False
-            elif event.type == pygame.KEYDOWN and event.key == pygame.K_SPACE:
-                captions = build_captions()
-                frame = 0
+    def update(self, delta_seconds):
+        for caption in self.captions:
+            caption.update(self.caption_frame)
+        self.caption_frame += 1
 
-        for caption in captions:
-            caption.update(frame)
-
-        glClear(GL_COLOR_BUFFER_BIT)
-        glLoadIdentity()
-        glTranslatef(0.0, 0.0, -CAMERA_DISTANCE)
-        for caption in captions:
+    def draw(self):
+        for caption in self.captions:
             caption.draw()
-
-        pygame.display.flip()
-        frame += 1
-
-    pygame.quit()
 
 
 if __name__ == "__main__":
-    main()
+    JumpingLettersTest().run()

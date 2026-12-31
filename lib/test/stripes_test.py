@@ -10,6 +10,7 @@ from OpenGL.GLU import gluPerspective
 
 from lib.specialFX.stripes import StripeEffects
 from lib.specialFX.unsynced import UnsyncedPicture
+from lib.texture import create_texture
 
 WIDTH, HEIGHT = 1000, 600
 FPS = 60
@@ -82,12 +83,7 @@ def make_text_texture():
         surface.blit(text_font.render(line, True, TEXT_COLOR), (TEXT_MARGIN, line_top))
         line_top += text_font.get_linesize()
     pixels = pygame.image.tobytes(surface, "RGBA", True)
-    texture = glGenTextures(1)
-    glBindTexture(GL_TEXTURE_2D, texture)
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR)
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR)
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE)
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE)
+    texture = create_texture(wrap=GL_CLAMP_TO_EDGE)
     glPixelStorei(GL_UNPACK_ALIGNMENT, 1)
     glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, area_size[0], area_size[1], 0, GL_RGBA, GL_UNSIGNED_BYTE, pixels)
     glBindTexture(GL_TEXTURE_2D, 0)

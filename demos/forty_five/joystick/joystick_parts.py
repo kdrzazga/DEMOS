@@ -20,6 +20,7 @@ from demos.forty_five.cable import Cable
 from lib.geometry import color, face_normal, quad, textured_quad, upload_texture
 from demos.forty_five.surfaces import (circle_outline, draw_cap, draw_ring_surface, ring, rounded_rect_outline,
                                        superellipse_outline)
+from lib.display_list import new_display_list
 
 JOYSTICK_BLACK = (36, 36, 38)
 BOOT_BLACK = (22, 22, 22)
@@ -79,15 +80,13 @@ class JoystickBase:
 
 	def build(self):
 		self._logo_texture = self._make_logo_texture()
-		self._display_list = glGenLists(1)
-		glNewList(self._display_list, GL_COMPILE)
-		self._draw_body()
-		self._draw_groove()
-		self._draw_platform_and_boot()
-		self._draw_feet()
-		self._draw_switch()
-		self._draw_logo()
-		glEndList()
+		with new_display_list() as self._display_list:
+			self._draw_body()
+			self._draw_groove()
+			self._draw_platform_and_boot()
+			self._draw_feet()
+			self._draw_switch()
+			self._draw_logo()
 
 	def _make_logo_texture(self):
 		x0, x1, z0, z1 = self.logo_rect
@@ -275,22 +274,20 @@ class JoystickStick:
 		return 0.0, self.grip_top, 0.0
 
 	def build(self):
-		self._display_list = glGenLists(1)
-		glNewList(self._display_list, GL_COMPILE)
-		color(self.neck_color)
-		neck = [ring(circle_outline(self.neck_radius), y) for y in (self.neck_bottom, self.grip_bottom + 0.2)]
-		draw_ring_surface(neck, smooth=True)
+		with new_display_list() as self._display_list:
+			color(self.neck_color)
+			neck = [ring(circle_outline(self.neck_radius), y) for y in (self.neck_bottom, self.grip_bottom + 0.2)]
+			draw_ring_surface(neck, smooth=True)
 
-		rings = []
-		for y, scale in self._grip_heights():
-			half_width, front, back = self.section(y)
-			rings.append(ring(superellipse_outline(half_width * scale, front * scale, back * scale,
-			                                       self.segments, self.exponent), y))
-		color(self.grip_color)
-		draw_ring_surface(rings, smooth=True)
-		draw_cap(rings[-1], facing_up=True)
-		draw_cap(rings[0], facing_up=False)
-		glEndList()
+			rings = []
+			for y, scale in self._grip_heights():
+				half_width, front, back = self.section(y)
+				rings.append(ring(superellipse_outline(half_width * scale, front * scale, back * scale,
+				                                       self.segments, self.exponent), y))
+			color(self.grip_color)
+			draw_ring_surface(rings, smooth=True)
+			draw_cap(rings[-1], facing_up=True)
+			draw_cap(rings[0], facing_up=False)
 
 	def draw(self):
 		glCallList(self._display_list)
@@ -318,11 +315,9 @@ class FireButton:
 		return pygame_key in self.pygame_keys
 
 	def build(self):
-		self._display_list = glGenLists(1)
-		glNewList(self._display_list, GL_COMPILE)
-		color(self.button_color)
-		self._draw_shape()
-		glEndList()
+		with new_display_list() as self._display_list:
+			color(self.button_color)
+			self._draw_shape()
 
 	def _draw_shape(self):
 		"""Emit the button's geometry in its mount frame. Override."""

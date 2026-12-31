@@ -7,6 +7,7 @@ from OpenGL.GL import *
 
 from lib import Globals
 from lib.animals.shark import hermite_profile, quadratic_curve
+from lib.texture import create_texture
 
 
 def normalized(vectors):
@@ -986,12 +987,7 @@ class WingLettering:
     def bound_texture(self):
         reveal = tuple(self.revealed)
         if self.texture is None:
-            self.texture = glGenTextures(1)
-            glBindTexture(GL_TEXTURE_2D, self.texture)
-            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR)
-            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR)
-            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE)
-            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE)
+            self.texture = create_texture(wrap=GL_CLAMP_TO_EDGE)
         if reveal != self.uploaded_reveal:
             glBindTexture(GL_TEXTURE_2D, self.texture)
             glPixelStorei(GL_UNPACK_ALIGNMENT, 1)
@@ -1014,12 +1010,7 @@ class StatuePicture:
 
     def bound_texture(self):
         if self.texture is None:
-            self.texture = glGenTextures(1)
-            glBindTexture(GL_TEXTURE_2D, self.texture)
-            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR)
-            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR)
-            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE)
-            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE)
+            self.texture = create_texture(wrap=GL_CLAMP_TO_EDGE)
             glPixelStorei(GL_UNPACK_ALIGNMENT, 1)
             glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, *self.size, 0, GL_RGBA, GL_UNSIGNED_BYTE,
                          pygame.image.tobytes(self.surface, "RGBA", True))
@@ -1136,10 +1127,7 @@ class DragonFire:
         return pixels
 
     def upload(self):
-        self.texture = glGenTextures(1)
-        glBindTexture(GL_TEXTURE_2D, self.texture)
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR)
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR)
+        self.texture = create_texture()
         glPixelStorei(GL_UNPACK_ALIGNMENT, 1)
         glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, self.sprite_size, self.sprite_size, 0, GL_RGBA, GL_UNSIGNED_BYTE,
                      numpy.ascontiguousarray(self.sprite()))

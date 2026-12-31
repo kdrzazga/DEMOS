@@ -6,13 +6,10 @@ from OpenGL.GL import (
     GL_CURRENT_BIT,
     GL_ENABLE_BIT,
     GL_LIGHTING,
-    GL_LINEAR,
     GL_QUADS,
     GL_RGB,
     GL_TEXTURE_2D,
     GL_TEXTURE_BIT,
-    GL_TEXTURE_MAG_FILTER,
-    GL_TEXTURE_MIN_FILTER,
     GL_UNPACK_ALIGNMENT,
     GL_UNSIGNED_BYTE,
     glBegin,
@@ -21,16 +18,16 @@ from OpenGL.GL import (
     glDisable,
     glEnable,
     glEnd,
-    glGenTextures,
     glPixelStorei,
     glPopAttrib,
     glPushAttrib,
     glTexCoord2f,
     glTexImage2D,
-    glTexParameteri,
     glTexSubImage2D,
     glVertex3f,
 )
+
+from lib.texture import create_texture
 
 
 class LineItem:
@@ -330,10 +327,7 @@ class SineWebPanel:
 
     def _refresh_texture(self):
         if self.texture is None:
-            self.texture = glGenTextures(1)
-            glBindTexture(GL_TEXTURE_2D, self.texture)
-            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR)
-            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR)
+            self.texture = create_texture()
             glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, self.canvas_pixels, self.canvas_pixels, 0, GL_RGB,
                          GL_UNSIGNED_BYTE, None)
             self.texture_is_stale = True

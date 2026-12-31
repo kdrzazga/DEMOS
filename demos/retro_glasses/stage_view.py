@@ -6,16 +6,14 @@ from OpenGL.GLU import *
 
 from lib.globals import Constants
 from lib.speech_lines import speech_surface
+from lib.texture import create_texture
 
 
 class ScreenTexture:
     def __init__(self, surface):
         self.width, self.height = surface.get_size()
         pixels = pygame.image.tobytes(surface, "RGBA", False)
-        self.texture_id = glGenTextures(1)
-        glBindTexture(GL_TEXTURE_2D, self.texture_id)
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR)
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR)
+        self.texture_id = create_texture()
         glPixelStorei(GL_UNPACK_ALIGNMENT, 1)
         glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, self.width, self.height, 0,
                      GL_RGBA, GL_UNSIGNED_BYTE, pixels)

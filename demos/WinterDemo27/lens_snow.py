@@ -2,6 +2,7 @@ import numpy
 from OpenGL.GL import *
 
 from lib.winter_demo.vector_math import clamp01, ease
+from lib.texture import create_texture
 
 
 class LensSnow:
@@ -77,11 +78,7 @@ class LensSnow:
         if self.texture is not None:
             return
         picture = self.picture()
-        self.texture = glGenTextures(1)
-        glBindTexture(GL_TEXTURE_2D, self.texture)
-        for setting, value in ((GL_TEXTURE_MIN_FILTER, GL_LINEAR), (GL_TEXTURE_MAG_FILTER, GL_LINEAR),
-                               (GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE), (GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE)):
-            glTexParameteri(GL_TEXTURE_2D, setting, value)
+        self.texture = create_texture(wrap=GL_CLAMP_TO_EDGE)
         glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, picture.shape[1], picture.shape[0], 0, GL_RGBA, GL_UNSIGNED_BYTE,
                      picture.tobytes())
         glBindTexture(GL_TEXTURE_2D, 0)

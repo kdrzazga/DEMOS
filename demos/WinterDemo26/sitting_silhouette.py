@@ -4,6 +4,7 @@ import numpy as np
 from OpenGL.GL import *
 
 from demos.WinterDemo26.silhouette import Silhouette
+from lib.display_list import new_display_list
 
 
 class SittingSilhouette(Silhouette):
@@ -73,21 +74,19 @@ class SittingSilhouette(Silhouette):
         return mask
 
     def _compile_pose(self, pose):
-        display_list = glGenLists(1)
-        glNewList(display_list, GL_COMPILE)
-        glColor3f(*self.color)
-        for part, capsules in pose.items():
-            mask = self._rasterize(capsules)
-            width, offsets = self.part_layout[part]
-            for offset in offsets:
-                glPushMatrix()
-                glTranslatef(0.0, 0.0, offset)
-                glScalef(self.cell_size, self.cell_size, self.cell_size)
-                glTranslatef(mask.shape[1] / 2.0, 0.0, 0.0)
-                glBegin(GL_QUADS)
-                self._draw_caps(mask, width / self.cell_size)
-                self._draw_side_walls(mask, width / self.cell_size)
-                glEnd()
-                glPopMatrix()
-        glEndList()
+        with new_display_list() as display_list:
+            glColor3f(*self.color)
+            for part, capsules in pose.items():
+                mask = self._rasterize(capsules)
+                width, offsets = self.part_layout[part]
+                for offset in offsets:
+                    glPushMatrix()
+                    glTranslatef(0.0, 0.0, offset)
+                    glScalef(self.cell_size, self.cell_size, self.cell_size)
+                    glTranslatef(mask.shape[1] / 2.0, 0.0, 0.0)
+                    glBegin(GL_QUADS)
+                    self._draw_caps(mask, width / self.cell_size)
+                    self._draw_side_walls(mask, width / self.cell_size)
+                    glEnd()
+                    glPopMatrix()
         return display_list

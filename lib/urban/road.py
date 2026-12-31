@@ -1,5 +1,7 @@
 from OpenGL.GL import *
 
+from lib.display_list import new_display_list
+
 
 class Road:
     def __init__(self, x, y, z, length, width, facing=0.0, color=(0.16, 0.17, 0.19),
@@ -61,12 +63,10 @@ class Road:
                 self.marking_width, self.dash_length, self.dash_gap)
 
     def compile_shape(self):
-        display_list = glGenLists(1)
-        glNewList(display_list, GL_COMPILE)
-        self._draw_surface()
-        if self.marking:
-            self._draw_markings()
-        glEndList()
+        with new_display_list() as display_list:
+            self._draw_surface()
+            if self.marking:
+                self._draw_markings()
         return display_list
 
     def draw(self):

@@ -5,6 +5,8 @@ import numpy as np
 from OpenGL.GL import *
 from OpenGL.GLU import gluPerspective
 
+from lib.display_list import compile_display_list
+
 
 class TownRenderer:
     def __init__(self, town, width, height):
@@ -51,10 +53,7 @@ class TownRenderer:
         glVertexPointer(3, GL_FLOAT, 0, vertices)
         glNormalPointer(GL_FLOAT, 0, normals)
         glColorPointer(3, GL_FLOAT, 0, colors)
-        display_list = glGenLists(1)
-        glNewList(display_list, GL_COMPILE)
-        glDrawArrays(GL_TRIANGLES, 0, len(vertices))
-        glEndList()
+        display_list = compile_display_list(glDrawArrays, GL_TRIANGLES, 0, len(vertices))
         glDisableClientState(GL_VERTEX_ARRAY)
         glDisableClientState(GL_NORMAL_ARRAY)
         glDisableClientState(GL_COLOR_ARRAY)

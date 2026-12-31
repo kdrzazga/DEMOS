@@ -8,6 +8,8 @@ from OpenGL.GLU import gluLookAt, gluPerspective
 
 from sine_roots import SineRootGrowth
 
+from lib.texture import create_texture
+
 
 def to_unit_color(color):
     return tuple(channel / 255 for channel in color)
@@ -18,12 +20,7 @@ def mix_colors(first, second, amount):
 
 
 def create_alpha_texture():
-    texture = glGenTextures(1)
-    glBindTexture(GL_TEXTURE_2D, texture)
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR)
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR)
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE)
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE)
+    texture = create_texture(GL_LINEAR_MIPMAP_LINEAR, wrap=GL_CLAMP_TO_EDGE)
     glTexParameteri(GL_TEXTURE_2D, GL_GENERATE_MIPMAP, GL_TRUE)
     return texture
 

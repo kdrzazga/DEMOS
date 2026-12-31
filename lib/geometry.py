@@ -11,6 +11,8 @@ import pygame
 from OpenGL.GL import *
 from OpenGL.GLU import gluBuild2DMipmaps
 
+from lib.texture import create_texture
+
 _fonts = {}
 
 
@@ -64,12 +66,7 @@ def _render_fitted(text, size_px, ink, max_width):
 def upload_texture(surface):
 	width, height = surface.get_size()
 	data = pygame.image.tobytes(surface, "RGBA", True)
-	texture = glGenTextures(1)
-	glBindTexture(GL_TEXTURE_2D, texture)
-	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR)
-	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR)
-	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE)
-	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE)
+	texture = create_texture(GL_LINEAR_MIPMAP_LINEAR, wrap=GL_CLAMP_TO_EDGE)
 	gluBuild2DMipmaps(GL_TEXTURE_2D, GL_RGBA, width, height, GL_RGBA, GL_UNSIGNED_BYTE, data)
 	return texture
 

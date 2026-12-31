@@ -8,7 +8,6 @@ from OpenGL.GL import (
     GL_COLOR_BUFFER_BIT,
     GL_DEPTH_TEST,
     GL_FRAMEBUFFER,
-    GL_LINEAR,
     GL_MODELVIEW,
     GL_NEAREST,
     GL_ONE_MINUS_SRC_ALPHA,
@@ -51,6 +50,7 @@ from lib.rotator import Rotator
 from lib.globals import Constants
 from demos.petscii.files.mesh import PetsciiMesh
 from lib.typing_effect.typer import Typer
+from lib.texture import create_texture
 
 
 class C64BaseScreen:
@@ -122,12 +122,9 @@ class C64BaseScreen:
         self.caption_color = (255, 255, 255)
         self.caption_texture = glGenTextures(1)
         self.mesh_texture = glGenTextures(1)
-        self.fbo_texture = glGenTextures(1)
-        glBindTexture(GL_TEXTURE_2D, self.fbo_texture)
+        self.fbo_texture = create_texture()
         glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, Constants.WIDTH, Constants.HEIGHT,
                      0, GL_RGBA, GL_UNSIGNED_BYTE, None)
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR)
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR)
         self.fbo = glGenFramebuffers(1)
         glBindFramebuffer(GL_FRAMEBUFFER, self.fbo)
         glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D,

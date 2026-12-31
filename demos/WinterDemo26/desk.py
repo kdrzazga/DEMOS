@@ -5,6 +5,7 @@ from OpenGL.GL import *
 from OpenGL.GLU import *
 
 from demos.WinterDemo26.sitting_silhouette import SittingSilhouette
+from lib.display_list import new_display_list
 
 
 class Desk:
@@ -268,12 +269,10 @@ class Desk:
         glPopMatrix()
 
     def _compile(self):
-        display_list = glGenLists(1)
-        glNewList(display_list, GL_COMPILE)
-        self._draw_table()
-        if self.with_bench:
-            self._draw_bench()
-        glEndList()
+        with new_display_list() as display_list:
+            self._draw_table()
+            if self.with_bench:
+                self._draw_bench()
         return display_list
 
     def update(self, delta_seconds):

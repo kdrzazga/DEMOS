@@ -4,6 +4,7 @@ from OpenGL.GL import *
 from demos.forty_five.c64breadbox.breadbin_layout import OpeningRect
 from demos.forty_five.c64breadbox.opening_face import OpeningFace
 from lib.geometry import color, upload_texture
+from lib.display_list import new_display_list
 
 
 class BreadbinWall:
@@ -74,12 +75,10 @@ class BreadbinBase:
 		surface = pygame.image.load(self.layout.bottom_photo_path)
 		self._bottom_photo_size = surface.get_size()
 		self._bottom_texture = upload_texture(surface)
-		self._display_list = glGenLists(1)
-		glNewList(self._display_list, GL_COMPILE)
-		self._draw_walls()
-		self._draw_inner_floor()
-		self._draw_bottom()
-		glEndList()
+		with new_display_list() as self._display_list:
+			self._draw_walls()
+			self._draw_inner_floor()
+			self._draw_bottom()
 
 	def _draw_walls(self):
 		case_rgb = self.layout.case_rgb

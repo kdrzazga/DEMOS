@@ -6,6 +6,7 @@ from OpenGL.GL import *
 from demos.forty_five.c64breadbox.primitives import Box
 from lib.geometry import color, text_texture, textured_quad
 from demos.forty_five.rotation import rotation_y, transform_matrix
+from lib.display_list import new_display_list
 
 
 def box_between(first_corner, second_corner):
@@ -68,12 +69,10 @@ class DilChip:
 
 	def build(self):
 		self._label_texture = self._make_label_texture()
-		self._display_list = glGenLists(1)
-		glNewList(self._display_list, GL_COMPILE)
-		self._draw_body()
-		self._draw_legs()
-		self._draw_top_marks()
-		glEndList()
+		with new_display_list() as self._display_list:
+			self._draw_body()
+			self._draw_legs()
+			self._draw_top_marks()
 
 	def draw(self):
 		glPushMatrix()

@@ -2,6 +2,8 @@ import math
 from OpenGL.GL import *
 from OpenGL.GLU import *
 
+from lib.display_list import new_display_list
+
 
 class House:
     def __init__(self, x, y, z, floor_count, windows_per_floor=3, color=(0.6, 0.6, 0.6),
@@ -218,14 +220,12 @@ class House:
                                            self.surface_lift)
 
     def _compile(self):
-        display_list = glGenLists(1)
-        glNewList(display_list, GL_COMPILE)
-        self._draw_walls()
-        self._draw_gables()
-        self._draw_roof()
-        self._draw_chimney()
-        self._draw_openings()
-        glEndList()
+        with new_display_list() as display_list:
+            self._draw_walls()
+            self._draw_gables()
+            self._draw_roof()
+            self._draw_chimney()
+            self._draw_openings()
         return display_list
 
     def release(self):

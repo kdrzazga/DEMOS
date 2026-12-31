@@ -4,12 +4,12 @@ import random
 
 import pygame
 from OpenGL.GL import (
-	GL_BLEND, GL_CLAMP_TO_EDGE, GL_COLOR_BUFFER_BIT, GL_DEPTH_BUFFER_BIT, GL_DEPTH_TEST, GL_FALSE, GL_LIGHTING,
-	GL_LINEAR, GL_MODELVIEW, GL_ONE_MINUS_SRC_ALPHA, GL_POINTS, GL_PROJECTION, GL_QUADS, GL_RGBA, GL_SRC_ALPHA,
-	GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_TEXTURE_MIN_FILTER, GL_TEXTURE_WRAP_S, GL_TEXTURE_WRAP_T, GL_TRUE,
-	GL_UNSIGNED_BYTE, glBegin, glBindTexture, glBlendFunc, glClear, glClearColor, glColor3f, glColor4f, glDepthMask,
-	glDisable, glEnable, glEnd, glGenTextures, glLoadIdentity, glMatrixMode, glPointSize, glPopMatrix, glPushMatrix,
-	glTexCoord2f, glTexImage2D, glTexParameteri, glTranslatef, glVertex2f, glVertex3f,
+	GL_BLEND, GL_CLAMP_TO_EDGE, GL_COLOR_BUFFER_BIT, GL_DEPTH_BUFFER_BIT, GL_DEPTH_TEST, GL_FALSE,
+	GL_LIGHTING, GL_MODELVIEW, GL_ONE_MINUS_SRC_ALPHA, GL_POINTS, GL_PROJECTION, GL_QUADS, GL_RGBA,
+	GL_SRC_ALPHA, GL_TEXTURE_2D, GL_TRUE, GL_UNSIGNED_BYTE, glBegin, glBindTexture, glBlendFunc,
+	glClear, glClearColor, glColor3f, glColor4f, glDepthMask, glDisable, glEnable, glEnd,
+	glLoadIdentity, glMatrixMode, glPointSize, glPopMatrix, glPushMatrix, glTexCoord2f, glTexImage2D,
+	glTranslatef, glVertex2f, glVertex3f,
 )
 from OpenGL.GLU import gluOrtho2D
 
@@ -17,6 +17,7 @@ from lib.space.earth import Earth
 from lib.demo_phases import CameraInterpolationHelper, GeoPoint, Light, DemoPhase
 from lib.typing_effect.typer import Typer
 from demos.retrosfera10.models.townhall import Vector3
+from lib.texture import create_texture
 
 
 class InterPhaseDataHandover:
@@ -150,12 +151,7 @@ class CaptionPanel:
 		self.texture_id = self.create_texture()
 
 	def create_texture(self):
-		texture_id = glGenTextures(1)
-		glBindTexture(GL_TEXTURE_2D, texture_id)
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR)
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR)
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE)
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE)
+		texture_id = create_texture(wrap=GL_CLAMP_TO_EDGE)
 		return texture_id
 
 	def duration(self):

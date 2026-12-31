@@ -13,6 +13,7 @@ import pygame
 from OpenGL.GL import *
 
 from lib.geometry import color, quad, text_texture, textured_quad
+from lib.display_list import compile_display_list
 
 KEYCAP_BEIGE = (226, 216, 188)
 FUNCTION_KEY_TAN = (164, 146, 116)
@@ -78,10 +79,7 @@ class Key:
 		if self.legend or self.shifted:
 			self._texture = text_texture(int(self.texture_px_per_unit * self.width), self.texture_px_per_unit,
 			                             self.cap_color, self._legend_lines(), self._graphic_squares())
-		self._display_list = glGenLists(1)
-		glNewList(self._display_list, GL_COMPILE)
-		self._draw_cap(pitch, cap_height)
-		glEndList()
+		self._display_list = compile_display_list(self._draw_cap, pitch, cap_height)
 
 	def _has_graphics(self):
 		return self.petscii_graphics or (len(self.legend) == 1 and self.legend.isalpha())

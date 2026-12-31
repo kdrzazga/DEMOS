@@ -2,6 +2,7 @@ from OpenGL.GL import *
 
 import demos.forty_five.c64c.keys as k
 from demos.forty_five.c64breadbox.primitives import Box
+from lib.display_list import compile_display_list
 
 
 class Keyboard:
@@ -99,10 +100,7 @@ class Keyboard:
 	def build(self):
 		for key in self.keys:
 			key.build(self.key_pitch, self.cap_height)
-		self._display_list = glGenLists(1)
-		glNewList(self._display_list, GL_COMPILE)
-		self._plate_box().draw(self.plate_rgb)
-		glEndList()
+		self._display_list = compile_display_list(self._plate_box().draw, self.plate_rgb)
 
 	def press(self, pygame_key, is_down):
 		for key in self.keys:

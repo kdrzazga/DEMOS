@@ -4,17 +4,14 @@ import numpy as np
 from OpenGL.GL import *
 from OpenGL.GLU import gluLookAt
 
+from lib.texture import create_texture
+
 
 class Texture2D:
     def __init__(self, rgba):
         data = np.ascontiguousarray(rgba.astype(np.uint8))
         h, w = data.shape[:2]
-        self.id = glGenTextures(1)
-        glBindTexture(GL_TEXTURE_2D, self.id)
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR)
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR)
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE)
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE)
+        self.id = create_texture(wrap=GL_CLAMP_TO_EDGE)
         glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, data)
 
     def update(self, rgba):

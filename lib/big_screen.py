@@ -4,6 +4,8 @@ from OpenGL.GL import *
 
 from lib.plasma import PlasmaField
 from lib.specialFX.stripes import StripeEffects
+from lib.display_list import new_display_list
+from lib.texture import create_texture
 
 
 class BigScreen:
@@ -86,15 +88,13 @@ class BigScreen:
         bottom = self.lift - self.frame_border
         top = self.lift + self.height + self.frame_border
         half_depth = self.frame_depth / 2.0
-        display_list = glGenLists(1)
-        glNewList(display_list, GL_COMPILE)
-        glColor3f(*self.frame_color)
-        self._box((-half_width, bottom, -half_depth), (half_width, top, half_depth))
-        for side in (-1.0, 1.0):
-            stand_x = side * (half_width - self.stand_inset)
-            self._box((stand_x - self.stand_width / 2.0, 0.0, -half_depth * 1.5),
-                      (stand_x + self.stand_width / 2.0, bottom, half_depth * 1.5))
-        glEndList()
+        with new_display_list() as display_list:
+            glColor3f(*self.frame_color)
+            self._box((-half_width, bottom, -half_depth), (half_width, top, half_depth))
+            for side in (-1.0, 1.0):
+                stand_x = side * (half_width - self.stand_inset)
+                self._box((stand_x - self.stand_width / 2.0, 0.0, -half_depth * 1.5),
+                          (stand_x + self.stand_width / 2.0, bottom, half_depth * 1.5))
         return display_list
 
     def update(self, delta_seconds):
@@ -329,12 +329,7 @@ class BigScreen:
     def _surface_to_texture(self, surface):
         texture_width, texture_height = self.text_resolution
         pixels = pygame.image.tobytes(surface, "RGBA", True)
-        texture = glGenTextures(1)
-        glBindTexture(GL_TEXTURE_2D, texture)
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR)
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR)
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE)
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE)
+        texture = create_texture(wrap=GL_CLAMP_TO_EDGE)
         glPixelStorei(GL_UNPACK_ALIGNMENT, 1)
         glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, texture_width, texture_height, 0,
                      GL_RGBA, GL_UNSIGNED_BYTE, pixels)

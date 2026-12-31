@@ -6,6 +6,8 @@ from OpenGL.GL import *
 from .lesson8_mesh import MeshSurface
 from .lesson11_talking_face import LipShapes, Speech, TalkingFace
 
+from lib.display_list import new_display_list
+
 
 def ellipse_coordinates(u, v, half_width, half_length):
     x = u * numpy.sqrt(1.0 - v * v / 2.0)
@@ -94,19 +96,17 @@ class BackOfHead(MeshSurface):
     def compile(self):
         positions = self.grid_positions()
         every_line = range(self.divisions + 1)
-        self.display_list = glGenLists(1)
-        glNewList(self.display_list, GL_COMPILE)
-        self.front.enable_lighting()
-        glEnable(GL_POLYGON_OFFSET_FILL)
-        glPolygonOffset(1.0, 1.0)
-        self.draw_skin(positions)
-        glDisable(GL_POLYGON_OFFSET_FILL)
-        glDisable(GL_LIGHTING)
-        if self.show_wires:
-            glLineWidth(1.0)
-            self.draw_rows(positions, every_line)
-            self.draw_columns(positions, every_line)
-        glEndList()
+        with new_display_list() as self.display_list:
+            self.front.enable_lighting()
+            glEnable(GL_POLYGON_OFFSET_FILL)
+            glPolygonOffset(1.0, 1.0)
+            self.draw_skin(positions)
+            glDisable(GL_POLYGON_OFFSET_FILL)
+            glDisable(GL_LIGHTING)
+            if self.show_wires:
+                glLineWidth(1.0)
+                self.draw_rows(positions, every_line)
+                self.draw_columns(positions, every_line)
 
     def invalidate(self):
         if self.display_list is not None:

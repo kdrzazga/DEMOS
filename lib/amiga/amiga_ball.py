@@ -1,7 +1,6 @@
 import math
 
 from OpenGL.GL import (
-    GL_COMPILE,
     GL_QUADS,
     GL_TEXTURE_2D,
     glBegin,
@@ -10,15 +9,14 @@ from OpenGL.GL import (
     glDisable,
     glEnable,
     glEnd,
-    glEndList,
-    glGenLists,
-    glNewList,
     glPopMatrix,
     glPushMatrix,
     glRotatef,
     glScalef,
     glVertex3f,
 )
+
+from lib.display_list import new_display_list
 
 STACKS = 8           # horizontal layers of polygons
 SLICES = 16          # segments around the ball
@@ -59,16 +57,14 @@ class AmigaBall:
         glEnable(GL_TEXTURE_2D)
 
     def _compile(self):
-        list_id = glGenLists(1)
-        glNewList(list_id, GL_COMPILE)
-        glBegin(GL_QUADS)
-        for stack in range(STACKS):
-            for segment in range(SLICES):
-                glColor3f(*(RED if (stack + segment) % 2 else WHITE))
-                for vertex in self._quad(stack, segment):
-                    glVertex3f(*vertex)
-        glEnd()
-        glEndList()
+        with new_display_list() as list_id:
+            glBegin(GL_QUADS)
+            for stack in range(STACKS):
+                for segment in range(SLICES):
+                    glColor3f(*(RED if (stack + segment) % 2 else WHITE))
+                    for vertex in self._quad(stack, segment):
+                        glVertex3f(*vertex)
+            glEnd()
         return list_id
 
     def _quad(self, stack, segment):

@@ -14,6 +14,8 @@ from lib.animated_sprite import PygameAnimatedSprite
 from lib.tunnel import OpenGlTunnel, SurfaceTunnelEffect
 from demos.retro_glasses.actors import BorderColoredLens
 from demos.retro_glasses.stages import Stage, smooth
+from lib.display_list import new_display_list
+from lib.texture import create_texture
 
 
 class FillingBlackBars:
@@ -239,12 +241,7 @@ class AmigaBallTunnel(OpenGlTunnel):
         return min(max((elapsed - start) / duration, 0.0), 1.0)
 
     def picture_texture(self, surface):
-        texture = glGenTextures(1)
-        glBindTexture(GL_TEXTURE_2D, texture)
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR)
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR)
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE)
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE)
+        texture = create_texture(wrap=GL_CLAMP_TO_EDGE)
         width, height = surface.get_size()
         glPixelStorei(GL_UNPACK_ALIGNMENT, 1)
         glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE,
@@ -298,12 +295,7 @@ class TunnelSnapshot:
         self.width = width
         self.height = height
         self.tunnel = AmigaBallTunnel()
-        self.texture_id = glGenTextures(1)
-        glBindTexture(GL_TEXTURE_2D, self.texture_id)
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR)
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR)
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE)
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE)
+        self.texture_id = create_texture(wrap=GL_CLAMP_TO_EDGE)
         glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, width, height, 0, GL_RGB, GL_UNSIGNED_BYTE, None)
         glBindTexture(GL_TEXTURE_2D, 0)
 
@@ -340,12 +332,7 @@ class LensPicture:
         self.iff_textures = []
         self.showing_iff = False
         self.visible = False
-        self.texture_id = glGenTextures(1)
-        glBindTexture(GL_TEXTURE_2D, self.texture_id)
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR)
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR)
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE)
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE)
+        self.texture_id = create_texture(wrap=GL_CLAMP_TO_EDGE)
         glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, None)
         glBindTexture(GL_TEXTURE_2D, 0)
 
@@ -379,12 +366,7 @@ class LensPicture:
 
     def iff_frame_texture(self, frame):
         width, height = frame.get_size()
-        texture = glGenTextures(1)
-        glBindTexture(GL_TEXTURE_2D, texture)
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR)
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST)
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_BORDER)
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_BORDER)
+        texture = create_texture(GL_LINEAR, GL_NEAREST, GL_CLAMP_TO_BORDER)
         glTexParameterfv(GL_TEXTURE_2D, GL_TEXTURE_BORDER_COLOR, (0.0, 0.0, 0.0, 1.0))
         glPixelStorei(GL_UNPACK_ALIGNMENT, 1)
         glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE,
@@ -495,15 +477,13 @@ class LeftLens(BorderColoredLens):
         glVertex3f(position[0], position[1] + self.picture_lift, position[2])
 
     def compile_picture(self):
-        self.picture_list = glGenLists(1)
-        glNewList(self.picture_list, GL_COMPILE)
-        for ring in range(self.rings):
-            glBegin(GL_TRIANGLE_STRIP)
-            for slice_index in range(self.slices + 1):
-                self.emit_picture_vertex(ring + 1, slice_index)
-                self.emit_picture_vertex(ring, slice_index)
-            glEnd()
-        glEndList()
+        with new_display_list() as self.picture_list:
+            for ring in range(self.rings):
+                glBegin(GL_TRIANGLE_STRIP)
+                for slice_index in range(self.slices + 1):
+                    self.emit_picture_vertex(ring + 1, slice_index)
+                    self.emit_picture_vertex(ring, slice_index)
+                glEnd()
 
     def draw(self):
         super().draw()

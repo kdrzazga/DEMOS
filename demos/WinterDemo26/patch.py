@@ -1,6 +1,8 @@
 import math
 from OpenGL.GL import *
 
+from lib.display_list import new_display_list
+
 
 class GroundPatch:
     def __init__(self, center_x, center_z, radius, height_provider,
@@ -33,22 +35,20 @@ class GroundPatch:
         return x, y, z
 
     def _compile(self):
-        display_list = glGenLists(1)
-        glNewList(display_list, GL_COMPILE)
-        glDisable(GL_LIGHTING)
-        for ring in range(self.rings):
-            inner_fraction = ring / self.rings
-            outer_fraction = (ring + 1) / self.rings
-            glBegin(GL_QUAD_STRIP)
-            for segment in range(self.segments + 1):
-                angle = 2.0 * math.pi * segment / self.segments
-                glColor3f(*self._color(outer_fraction))
-                glVertex3f(*self._point(outer_fraction, angle))
-                glColor3f(*self._color(inner_fraction))
-                glVertex3f(*self._point(inner_fraction, angle))
-            glEnd()
-        glEnable(GL_LIGHTING)
-        glEndList()
+        with new_display_list() as display_list:
+            glDisable(GL_LIGHTING)
+            for ring in range(self.rings):
+                inner_fraction = ring / self.rings
+                outer_fraction = (ring + 1) / self.rings
+                glBegin(GL_QUAD_STRIP)
+                for segment in range(self.segments + 1):
+                    angle = 2.0 * math.pi * segment / self.segments
+                    glColor3f(*self._color(outer_fraction))
+                    glVertex3f(*self._point(outer_fraction, angle))
+                    glColor3f(*self._color(inner_fraction))
+                    glVertex3f(*self._point(inner_fraction, angle))
+                glEnd()
+            glEnable(GL_LIGHTING)
         return display_list
 
     def draw(self):

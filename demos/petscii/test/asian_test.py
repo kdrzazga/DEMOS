@@ -11,11 +11,7 @@ from OpenGL.GL import (
     GL_NEAREST,
     GL_PROJECTION,
     GL_QUADS,
-    GL_RGBA,
     GL_TEXTURE_2D,
-    GL_TEXTURE_MAG_FILTER,
-    GL_TEXTURE_MIN_FILTER,
-    GL_UNSIGNED_BYTE,
     glBegin,
     glBindTexture,
     glClear,
@@ -24,13 +20,10 @@ from OpenGL.GL import (
     glDisable,
     glEnable,
     glEnd,
-    glGenTextures,
     glLoadIdentity,
     glMatrixMode,
     glRotatef,
     glTexCoord2f,
-    glTexImage2D,
-    glTexParameteri,
     glTranslatef,
     glVertex3f,
 )
@@ -40,6 +33,7 @@ _ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."
 sys.path.insert(0, _ROOT)
 
 from demos.petscii.files.petscii.asian import Asian
+from lib.texture import upload_surface
 
 CHAR_SIZE = 12
 DEPTH = 7  # pixels between the front and back faces
@@ -56,14 +50,7 @@ EYE_STEPS = ((6000, "close_eyes"), (11000, "eyes_wide_open"), (15000, "eyes_defa
 
 
 def upload(surface):
-    texture = glGenTextures(1)
-    data = pygame.image.tobytes(surface, "RGBA")
-    glBindTexture(GL_TEXTURE_2D, texture)
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST)
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST)
-    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, surface.get_width(), surface.get_height(),
-                 0, GL_RGBA, GL_UNSIGNED_BYTE, data)
-    return texture
+    return upload_surface(surface, GL_NEAREST, GL_NEAREST)
 
 
 def draw_face(half_width, half_height, z):

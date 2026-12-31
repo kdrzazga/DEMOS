@@ -15,22 +15,26 @@ import os
 import sys
 
 import pygame
-from pygame.locals import (DOUBLEBUF, K_ESCAPE, K_F1, K_F2, K_RETURN, K_SPACE, K_a, K_z, KEYDOWN,
-                           MOUSEBUTTONDOWN, MOUSEBUTTONUP, MOUSEMOTION, MOUSEWHEEL, OPENGL, QUIT)
+from pygame.locals import K_F1, K_F2, K_RETURN, K_SPACE, K_a, K_z, MOUSEBUTTONUP, MOUSEMOTION, MOUSEWHEEL
 from OpenGL.GL import *
 from OpenGL.GLU import gluLookAt, gluPerspective
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
 
 from lib.pixelove_ole.logo import PixeloveOleLogo
+from lib.demo_viewer import DemoViewer
 
 
-class LogoPreview:
+class LogoPreview(DemoViewer):
 
-    def __init__(self, width=1280, height=720, fps=60):
-        self.width = width
-        self.height = height
-        self.fps = fps
+    def __init__(self):
+        super().__init__(1280, 720, "Pixelove Ole - 3D logo")
+
+    def configure_window(self):
+        pygame.display.gl_set_attribute(pygame.GL_MULTISAMPLEBUFFERS, 1)
+        pygame.display.gl_set_attribute(pygame.GL_MULTISAMPLESAMPLES, 4)
+
+    def setup(self):
         self.yaw = 0.0
         self.pitch = 8.0
         self.distance = 13.0
@@ -39,46 +43,41 @@ class LogoPreview:
         self.explode = 0.0
         self.dragging = False
         self.elapsed = 0.0
-
-        pygame.init()
-        pygame.display.gl_set_attribute(pygame.GL_MULTISAMPLEBUFFERS, 1)
-        pygame.display.gl_set_attribute(pygame.GL_MULTISAMPLESAMPLES, 4)
-        pygame.display.set_mode((width, height), DOUBLEBUF | OPENGL)
-        pygame.display.set_caption("Pixelove Ole - 3D logo")
-        self.clock = pygame.time.Clock()
         self.logo = PixeloveOleLogo(lower_word="LOVE")
-
         glEnable(GL_DEPTH_TEST)
         glEnable(GL_MULTISAMPLE)
         glEnable(GL_LINE_SMOOTH)
         glClearColor(0.02, 0.0, 0.05, 1.0)
 
-    def handle(self, event):
-        if event.type == QUIT or (event.type == KEYDOWN and event.key == K_ESCAPE):
-            return False
-        if event.type == KEYDOWN and event.key == K_SPACE:
+    def on_key(self, key):
+        if key == K_SPACE:
             self.logo.lower_row.morph_to("OLE" if self.logo.lower_row.word == "LOVE" else "LOVE")
-        elif event.type == KEYDOWN and event.key == K_RETURN:
-            floor = self.logo.floor
-            floor.fade_to(1.0 if floor.target_opacity == 0.0 else 0.0)
-        elif event.type == KEYDOWN and K_a <= event.key <= K_z:
-            details = self.logo.details
-            details.fade_to(1.0 if details.target_opacity == 0.0 else 0.0)
-        elif event.type == KEYDOWN and event.key == K_F2:
+        elif key == K_RETURN:
+            self._toggle_fade(self.logo.floor)
+        elif K_a <= key <= K_z:
+            self._toggle_fade(self.logo.details)
+        elif key == K_F2:
             self.explode_target = 0.0 if self.explode_target else 1.0
-        elif event.type == KEYDOWN and event.key == K_F1:
+        elif key == K_F1:
             self.auto_sway = not self.auto_sway
-        elif event.type == MOUSEBUTTONDOWN and event.button == 1:
+
+    def _toggle_fade(self, element):
+        element.fade_to(1.0 if element.target_opacity == 0.0 else 0.0)
+
+    def on_mouse_down(self, event):
+        if event.button == 1:
             self.dragging = True
             self.auto_sway = False
-        elif event.type == MOUSEBUTTONUP and event.button == 1:
+
+    def handle_event(self, event):
+        super().handle_event(event)
+        if event.type == MOUSEBUTTONUP and event.button == 1:
             self.dragging = False
         elif event.type == MOUSEMOTION and self.dragging:
             self.yaw += event.rel[0] * 0.3
             self.pitch = max(-80.0, min(80.0, self.pitch + event.rel[1] * 0.3))
         elif event.type == MOUSEWHEEL:
             self.distance = max(4.0, min(40.0, self.distance - event.y * 0.6))
-        return True
 
     def update(self, delta_seconds):
         self.elapsed += delta_seconds
@@ -107,17 +106,12 @@ class LogoPreview:
         gluLookAt(eye_x, eye_y - 0.3, eye_z, 0.0, -0.3, 0.0, 0.0, 1.0, 0.0)
         self.logo.draw()
 
-    def run(self):
-        running = True
-        while running:
-            delta_seconds = self.clock.tick(self.fps) / 1000.0
-            for event in pygame.event.get():
-                running = self.handle(event) and running
-            self.update(delta_seconds)
-            self.render()
-            pygame.display.flip()
+    def step(self):
+        self.update(self.delta_seconds)
+        self.render()
+
+    def finish(self):
         self.logo.release()
-        pygame.quit()
 
 
 if __name__ == "__main__":

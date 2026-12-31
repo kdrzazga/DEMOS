@@ -5,7 +5,6 @@ from OpenGL.GL import (
     GL_COLOR_ARRAY,
     GL_COLOR_BUFFER_BIT,
     GL_COLOR_MATERIAL,
-    GL_COMPILE,
     GL_EMISSION,
     GL_ENABLE_BIT,
     GL_FLOAT,
@@ -26,11 +25,8 @@ from OpenGL.GL import (
     glDrawArrays,
     glEnable,
     glEnableClientState,
-    glEndList,
-    glGenLists,
     glMaterialf,
     glMaterialfv,
-    glNewList,
     glNormal3f,
     glPopAttrib,
     glPushAttrib,
@@ -38,6 +34,7 @@ from OpenGL.GL import (
 )
 
 from lib.three_mirrors.mirror import Mirror
+from lib.display_list import compile_display_list
 
 
 class PaneBatch:
@@ -180,8 +177,4 @@ class GlassFacade:
         glPopAttrib()
 
     def _compile(self, emit):
-        list_id = glGenLists(1)
-        glNewList(list_id, GL_COMPILE)
-        emit()
-        glEndList()
-        return list_id
+        return compile_display_list(emit)

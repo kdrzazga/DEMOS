@@ -2,6 +2,8 @@ import math
 import random
 from OpenGL.GL import *
 
+from lib.display_list import new_display_list
+
 
 class BeatWindows:
     def __init__(self, city, seed=0):
@@ -42,19 +44,17 @@ class BeatWindows:
         return tuple(picked)
 
     def _compile(self, beat_parity):
-        display_list = glGenLists(1)
-        glNewList(display_list, GL_COMPILE)
-        glBegin(GL_QUADS)
-        for center_x, bottom, z, front, (width, height), phase in self.windows:
-            glColor3f(*(self.lit_color if phase == beat_parity else self.dark_color))
-            left = center_x - width / 2.0 * front
-            right = center_x + width / 2.0 * front
-            glVertex3f(left, bottom, z)
-            glVertex3f(right, bottom, z)
-            glVertex3f(right, bottom + height, z)
-            glVertex3f(left, bottom + height, z)
-        glEnd()
-        glEndList()
+        with new_display_list() as display_list:
+            glBegin(GL_QUADS)
+            for center_x, bottom, z, front, (width, height), phase in self.windows:
+                glColor3f(*(self.lit_color if phase == beat_parity else self.dark_color))
+                left = center_x - width / 2.0 * front
+                right = center_x + width / 2.0 * front
+                glVertex3f(left, bottom, z)
+                glVertex3f(right, bottom, z)
+                glVertex3f(right, bottom + height, z)
+                glVertex3f(left, bottom + height, z)
+            glEnd()
         return display_list
 
     def draw(self, music_beat):

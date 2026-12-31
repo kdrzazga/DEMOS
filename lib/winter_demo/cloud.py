@@ -2,6 +2,8 @@ import random
 from OpenGL.GL import *
 from OpenGL.GLU import *
 
+from lib.display_list import new_display_list
+
 
 class Cloud:
     def __init__(self, x, y, z, size=5.0, puff_count=11, seed=0, opacity=1.0):
@@ -30,18 +32,16 @@ class Cloud:
         return puffs
 
     def _compile(self):
-        display_list = glGenLists(1)
-        glNewList(display_list, GL_COMPILE)
-        for offset_x, offset_y, offset_z, radius, shade in self.puffs:
-            glColor4f(min(1.0, self.base_color[0] * shade),
-                      min(1.0, self.base_color[1] * shade),
-                      min(1.0, self.base_color[2] * shade), self.opacity)
-            glPushMatrix()
-            glTranslatef(offset_x * self.size, offset_y * self.size, offset_z * self.size)
-            glScalef(1.0, 0.68, 1.0)
-            gluSphere(self.quadric, radius * self.size, 14, 12)
-            glPopMatrix()
-        glEndList()
+        with new_display_list() as display_list:
+            for offset_x, offset_y, offset_z, radius, shade in self.puffs:
+                glColor4f(min(1.0, self.base_color[0] * shade),
+                          min(1.0, self.base_color[1] * shade),
+                          min(1.0, self.base_color[2] * shade), self.opacity)
+                glPushMatrix()
+                glTranslatef(offset_x * self.size, offset_y * self.size, offset_z * self.size)
+                glScalef(1.0, 0.68, 1.0)
+                gluSphere(self.quadric, radius * self.size, 14, 12)
+                glPopMatrix()
         return display_list
 
     def draw(self):

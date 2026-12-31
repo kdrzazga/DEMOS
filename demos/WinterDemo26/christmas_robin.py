@@ -3,6 +3,8 @@ import random
 from OpenGL.GL import *
 from OpenGL.GLU import *
 
+from lib.display_list import new_display_list
+
 
 class ChristmasRobin:
     def __init__(self, x, z, ground_height, size=1.0, hue=0.5, facing=0.0, head_bob=True, seed=0):
@@ -181,29 +183,25 @@ class ChristmasRobin:
         glPopMatrix()
 
     def _compile_body(self):
-        display_list = glGenLists(1)
-        glNewList(display_list, GL_COMPILE)
-        glPushMatrix()
-        glTranslatef(0.0, self.body_center_y, 0.0)
-        glPushMatrix()
-        glScalef(0.92, 1.0, 0.95)
-        self._sphere_surface(self.body_radius, 16, 22, self._body_color)
-        glPopMatrix()
-        self._draw_wings()
-        self._draw_tail()
-        glPopMatrix()
-        self._draw_legs()
-        glEndList()
+        with new_display_list() as display_list:
+            glPushMatrix()
+            glTranslatef(0.0, self.body_center_y, 0.0)
+            glPushMatrix()
+            glScalef(0.92, 1.0, 0.95)
+            self._sphere_surface(self.body_radius, 16, 22, self._body_color)
+            glPopMatrix()
+            self._draw_wings()
+            self._draw_tail()
+            glPopMatrix()
+            self._draw_legs()
         return display_list
 
     def _compile_head(self):
-        display_list = glGenLists(1)
-        glNewList(display_list, GL_COMPILE)
-        self._sphere_surface(self.head_radius, 14, 20, self._head_color)
-        self._draw_beak()
-        self._draw_eyes()
-        self._draw_hat()
-        glEndList()
+        with new_display_list() as display_list:
+            self._sphere_surface(self.head_radius, 14, 20, self._head_color)
+            self._draw_beak()
+            self._draw_eyes()
+            self._draw_hat()
         return display_list
 
     def _bob_offset(self):

@@ -23,6 +23,7 @@ from OpenGL.GL import *
 
 from lib.pointed_name_label import OutlinedTextTexture, ScreenSpaceProjector
 from demos.forty_five.font import FONT_PATH
+from lib.texture import create_texture
 
 FIRST_TEXT_FRAME = 116
 SECOND_TEXT_FRAME = 233
@@ -169,12 +170,7 @@ class IntroVideo:
 
 	@staticmethod
 	def _make_texture():
-		texture = glGenTextures(1)
-		glBindTexture(GL_TEXTURE_2D, texture)
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR)
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR)
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE)
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE)
+		texture = create_texture(wrap=GL_CLAMP_TO_EDGE)
 		return texture
 
 	def _init_audio(self):

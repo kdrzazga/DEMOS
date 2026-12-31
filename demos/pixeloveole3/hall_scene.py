@@ -6,6 +6,7 @@ from OpenGL.GLU import *
 from demos.pixeloveole3.hall import Hall, HallPalette, floor_tiles_surface
 from lib.urban.shapes import Shapes
 from lib.urban.textures import TextureFactory
+from lib.display_list import compile_display_list
 
 
 class HallScene:
@@ -47,11 +48,7 @@ class HallScene:
         glLightModeli(GL_LIGHT_MODEL_TWO_SIDE, GL_TRUE)
 
     def _compile(self):
-        display_list = glGenLists(1)
-        glNewList(display_list, GL_COMPILE)
-        self.hall.draw(self.shapes)
-        glEndList()
-        return display_list
+        return compile_display_list(self.hall.draw, self.shapes)
 
     def default_view(self, elapsed):
         angle = self.sway * math.sin(elapsed * self.sway_speed)

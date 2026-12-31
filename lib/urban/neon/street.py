@@ -5,7 +5,6 @@ from OpenGL.GL import (
     GL_BLEND,
     GL_COLOR_ARRAY,
     GL_COLOR_BUFFER_BIT,
-    GL_COMPILE,
     GL_DEPTH_BUFFER_BIT,
     GL_ENABLE_BIT,
     GL_FALSE,
@@ -29,9 +28,6 @@ from OpenGL.GL import (
     glEnable,
     glEnableClientState,
     glEnd,
-    glEndList,
-    glGenLists,
-    glNewList,
     glNormal3f,
     glPopAttrib,
     glPopMatrix,
@@ -45,15 +41,13 @@ from OpenGL.GL import (
 )
 
 from lib.vector3 import Vector3
+from lib.display_list import compile_display_list
 
 
 class CompiledShape:
 
     def __init__(self, emit):
-        self.list_id = glGenLists(1)
-        glNewList(self.list_id, GL_COMPILE)
-        emit()
-        glEndList()
+        self.list_id = compile_display_list(emit)
 
     def call(self):
         glCallList(self.list_id)

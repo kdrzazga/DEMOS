@@ -2,6 +2,7 @@ import pygame
 from OpenGL.GL import *
 
 from lib.winter_demo.snow_logo import SnowLogo
+from lib.display_list import new_display_list
 
 
 class TypedSnowText(SnowLogo):
@@ -27,16 +28,14 @@ class TypedSnowText(SnowLogo):
         self.letter_lists = [self._compile_letter(start, end) for start, end in zip(self.letter_ends, self.letter_ends[1:])]
 
     def _compile_letter(self, start, end):
-        display_list = glGenLists(1)
-        glNewList(display_list, GL_COMPILE)
-        for row in range(self.rows):
-            glBegin(GL_QUAD_STRIP)
-            for across in (start, end):
-                for down in ((row + 1) / self.rows, row / self.rows):
-                    glTexCoord2f(across, 1.0 - down)
-                    glVertex3f(*self._surface_point(across, down))
-            glEnd()
-        glEndList()
+        with new_display_list() as display_list:
+            for row in range(self.rows):
+                glBegin(GL_QUAD_STRIP)
+                for across in (start, end):
+                    for down in ((row + 1) / self.rows, row / self.rows):
+                        glTexCoord2f(across, 1.0 - down)
+                        glVertex3f(*self._surface_point(across, down))
+                glEnd()
         return display_list
 
     def duration(self):

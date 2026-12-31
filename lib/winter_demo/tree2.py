@@ -4,6 +4,8 @@ import random
 import numpy
 from OpenGL.GL import *
 
+from lib.display_list import compile_display_list
+
 
 class Tree2Models:
     def __init__(self):
@@ -38,10 +40,7 @@ class Tree2Models:
         glVertexPointer(3, GL_FLOAT, 0, positions)
         glNormalPointer(GL_FLOAT, 0, normals)
         glColorPointer(3, GL_FLOAT, 0, colors)
-        display_list = glGenLists(1)
-        glNewList(display_list, GL_COMPILE)
-        glDrawElements(GL_TRIANGLES, len(indices), GL_UNSIGNED_INT, indices)
-        glEndList()
+        display_list = compile_display_list(glDrawElements, GL_TRIANGLES, len(indices), GL_UNSIGNED_INT, indices)
         glDisableClientState(GL_COLOR_ARRAY)
         glDisableClientState(GL_NORMAL_ARRAY)
         glDisableClientState(GL_VERTEX_ARRAY)

@@ -8,7 +8,6 @@ from OpenGL.GL import (
     GL_COLOR_BUFFER_BIT,
     GL_DEPTH_BUFFER_BIT,
     GL_DEPTH_TEST,
-    GL_LINEAR,
     GL_MODELVIEW,
     GL_ONE_MINUS_SRC_ALPHA,
     GL_PROJECTION,
@@ -16,8 +15,6 @@ from OpenGL.GL import (
     GL_RGBA,
     GL_SRC_ALPHA,
     GL_TEXTURE_2D,
-    GL_TEXTURE_MAG_FILTER,
-    GL_TEXTURE_MIN_FILTER,
     GL_UNSIGNED_BYTE,
     glBegin,
     glBindTexture,
@@ -27,7 +24,6 @@ from OpenGL.GL import (
     glDisable,
     glEnable,
     glEnd,
-    glGenTextures,
     glLoadIdentity,
     glMatrixMode,
     glOrtho,
@@ -36,12 +32,12 @@ from OpenGL.GL import (
     glRotatef,
     glTexCoord2f,
     glTexImage2D,
-    glTexParameteri,
     glTranslatef,
     glVertex2f,
 )
 
 from lib.globals import Constants
+from lib.texture import create_texture
 
 
 class _Speck:
@@ -345,10 +341,7 @@ class AsteriskAnimation:
         data = pygame.image.tobytes(surface, "RGBA")
         width, height = surface.get_size()
 
-        texture = glGenTextures(1)
-        glBindTexture(GL_TEXTURE_2D, texture)
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR)
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR)
+        texture = create_texture()
         glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, width, height, 0,
                      GL_RGBA, GL_UNSIGNED_BYTE, data)
         return width / height, texture

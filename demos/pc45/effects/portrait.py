@@ -9,6 +9,8 @@ enabled; draw() only emits geometry in world space.
 import pygame
 from OpenGL.GL import *
 
+from lib.texture import create_texture
+
 
 class ExtrudedPhoto:
 
@@ -18,12 +20,7 @@ class ExtrudedPhoto:
 		surface = pygame.image.load(path)
 		self.img_w, self.img_h = surface.get_size()
 		data = pygame.image.tostring(surface, "RGBA", True)
-		self.tex = glGenTextures(1)
-		glBindTexture(GL_TEXTURE_2D, self.tex)
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR)
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR)
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE)
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE)
+		self.tex = create_texture(wrap=GL_CLAMP_TO_EDGE)
 		glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, self.img_w, self.img_h, 0,
 		             GL_RGBA, GL_UNSIGNED_BYTE, data)
 		self.hh = half_height
@@ -62,12 +59,7 @@ class FlatImage:
 		surface = pygame.image.load(path)
 		self.img_w, self.img_h = surface.get_size()
 		data = pygame.image.tostring(surface, "RGBA", True)
-		self.tex = glGenTextures(1)
-		glBindTexture(GL_TEXTURE_2D, self.tex)
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR)
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR)
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE)
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE)
+		self.tex = create_texture(wrap=GL_CLAMP_TO_EDGE)
 		glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, self.img_w, self.img_h, 0,
 		             GL_RGBA, GL_UNSIGNED_BYTE, data)
 		self.hh = half_height

@@ -16,11 +16,7 @@ from OpenGL.GL import (
     GL_COLOR_BUFFER_BIT,
     GL_NEAREST,
     GL_QUADS,
-    GL_RGBA,
     GL_TEXTURE_2D,
-    GL_TEXTURE_MAG_FILTER,
-    GL_TEXTURE_MIN_FILTER,
-    GL_UNSIGNED_BYTE,
     glBegin,
     glBindTexture,
     glClear,
@@ -29,10 +25,7 @@ from OpenGL.GL import (
     glDeleteTextures,
     glEnable,
     glEnd,
-    glGenTextures,
     glTexCoord2f,
-    glTexImage2D,
-    glTexParameteri,
     glVertex3f,
 )
 
@@ -41,6 +34,7 @@ sys.path.insert(0, _ROOT)
 
 from lib.petscii_image import PetsciiImage
 from lib.petscii_screen import PetsciiScreen
+from lib.texture import upload_surface
 
 PETSCII_DIR = os.path.join(os.path.dirname(__file__), "..", "files", "resources", "petscii")
 CHAR_SIZE = 24
@@ -63,15 +57,7 @@ def render_picture(path, char_size):
 
 
 def upload(surface):
-    """Upload a surface as a texture and return its id."""
-    texture = glGenTextures(1)
-    data = pygame.image.tobytes(surface, "RGBA")
-    glBindTexture(GL_TEXTURE_2D, texture)
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST)
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST)
-    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, surface.get_width(), surface.get_height(),
-                 0, GL_RGBA, GL_UNSIGNED_BYTE, data)
-    return texture
+    return upload_surface(surface, GL_NEAREST, GL_NEAREST)
 
 
 def draw_full_quad():

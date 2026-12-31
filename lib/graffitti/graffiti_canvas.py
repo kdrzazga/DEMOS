@@ -1,6 +1,7 @@
 from OpenGL.GL import *
 
 from lib.graffitti.spray_shader import SprayShader
+from lib.texture import create_texture
 
 
 class GraffitiCanvas:
@@ -20,12 +21,7 @@ class GraffitiCanvas:
 		return self.logical_width / self.logical_height
 
 	def _create_texture(self):
-		texture = glGenTextures(1)
-		glBindTexture(GL_TEXTURE_2D, texture)
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR)
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR)
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE)
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE)
+		texture = create_texture(wrap=GL_CLAMP_TO_EDGE)
 		glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, self.pixel_width, self.pixel_height, 0, GL_RGBA, GL_UNSIGNED_BYTE, None)
 		return texture
 

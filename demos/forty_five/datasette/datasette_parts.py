@@ -19,6 +19,7 @@ from OpenGL.GL import *
 
 from demos.forty_five.cable import Cable
 from lib.geometry import color, face_normal, quad, upload_texture
+from lib.display_list import compile_display_list
 
 BUTTON_BROWN = (72, 54, 44)
 LABEL_INK = (70, 64, 56)
@@ -94,10 +95,7 @@ class DatasetteButton:
 		        (self.depth - self.bevel, self.front_height + self.bevel), (0.0, self.back_height))
 
 	def build(self):
-		self._display_list = glGenLists(1)
-		glNewList(self._display_list, GL_COMPILE)
-		self._draw_key()
-		glEndList()
+		self._display_list = compile_display_list(self._draw_key)
 
 	def _draw_key(self):
 		half_width = self.width / 2

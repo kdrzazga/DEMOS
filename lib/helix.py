@@ -6,7 +6,6 @@ import pygame
 from OpenGL.GL import (
     GL_BLEND,
     GL_DEPTH_TEST,
-    GL_LINEAR,
     GL_MODELVIEW,
     GL_ONE_MINUS_SRC_ALPHA,
     GL_PROJECTION,
@@ -14,8 +13,6 @@ from OpenGL.GL import (
     GL_RGBA,
     GL_SRC_ALPHA,
     GL_TEXTURE_2D,
-    GL_TEXTURE_MAG_FILTER,
-    GL_TEXTURE_MIN_FILTER,
     GL_UNSIGNED_BYTE,
     glBegin,
     glBindTexture,
@@ -24,18 +21,17 @@ from OpenGL.GL import (
     glDisable,
     glEnable,
     glEnd,
-    glGenTextures,
     glLoadIdentity,
     glMatrixMode,
     glTexCoord2f,
     glTexImage2D,
-    glTexParameteri,
     glTranslatef,
     glVertex3f,
 )
 from OpenGL.GLU import gluPerspective
 
 from lib.globals import Constants
+from lib.texture import create_texture
 
 
 class HelixItem:
@@ -161,10 +157,7 @@ class Helix:
             surface = pygame.Surface((width, height), pygame.SRCALPHA)
             content.render(surface, transparent_space=True)
         data = pygame.image.tobytes(surface, "RGBA")
-        texture = glGenTextures(1)
-        glBindTexture(GL_TEXTURE_2D, texture)
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR)
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR)
+        texture = create_texture()
         glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, surface.get_width(),
                      surface.get_height(), 0, GL_RGBA, GL_UNSIGNED_BYTE, data)
         return texture, surface.get_width(), surface.get_height()
@@ -182,10 +175,7 @@ class PetsciiHelix(Helix):
                 if not content.is_blank(row, column):
                     content.draw_cell(surface, content.char_size, (cell_width, cell_height), row, column)
         data = pygame.image.tobytes(surface, "RGBA")
-        texture = glGenTextures(1)
-        glBindTexture(GL_TEXTURE_2D, texture)
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR)
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR)
+        texture = create_texture()
         glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, surface.get_width(),
                      surface.get_height(), 0, GL_RGBA, GL_UNSIGNED_BYTE, data)
         return texture, surface.get_width(), surface.get_height()

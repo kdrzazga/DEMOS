@@ -1,13 +1,12 @@
 from OpenGL.GL import *
 
+from lib.texture import create_texture
+
 
 class SolidTexture:
 
 	def __init__(self):
-		self.texture = glGenTextures(1)
-		glBindTexture(GL_TEXTURE_2D, self.texture)
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST)
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST)
+		self.texture = create_texture(GL_NEAREST, GL_NEAREST)
 		glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, 1, 1, 0, GL_RGBA, GL_UNSIGNED_BYTE, bytes(4))
 
 	def fill(self, color, opacity):

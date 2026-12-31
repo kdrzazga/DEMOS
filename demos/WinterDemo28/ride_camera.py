@@ -1,5 +1,6 @@
 import math
 
+from lib.winter_demo.scooter_ride import group_middle
 from lib.winter_demo.smooth_value import SmoothValue
 from lib.winter_demo.vector_math import clamp01, ease
 
@@ -33,7 +34,8 @@ class RideCamera:
         self.side_shot = CameraShot(0.0, 6.6, 0.75, 50.0)
         self.side_turn = (62.0, 118.0)
         self.back_shot = CameraShot(180.0, 7.2, 2.5, 48.0)
-        self.jump_views = ("side", "back", "back", "side", "back", "side", "back", "side")
+        self.jump_views = ("side", "back", "back", "side", "back", "side", "back", "side", "side",
+                           "side", "back", "back", "side", "back", "back", "side", "back")
         self.jump_lead = 33.0
         self.jump_tail = 11.0
         self.widest_turn = 115.0
@@ -145,7 +147,7 @@ class RideCamera:
         if jump != self.jumping or farewell != self.watching_farewell:
             self._change_shot(jump)
         self.watching_farewell = farewell
-        middle = sum(ride.distance for ride in self.rides) / len(self.rides)
+        middle = group_middle(self.rides)
         shot = self.farewell_shot if farewell else self._shot()
         self.angle.approach(self._farewell_angle(middle) if farewell else shot.angle + self.full_turns, dt)
         self.radius.approach(shot.radius, dt)

@@ -48,5 +48,8 @@ class LoopCourse:
     def gap_ahead(self, distance, goal):
         return (goal - distance + self.length / 2.0) % self.length - self.length / 2.0
 
+    def nearest_distance(self, x, z):
+        return float(self.distances[numpy.hypot(self.x - x, self.z - z).argmin()])
+
     def distance_from(self, x, z):
         return float(numpy.hypot(self.x - x, self.z - z).min())

@@ -1,6 +1,8 @@
 import math
 
-from lib.animals.penguin import Penguin, PenguinPose
+from lib.animals.penguin import Penguin
+from lib.animals.penguin_waddle import PenguinWaddle
+from lib.winter_demo.penguin_pair import hatless_penguin_pair
 from lib.winter_demo.vector_math import ease
 
 
@@ -14,12 +16,7 @@ class WaddlingPenguin:
         self.ground_height = ground_height
         self.camera_position = camera_position
         self.speed = 0.55
-        self.steps_per_second = 2.4 * (0.7 / penguin.height) ** 0.5
-        self.waddle_angle = 9.0
-        self.lean_angle = 5.0
-        self.flipper_spread = 14.0
-        self.flipper_flap = 8.0
-        self.head_bob = 4.0
+        self.waddle = PenguinWaddle(penguin)
         self.walking_facing = 90.0
         self.turn_speed = 100.0
         self.shortest_turn = 0.6
@@ -95,15 +92,8 @@ class WaddlingPenguin:
         self.penguin.pose = pose
 
     def _waddle_pose(self, walking_for, stepping, looking, camera_eye):
-        swing = math.sin(math.pi * self.steps_per_second * walking_for) * stepping
-        pose = PenguinPose()
-        pose.waddle = self.waddle_angle * swing
-        pose.lean = self.lean_angle * stepping
-        pose.head_nod = self.head_bob * abs(swing) - self._look_up_towards(camera_eye) * looking
-        pose.foot_lift["left"] = max(0.0, swing)
-        pose.foot_lift["right"] = max(0.0, -swing)
-        for side, sign in (("left", 1.0), ("right", -1.0)):
-            pose.flipper_raise[side] = self.flipper_spread * stepping + self.flipper_flap * max(0.0, sign * swing)
+        pose = self.waddle.pose(walking_for, stepping)
+        pose.head_nod -= self._look_up_towards(camera_eye) * looking
         return pose
 
     def _wave(self, pose, standing_for, waving):
@@ -122,8 +112,7 @@ class PenguinParade:
         self.pair_stagger = 0.15
         self.trailing_distance = 10.0
         self.trailing_pace = 1.5
-        tall_thin = Penguin(start_x, 0.0, lane_z, height=0.95, beak_size=0.6, obesity=0.75)
-        short_fat = Penguin(start_x, 0.0, lane_z, height=0.6, beak_size=0.6, obesity=1.5)
+        tall_thin, short_fat = hatless_penguin_pair(start_x, lane_z)
         long_beak = Penguin(start_x, 0.0, lane_z, height=0.8, beak_size=1.8, obesity=1.0, santa_hat=True)
         first = WaddlingPenguin(tall_thin, (start_x, lane_z - self.pair_gap * 0.5), exit_x, False, 0.0,
                                 ground_height, camera_position)
@@ -134,7 +123,7 @@ class PenguinParade:
         third = WaddlingPenguin(long_beak, (start_x, lane_z), center_x, True, trailing_delay, ground_height,
                                 camera_position)
         third.speed *= self.trailing_pace
-        third.steps_per_second *= self.trailing_pace
+        third.waddle.steps_per_second *= self.trailing_pace
         self.walkers = (first, second, third)
 
     def update(self, since_start, camera_eye):

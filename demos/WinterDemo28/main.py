@@ -1,3 +1,4 @@
+import math
 import os
 import sys
 
@@ -9,11 +10,14 @@ from OpenGL.GLU import gluLookAt, gluPerspective
 from demos.WinterDemo28.ride_camera import RideCamera
 from demos.WinterDemo28.roadside_forest import RoadsideForest
 from lib.pygame_demo import PygameDemo
+from lib.winter_demo.breakaway_ride import BreakawayRide
 from lib.winter_demo.demo_music import DemoMusic
 from lib.winter_demo.loop_course import LoopCourse
+from lib.winter_demo.penguin_visitors import PenguinVisitors
 from lib.winter_demo.santa_companion import SantaCompanion
 from lib.winter_demo.scooter_ride import ScooterRide
 from lib.winter_demo.scooter_rider import ScooterRider
+from lib.winter_demo.smoking_igloo import SmokingIgloo
 from lib.winter_demo.snow_hills import JumpHill, SnowHills
 from lib.winter_demo.snow_scooter import SnowScooter, SnowScooterModels
 from lib.winter_demo.snow_spray import SnowSpray
@@ -42,6 +46,9 @@ class WinterDemo28(PygameDemo):
         self.head_starts = (4.5, 0.0, -4.5)
         self.jump_places = ((0.14, 0), (0.39, 2), (0.64, 1), (0.87, 0))
         self.fans_stretch = (130.0, 186.0)
+        self.breakaway_rider = 2
+        self.igloo_place = (45.0, -11.5)
+        self.igloo_turn = -20.0
         self.music_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "resources", "Xmas_Funs.mp3")
         self._init_gl()
         self.music = DemoMusic(self.music_path)
@@ -54,6 +61,7 @@ class WinterDemo28(PygameDemo):
     def warm_up(self):
         self._draw()
         self.santa.warm_up()
+        self.penguins.warm_up()
 
     def _init_gl(self):
         for feature in (GL_DEPTH_TEST, GL_LIGHTING, GL_LIGHT0, GL_COLOR_MATERIAL, GL_NORMALIZE, GL_FOG):
@@ -82,8 +90,20 @@ class WinterDemo28(PygameDemo):
         self.tracks = [SnowTracks(ride, self.hills) for ride in self.rides]
         self.spray = SnowSpray(self.hills, seed=28)
         self.santa = SantaCompanion(self.course, self.hills, self.rides, seed=28)
+        self.rides[self.breakaway_rider].present = self.santa.present
         self.fans = SnowmanFans(self.course, self.hills, self.rides, *self.fans_stretch)
+        self.igloo = self._create_igloo()
+        self.penguins = PenguinVisitors(self.course, self.hills, self.rides, self.santa.present, self.forest.trees)
         self.camera = RideCamera(self.course, self.hills, self.rides, self.jump_hills, self.santa)
+
+    def _create_igloo(self):
+        distance, lane = self.igloo_place
+        x, z = self.course.spot(distance, lane)
+        track_x, track_z = self.course.spot(distance, 0.0)
+        facing = math.degrees(math.atan2(track_x - x, track_z - z)) + self.igloo_turn
+        igloo = SmokingIgloo(x, z, facing, self.hills, seed=28)
+        self.forest.make_room(x, z, igloo.radius + 1.0)
+        return igloo
 
     def _create_rides(self):
         models = SnowScooterModels()
@@ -91,8 +111,9 @@ class WinterDemo28(PygameDemo):
         for index, look in enumerate(winter_kid_looks()):
             scooter = SnowScooter(models, self.scooter_colors[index])
             own_hills = [hill for hill, (_, lane) in zip(self.jump_hills, self.jump_places) if lane == index]
-            rides.append(ScooterRide(scooter, ScooterRider(look, scooter), self.course, self.hills, self.lanes[index],
-                                     self.head_starts[index], own_hills, phase=index * 2.1))
+            ride_kind = BreakawayRide if index == self.breakaway_rider else ScooterRide
+            rides.append(ride_kind(scooter, ScooterRider(look, scooter), self.course, self.hills, self.lanes[index],
+                                   self.head_starts[index], own_hills, phase=index * 2.1))
         return rides
 
     def step(self):
@@ -114,10 +135,13 @@ class WinterDemo28(PygameDemo):
         for ride, tracks in zip(self.rides, self.tracks):
             ride.update(delta_seconds)
             tracks.update()
-            self.spray.follow(ride, delta_seconds)
+            if not ride.parked:
+                self.spray.follow(ride, delta_seconds)
         self.spray.update(delta_seconds)
         self.santa.update(delta_seconds)
         self.fans.update(delta_seconds)
+        self.penguins.update(delta_seconds)
+        self.igloo.update(delta_seconds)
         self.camera.update(delta_seconds)
 
     def _draw(self):
@@ -139,6 +163,8 @@ class WinterDemo28(PygameDemo):
         for ride in self.rides:
             ride.draw()
         self.santa.draw()
+        self.penguins.draw()
+        self.igloo.draw(view_cone)
         self.spray.draw(eye, target)
         self.music.draw_fade()
 

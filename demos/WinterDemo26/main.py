@@ -14,9 +14,9 @@ from lib.winter_demo.land import Land, FlattyLand
 from lib.winter_demo.tree import Tree
 from lib.winter_demo.snowman import Snowman
 from lib.winter_demo.snow import Snow
-from demos.WinterDemo26.igloo import Igloo
+from lib.winter_demo.igloo import Igloo
 from demos.WinterDemo26.patch import GroundPatch
-from demos.WinterDemo26.bonfire import Bonfire
+from lib.winter_demo.bonfire import Bonfire
 from demos.WinterDemo26.christmas_robin import ChristmasRobin
 from lib.winter_demo.cloud import Cloud
 from demos.WinterDemo26.stars import Stars

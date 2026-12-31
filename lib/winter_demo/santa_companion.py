@@ -1,6 +1,7 @@
 import math
 
 from lib.winter_demo.santa_ride import SantaRide
+from lib.winter_demo.scooter_ride import group_middle
 from lib.winter_demo.sky_present import SkyPresent
 from lib.winter_demo.smooth_value import SmoothValue
 from lib.winter_demo.vector_math import clamp01, ease
@@ -42,7 +43,7 @@ class SantaCompanion:
         self.pitch = SmoothValue(0.0, 5.0)
 
     def _middle(self):
-        return sum(ride.distance for ride in self.rides) / len(self.rides)
+        return group_middle(self.rides)
 
     def progress(self):
         return clamp01(self.joining_for / self.joining_time)

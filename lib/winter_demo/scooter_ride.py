@@ -3,6 +3,11 @@ import math
 from OpenGL.GL import *
 
 
+def group_middle(rides):
+    shares = [ride.group_share() for ride in rides]
+    return sum(ride.distance * share for ride, share in zip(rides, shares)) / sum(shares)
+
+
 class ScooterRide:
     def __init__(self, scooter, rider, course, hills, lane, head_start, own_hills, phase=0.0):
         self.scooter = scooter
@@ -34,6 +39,7 @@ class ScooterRide:
         self.get_up_distance = 6.0
         self.get_up_speed = 4.5
         self.elapsed = 0.0
+        self.parked = False
         self.squat = 0.0
         self.squat_speed = 0.0
         self.standing = 0.0
@@ -48,13 +54,18 @@ class ScooterRide:
         self.roll = self._ground_roll()
         self.climb_speed = -math.tan(math.radians(self.pitch)) * self.speed
 
+    def group_share(self):
+        return 1.0
+
     def _distance_at(self, elapsed):
         return (self.head_start + self.speed * elapsed
                 + self.along_drift * math.sin(elapsed * self.along_drift_speed + self.phase))
 
+    def _current_lane(self):
+        return self.lane + self.lane_drift * math.sin(self.elapsed * self.lane_drift_speed + self.phase * 2.0)
+
     def _steer(self):
-        lane = self.lane + self.lane_drift * math.sin(self.elapsed * self.lane_drift_speed + self.phase * 2.0)
-        self.x, self.z = self.course.spot(self.distance, lane)
+        self.x, self.z = self.course.spot(self.distance, self._current_lane())
         self.heading = self.course.heading(self.distance)
 
     def _height_beside(self, along, across):
@@ -136,17 +147,23 @@ class ScooterRide:
             self._advance(dt / steps)
         self.scooter.front_droop = self.scooter.rear_droop = self.hanging - self.squat
         eased = self.standing * self.standing * (3.0 - 2.0 * self.standing)
-        glance = 24.0 * math.sin(self.elapsed * 0.8 + self.phase * 3.0) * (1.0 - eased)
-        self.rider.ride(eased, head_turn=glance, head_nod=self.squat * 90.0)
+        glance, nod = self._look(1.0 - eased)
+        self.rider.ride(eased, head_turn=glance, head_nod=nod)
 
-    def _advance(self, dt):
-        if dt <= 0.0:
-            return
+    def _look(self, seated):
+        return 24.0 * math.sin(self.elapsed * 0.8 + self.phase * 3.0) * seated, self.squat * 90.0
+
+    def _move(self, dt):
         self.elapsed += dt
         before = self.distance
         self.distance = self._distance_at(self.elapsed)
         self.scooter.drive(self.distance - before)
         self._steer()
+
+    def _advance(self, dt):
+        if dt <= 0.0:
+            return
+        self._move(dt)
         self._feel_ground()
         self._fly_or_land(dt)
         self._settle_tilt(dt)

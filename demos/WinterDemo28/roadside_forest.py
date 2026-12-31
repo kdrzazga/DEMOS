@@ -30,6 +30,9 @@ class RoadsideForest:
         return [Tree2(x, z, self.hills.surface_height(x, z) - 0.08, models, seed=index)
                 for index, (x, z) in enumerate(spots)]
 
+    def make_room(self, x, z, radius):
+        self.trees = [tree for tree in self.trees if math.hypot(tree.x - x, tree.z - z) > radius + tree.crown_radius]
+
     def draw(self, view_cone):
         for tree in self.trees:
             half_height = tree.height / 2.0

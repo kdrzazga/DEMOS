@@ -8,7 +8,7 @@ from OpenGL.GLU import *
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..", "..")))
 
-from demos.WinterDemo26.bonfire import Bonfire
+from lib.winter_demo.bonfire import Bonfire
 
 
 class BonfireTest:

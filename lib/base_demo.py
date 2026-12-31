@@ -36,12 +36,13 @@ class BaseDemo:
         self.first_frame_time = time.perf_counter() - seconds
         self.frame_number = frame_number
 
-    def log_frame(self):
+    def log_frame(self, label=""):
         if not self.shortcuts_enabled():
             return
         seconds = 0.0 if self.first_frame_time is None else time.perf_counter() - self.first_frame_time
         minutes, milliseconds = divmod(int(seconds * 1000.0), 60000)
-        print("%02d:%02d:%03d [%d]" % (minutes, milliseconds // 1000, milliseconds % 1000, self.frame_number), flush=True)
+        print("%s%02d:%02d:%03d [%d]" % (label, minutes, milliseconds // 1000, milliseconds % 1000, self.frame_number),
+              flush=True)
 
     def trigger(self):
         """Leave the triggered-start pause. Safe to call on every mouse click:

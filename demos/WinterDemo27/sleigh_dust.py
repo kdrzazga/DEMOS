@@ -2,7 +2,7 @@ import math
 
 import numpy
 
-from demos.WinterDemo27.sparkles import SparkleStars, view_axes
+from lib.winter_demo.sparkles import SparkleStars, view_axes
 
 
 class SleighDust:

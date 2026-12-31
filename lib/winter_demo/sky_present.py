@@ -5,7 +5,6 @@ import random
 from OpenGL.GL import *
 from OpenGL.GLU import *
 
-from lib import winter_demo
 from lib.modelling.mesh_list import compile_mesh
 from lib.modelling.piece_model import PieceModel
 from lib.people.snowball import SnowSplash
@@ -18,6 +17,7 @@ class SkyPresent:
         self.ground_height = ground_height
         self.flight_time = flight_time
         self.random_generator = random.Random(seed)
+        self.size = 1.0
         self.box_height = 0.34
         self.lid_height = 0.09
         self.inside_color = (0.42, 0.05, 0.08)
@@ -34,7 +34,7 @@ class SkyPresent:
         self.box_color = (0.85, 0.12, 0.16)
         self.ribbon_color = (0.98, 0.82, 0.22)
         self.ribbon_light_color = (1.0, 0.94, 0.62)
-        self.model_path = os.path.join(os.path.dirname(winter_demo.__file__), "models", "present.npz")
+        self.model_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "models", "present.npz")
         self.total_spin = 540.0
         self.wobble_angle = 20.0
         self.wobble_speed = 6.0
@@ -69,10 +69,13 @@ class SkyPresent:
     def launched(self):
         return self.start is not None
 
+    def _half_height(self):
+        return self.box_height * 0.5 * self.size
+
     def launch(self, position):
         target_x, target_z = self.target
         self.start = position
-        self.end = (target_x, self.ground_height(target_x, target_z) + self.box_height * 0.5 - self.sink, target_z)
+        self.end = (target_x, self.ground_height(target_x, target_z) + self._half_height() - self.sink, target_z)
         self.position = position
 
     def rattle(self):
@@ -86,7 +89,7 @@ class SkyPresent:
         return self.lid_direction is not None
 
     def mouth(self):
-        return self.end[0], self.end[1] + self.box_height * 0.5, self.end[2]
+        return self.end[0], self.end[1] + self._half_height(), self.end[2]
 
     def _progress(self):
         return ease(self.flying_for / self.flight_time)
@@ -112,7 +115,7 @@ class SkyPresent:
             self.trail.append((self.since_launch, self.position))
         if self.flying_for >= self.flight_time:
             self.landed = True
-            ground = (self.end[0], self.end[1] - self.box_height * 0.5, self.end[2])
+            ground = (self.end[0], self.end[1] - self._half_height(), self.end[2])
             for _ in range(self.splash_count):
                 self.splashes.append(SnowSplash(ground, self.random_generator, self.quadric))
 
@@ -142,11 +145,12 @@ class SkyPresent:
         direction_x, direction_z = self.lid_direction
         x = self.end[0] + direction_x * self.lid_flight_distance * flight
         z = self.end[2] + direction_z * self.lid_flight_distance * flight
-        start_y = self.end[1] + (self.box_height - self.lid_height) * 0.5
-        rest_y = self.ground_height(x, z) + self.lid_height * 0.5
+        start_y = self.end[1] + (self.box_height - self.lid_height) * 0.5 * self.size
+        rest_y = self.ground_height(x, z) + self.lid_height * 0.5 * self.size
         y = start_y + (rest_y - start_y) * flight + 4.0 * self.lid_flight_height * flight * (1.0 - flight)
         glTranslatef(x, y, z)
         glRotatef(self.lid_flip * flight, direction_z, 0.0, -direction_x)
+        glScalef(self.size, self.size, self.size)
 
     def _draw_present(self):
         progress = self._progress()
@@ -155,6 +159,7 @@ class SkyPresent:
         glRotatef(self.total_spin * progress, 0.0, 1.0, 0.0)
         wobble = self.wobble_angle * (1.0 - progress) * math.sin(self.wobble_speed * self.flying_for)
         glRotatef(wobble, 1.0, 0.0, 0.0)
+        glScalef(self.size, self.size, self.size)
         glCallList(self.box_list)
         if self.ribbon_wrapped:
             glCallList(self.box_ribbon_list)

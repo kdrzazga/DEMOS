@@ -73,12 +73,13 @@ class CaptionStomp:
         self.caption = caption
         self.ground_height = ground_height
         self.start_time = 12.0
-        self.wait_after_caption = 2.65
+        self.wait_after_caption = 3.317
         self.stomp_duration = 15.0
         self.step_spacing = 0.12
         self.run_speed = 3.0
         self.return_speed = 3.5
         self.run_strides_per_second = 2.6
+        self.approach_haste = (1.0, 1.0, 1.15)
         self.hop_speed = 3.0
         self.lane_margin = 1.0
         self.exit_reach = 13.0
@@ -92,20 +93,21 @@ class CaptionStomp:
         self.wait_end = None
         self.leave_time = None
         left_of_caption = caption.row_left(0) - 0.5
-        self.assignments = ((0, 0, 3, ()),
+        self.assignments = ((0, 0, 3, ((left_of_caption + 0.575, caption.top_z - 4.25),)),
                             (0, 3, 6, ()),
                             (1, 0, 4, ((left_of_caption, caption.top_z - 0.6),
                                        (left_of_caption, caption.row_baseline(1)))))
 
-    def _run_leg(self, points, speed=None):
-        return RouteLeg(points, self.run_speed if speed is None else speed, self.run_strides_per_second, True)
+    def _run_leg(self, points, speed=None, haste=1.0):
+        run_speed = self.run_speed if speed is None else speed
+        return RouteLeg(points, run_speed * haste, self.run_strides_per_second * haste, True)
 
-    def _stomp_route(self, row_index, first_letter, end_letter, approach):
+    def _stomp_route(self, row_index, first_letter, end_letter, approach, haste):
         polylines = self.caption.polylines(row_index, first_letter, end_letter)
         stroke_length = sum(polyline_length(polyline) for polyline in polylines)
         stomp_speed = stroke_length / self.stomp_duration
         stomp_strides = stomp_speed / (2.0 * self.step_spacing)
-        legs = [self._run_leg(list(approach) + [polylines[0][0]])]
+        legs = [self._run_leg(list(approach) + [polylines[0][0]], haste=haste)]
         for index, polyline in enumerate(polylines):
             if index > 0:
                 legs.append(RouteLeg([polyline[0]], self.hop_speed, self.run_strides_per_second, False))
@@ -143,9 +145,10 @@ class CaptionStomp:
 
     def update(self, time):
         if self.state == "fighting" and time >= self.start_time:
-            for thrower, (row_index, first, end, approach) in zip(self.fight.throwers, self.assignments):
+            for thrower, (row_index, first, end, approach), haste in zip(self.fight.throwers, self.assignments,
+                                                                         self.approach_haste):
                 thrower.stop_fighting()
-                thrower.follow(self._stomp_route(row_index, first, end, approach))
+                thrower.follow(self._stomp_route(row_index, first, end, approach, haste))
             self.state = "stomping"
         elif self.state == "stomping" and self._all_arrived():
             self.wait_end = time + self.wait_after_caption

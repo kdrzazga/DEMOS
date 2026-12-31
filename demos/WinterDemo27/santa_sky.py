@@ -3,7 +3,7 @@ import math
 import numpy
 from OpenGL.GL import *
 
-from demos.WinterDemo27.sparkles import view_axes
+from lib.winter_demo.sparkles import view_axes
 from lib.winter_demo.vector_math import clamp01, ease, lerp
 
 

@@ -12,37 +12,7 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..",
 
 from lib.unitra.textures import ScreenPicture
 from lib.unitra.tv import UnitraT50
-
-
-class OrbitCamera:
-
-    def __init__(self):
-        self.target = (0.0, 0.0, -0.45)
-        self.reset()
-        self.degrees_per_pixel = 0.3
-        self.zoom_factor = 0.9
-        self.nearest = 1.2
-        self.farthest = 8.0
-
-    def reset(self):
-        self.yaw = -22.0
-        self.pitch = 8.0
-        self.distance = 3.1
-
-    def drag(self, dx, dy):
-        self.yaw += dx * self.degrees_per_pixel
-        self.pitch = max(-80.0, min(80.0, self.pitch + dy * self.degrees_per_pixel))
-
-    def zoom(self, steps):
-        self.distance = max(self.nearest, min(self.farthest, self.distance * self.zoom_factor ** steps))
-
-    def apply(self):
-        glMatrixMode(GL_MODELVIEW)
-        glLoadIdentity()
-        glTranslatef(0.0, 0.0, -self.distance)
-        glRotatef(self.pitch, 1.0, 0.0, 0.0)
-        glRotatef(self.yaw, 0.0, 1.0, 0.0)
-        glTranslatef(*(-coordinate for coordinate in self.target))
+from lib.orbit_camera import OrbitCamera
 
 
 class Studio:
@@ -155,14 +125,22 @@ class UnitraTestApp:
         pygame.display.set_mode(self.window_size, DOUBLEBUF | OPENGL)
         self.clock = pygame.time.Clock()
         self.tv = UnitraT50()
-        self.camera = OrbitCamera()
+        self.default_view = (-22.0, 8.0, 3.1)
+        self.camera = OrbitCamera(*self.default_view)
+        self.camera.target = (0.0, 0.0, -0.45)
+        self.camera.degrees_per_pixel = 0.3
+        self.camera.lowest_pitch, self.camera.highest_pitch = -80.0, 80.0
+        self.camera.nearest, self.camera.farthest = 1.2, 8.0
         self.studio = Studio(-self.tv.cabinet.half_height - self.tv.feet.height)
         self.broadcast = TestBroadcast()
         self.picture = ScreenPicture(self.broadcast.width, self.broadcast.height)
         self.tv.show(self.picture)
         self.channel_keys = {pygame.K_1: 0, pygame.K_2: 1, pygame.K_3: 2, pygame.K_4: 3, pygame.K_5: 4}
         self.toggles = {pygame.K_p: self.tv.toggle_power, pygame.K_t: self.tv.toggle_treble,
-                        pygame.K_h: self.tv.toggle_headphones, pygame.K_r: self.camera.reset}
+                        pygame.K_h: self.tv.toggle_headphones, pygame.K_r: self.reset_view}
+
+    def reset_view(self):
+        self.camera.set_view(*self.default_view)
 
     def setup_projection(self):
         width, height = self.window_size
@@ -226,6 +204,7 @@ class UnitraTestApp:
 
     def render(self):
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT)
+        glMatrixMode(GL_MODELVIEW)
         self.camera.apply()
         self.studio.setup_lights()
         self.studio.render_table()

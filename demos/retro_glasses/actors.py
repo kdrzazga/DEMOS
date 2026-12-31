@@ -10,6 +10,7 @@ from demos.retro_glasses.models3d.lesson12_bald_head import (
 from demos.retro_glasses.c64_animation import C64Animation
 from demos.retro_glasses.models3d.lesson14_sunglasses import (
     HeadWithSunglasses, Lens)
+from lib.display_list import compile_display_list, new_display_list
 
 
 class StageBall:
@@ -166,10 +167,7 @@ class BorderColoredLens(Lens):
 
     def draw(self):
         if self.display_list is None:
-            self.display_list = glGenLists(1)
-            glNewList(self.display_list, GL_COMPILE)
-            self.emit_shape()
-            glEndList()
+            self.display_list = compile_display_list(self.emit_shape)
         glDisable(GL_LIGHTING)
         glColor3f(*self.lens_color())
         glCallList(self.display_list)
@@ -209,15 +207,13 @@ class ScreenLens(BorderColoredLens):
         glVertex3f(*position)
 
     def compile_screen(self):
-        self.screen_list = glGenLists(1)
-        glNewList(self.screen_list, GL_COMPILE)
-        for row in range(self.grid):
-            glBegin(GL_TRIANGLE_STRIP)
-            for column in range(self.grid + 1):
-                self.emit_screen_vertex(column, row + 1)
-                self.emit_screen_vertex(column, row)
-            glEnd()
-        glEndList()
+        with new_display_list() as self.screen_list:
+            for row in range(self.grid):
+                glBegin(GL_TRIANGLE_STRIP)
+                for column in range(self.grid + 1):
+                    self.emit_screen_vertex(column, row + 1)
+                    self.emit_screen_vertex(column, row)
+                glEnd()
 
     def draw(self):
         super().draw()

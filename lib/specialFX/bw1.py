@@ -3,34 +3,13 @@ import math
 import numpy
 import pygame
 from OpenGL.GL import (
-    GL_CURRENT_BIT,
-    GL_ENABLE_BIT,
-    GL_LIGHTING,
-    GL_LINEAR,
-    GL_QUADS,
-    GL_RGB,
-    GL_TEXTURE_2D,
-    GL_TEXTURE_BIT,
-    GL_TEXTURE_MAG_FILTER,
-    GL_TEXTURE_MIN_FILTER,
-    GL_UNPACK_ALIGNMENT,
-    GL_UNSIGNED_BYTE,
-    glBegin,
-    glBindTexture,
-    glColor4f,
-    glDisable,
-    glEnable,
-    glEnd,
-    glGenTextures,
-    glPixelStorei,
-    glPopAttrib,
-    glPushAttrib,
-    glTexCoord2f,
-    glTexImage2D,
-    glTexParameteri,
-    glTexSubImage2D,
-    glVertex3f,
+    GL_CURRENT_BIT, GL_ENABLE_BIT, GL_LIGHTING, GL_RGB, GL_TEXTURE_2D, GL_TEXTURE_BIT, GL_UNPACK_ALIGNMENT,
+    GL_UNSIGNED_BYTE, glBindTexture, glColor4f, glDisable, glEnable, glPixelStorei, glPopAttrib, glPushAttrib,
+    glTexImage2D, glTexSubImage2D,
 )
+
+from lib.texture import create_texture
+from lib.drawing import draw_textured_rectangle
 
 
 class LineItem:
@@ -315,25 +294,13 @@ class SineWebPanel:
         glEnable(GL_TEXTURE_2D)
         glBindTexture(GL_TEXTURE_2D, self.texture)
         glColor4f(1.0, 1.0, 1.0, 1.0)
-        glBegin(GL_QUADS)
-        glTexCoord2f(0.0, 0.0)
-        glVertex3f(left, bottom, center_z)
-        glTexCoord2f(1.0, 0.0)
-        glVertex3f(right, bottom, center_z)
-        glTexCoord2f(1.0, 1.0)
-        glVertex3f(right, top, center_z)
-        glTexCoord2f(0.0, 1.0)
-        glVertex3f(left, top, center_z)
-        glEnd()
+        draw_textured_rectangle(left, bottom, right, top, center_z)
         glBindTexture(GL_TEXTURE_2D, 0)
         glPopAttrib()
 
     def _refresh_texture(self):
         if self.texture is None:
-            self.texture = glGenTextures(1)
-            glBindTexture(GL_TEXTURE_2D, self.texture)
-            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR)
-            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR)
+            self.texture = create_texture()
             glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, self.canvas_pixels, self.canvas_pixels, 0, GL_RGB,
                          GL_UNSIGNED_BYTE, None)
             self.texture_is_stale = True

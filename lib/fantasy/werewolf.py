@@ -3,10 +3,11 @@ import math
 import numpy
 
 from lib.animals.dragon import Sculptor, catmull_rom, mottling, normalized
-from lib.fantasy.anatomy import Jaw, MuscleRelief, Speech, smoothstep
+from lib.fantasy.anatomy import Jaw, MuscleRelief, Speech
 from lib.fantasy.rig import Choreography, LabeledMesh, mirrored, side_name, sided
 from lib.fantasy.sorcerer import RobeFolds
 from lib.fantasy.vampire import Vampire, VampireModel
+from lib.array_easing import ease
 
 
 class ClawLunge(Choreography):
@@ -141,9 +142,7 @@ class WerewolfModel(VampireModel):
         self.body, self.body_bones = self.built(self.build_body)
         self.eyes, self.eye_bones = self.built(self.build_eyes, ("head",))
         self.cloth_looseness = self.looseness(self.cloth[0])
-        heights = numpy.concatenate([part[0][:, 1] for part in (self.cloth, self.body)])
-        self.bottom = float(heights.min())
-        self.total_height = float(heights.max()) - self.bottom
+        self.measure(self.cloth, self.body)
 
     @staticmethod
     def looseness(positions):
@@ -176,7 +175,7 @@ class WerewolfModel(VampireModel):
         base = numpy.asarray(self.coat)
         tint = numpy.where(streaks[..., None] > 0.5, base + (light - base) * (streaks[..., None] - 0.5),
                            dark + (base - dark) * streaks[..., None] * 2.0)
-        grime = 1.0 - 0.45 * smoothstep((0.7 - heights) / 0.4)
+        grime = 1.0 - 0.45 * ease((0.7 - heights) / 0.4)
         shade = (1.0 - 0.3 * (0.5 - 0.5 * wave)) * grime * mottling(grid, 0.08)
         outer = tint * shade[..., None]
         inner = numpy.asarray(self.coat_lining) * shade[..., None]
@@ -197,11 +196,11 @@ class WerewolfModel(VampireModel):
         positions = self.cloth[0].astype(numpy.float64)
         hanging = numpy.nonzero(positions[:, 1] < self.coat_leg_start)[0]
         lateral = positions[hanging, 0]
-        front = smoothstep((positions[hanging, 2] - self.cape_center_z) / self.coat_front_blend)
+        front = ease((positions[hanging, 2] - self.cape_center_z) / self.coat_front_blend)
         right, left = self.skeleton.index["thigh_r"], self.skeleton.index["thigh_l"]
         labels[hanging] = numpy.where(lateral >= 0.0, right, left)
         overrides[hanging] = (self.coat_leg_share * front
-                              * smoothstep((self.coat_leg_start - positions[hanging, 1]) / self.coat_leg_fade))
+                              * ease((self.coat_leg_start - positions[hanging, 1]) / self.coat_leg_fade))
 
     def surface_since(self, chunk):
         span = chunk if isinstance(chunk, slice) else slice(chunk, None)

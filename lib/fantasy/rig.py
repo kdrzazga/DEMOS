@@ -3,7 +3,7 @@ import math
 import numpy
 
 from lib.animals.dragon import StatueMesh
-from lib.fantasy.anatomy import smoothstep
+from lib.array_easing import ease
 
 
 def mirrored(point, side):
@@ -88,7 +88,7 @@ class Skeleton:
                 continue
             mask = bone_ids == number
             projection = (positions[mask] - bone.pivot) @ bone.axis
-            weights[mask] = smoothstep(projection / bone.blend_radius)
+            weights[mask] = ease(projection / bone.blend_radius)
         overridden = ~numpy.isnan(overrides)
         weights[overridden] = overrides[overridden]
         return weights

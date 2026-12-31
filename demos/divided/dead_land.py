@@ -5,12 +5,15 @@ import numpy
 from OpenGL.GL import *
 
 from lib.animals.dragon import Sculptor, StatueMesh, mottling, normalized, surface_normals, unit_or_fallback
-from lib.fantasy.anatomy import smoothstep
 from lib.fantasy.carcass import Carcass
 from lib.fantasy.scenes.bridge import Embers, SineNoise, slab_sweep
 from lib.fantasy.scenes.tower import CameraFlight
 from lib.fantasy.troll import StoneLumps
 from lib.specialFX.rain import Rain
+from lib.array_easing import ease
+from lib.fantasy.scenes.lava_scene import FlickeringLava, LavaSurface, moon_axes
+from lib.mesh_drawing import draw_colored_mesh, draw_colored_points
+from lib.drawing import glow_disc
 
 
 def grid_triangles(rows, columns):
@@ -27,7 +30,7 @@ def flat_arrays(*arrays):
                  for array in arrays)
 
 
-class LavaLake:
+class LavaLake(LavaSurface):
 
     def __init__(self, center, radii, level, generator):
         self.center = numpy.asarray(center, dtype=numpy.float64)
@@ -50,7 +53,7 @@ class LavaLake:
         self.positions, = flat_arrays(positions)
         self.indices = grid_triangles(rings, segments + 1)
         self.colors = numpy.zeros_like(self.positions)
-        self.edge_cooling = smoothstep((self.reach - 0.7) / 0.32)
+        self.edge_cooling = ease((self.reach - 0.7) / 0.32)
         self.paint(0.0)
 
     def shoreline(self, angle):
@@ -72,22 +75,11 @@ class LavaLake:
         z = self.reach * numpy.sin(turning) * self.radii[1]
         swirl = self.swirl_noise(x * 0.8, z * 0.8, drift=seconds * self.churn_speed)
         crust = self.crust_noise(x * 1.1 + swirl * 0.6, z * 1.1, drift=seconds * self.churn_speed)
-        heat = numpy.clip(smoothstep((crust + 0.15) / 0.7) * (1.0 - 0.8 * self.edge_cooling), 0.0, 1.0)
+        heat = numpy.clip(ease((crust + 0.15) / 0.7) * (1.0 - 0.8 * self.edge_cooling), 0.0, 1.0)
         cracks = numpy.exp(-(crust / self.crack_sharpness) ** 2) * (1.0 - self.edge_cooling)
         colors = self.crust * (1.0 - heat[..., None]) + self.hot * heat[..., None]
         colors = colors + (self.white_hot - colors) * numpy.clip(cracks * 0.7, 0.0, 1.0)[..., None]
         self.colors[:] = colors.reshape(-1, 3)
-
-    def render(self):
-        glDisable(GL_LIGHTING)
-        glEnableClientState(GL_VERTEX_ARRAY)
-        glEnableClientState(GL_COLOR_ARRAY)
-        glVertexPointer(3, GL_FLOAT, 0, self.positions)
-        glColorPointer(3, GL_FLOAT, 0, self.colors)
-        glDrawElements(GL_TRIANGLES, len(self.indices), GL_UNSIGNED_INT, self.indices)
-        glDisableClientState(GL_COLOR_ARRAY)
-        glDisableClientState(GL_VERTEX_ARRAY)
-        glEnable(GL_LIGHTING)
 
 
 class LakeEmbers(Embers):
@@ -127,7 +119,7 @@ class SwampWater:
         toward_moon = normalized(numpy.asarray((moon_direction[0], 0.0, moon_direction[2])))
         along_moon = self.x * toward_moon[0] + self.z * toward_moon[2]
         self.moon_path = numpy.exp(-((self.x * toward_moon[2] - self.z * toward_moon[0]) / 3.5) ** 2)
-        self.reflection = 0.25 + 0.75 * smoothstep((along_moon + 4.0) / 16.0)
+        self.reflection = 0.25 + 0.75 * ease((along_moon + 4.0) / 16.0)
         self.colors = numpy.zeros((len(self.positions), 4), dtype=numpy.float32)
         self.paint(0.0)
 
@@ -185,25 +177,19 @@ class NightSky:
         toward_moon = numpy.clip(numpy.sum(directions * self.moon_direction, axis=-1), 0.0, 1.0)
         colors = colors + self.glow * (0.65 * toward_moon ** 6 + 0.35 * toward_moon ** 40)[..., None]
         streaks = self.cloud_noise(directions[..., 0] / (height + 0.25) * 1.4, directions[..., 2] / (height + 0.25) * 3.0)
-        clouds = smoothstep((streaks + 0.05) / 0.5) * smoothstep((height - 0.02) / 0.1)
+        clouds = ease((streaks + 0.05) / 0.5) * ease((height - 0.02) / 0.1)
         colors = colors * (1.0 - self.cloud_shadow * clouds[..., None]) + self.glow * (
                 0.25 * clouds * toward_moon ** 4)[..., None]
         positions, colors = flat_arrays(directions * self.radius, colors)
         return positions, colors, grid_triangles(*directions.shape[:2])
 
-    def moon_axes(self):
-        toward_viewer = -self.moon_direction
-        across = normalized(numpy.cross((0.0, 1.0, 0.0), toward_viewer))
-        upward = numpy.cross(toward_viewer, across)
-        return self.moon_direction * self.moon_distance, across, upward
-
     def build_moon(self):
-        center, across, upward = self.moon_axes()
+        center, across, upward = moon_axes(self.moon_direction, self.moon_distance)
         radius = numpy.linspace(0.0, 1.0, 24)[:, None]
         angle = numpy.linspace(0.0, 2.0 * math.pi, 65)[None, :]
         u, v = radius * numpy.cos(angle), radius * numpy.sin(angle)
         grid = center + (across * u[..., None] + upward * v[..., None]) * self.moon_radius
-        maria = smoothstep((self.moon_noise(u * 1.3 + 0.4, v * 1.3 - 0.2) + 0.1) / 0.5)
+        maria = ease((self.moon_noise(u * 1.3 + 0.4, v * 1.3 - 0.2) + 0.1) / 0.5)
         craters = 0.5 + 0.5 * self.moon_noise(u * 4.0, v * 4.0)
         limb = 1.0 - 0.25 * radius ** 3
         shade = (0.78 + 0.22 * (1.0 - maria) - 0.08 * craters) * limb
@@ -214,7 +200,7 @@ class NightSky:
         directions = generator.normal(size=(self.star_count, 3))
         directions[:, 1] = numpy.abs(directions[:, 1]) + 0.35
         directions = normalized(directions)
-        away_from_moon = 1.0 - smoothstep((directions @ self.moon_direction - 0.8) / 0.15)
+        away_from_moon = 1.0 - ease((directions @ self.moon_direction - 0.8) / 0.15)
         brightness = generator.uniform(0.15, 0.6, self.star_count) * away_from_moon
         colors = numpy.stack((brightness * 0.9, brightness * 0.95, brightness), axis=-1)
         return flat_arrays(directions * (self.radius - 1.0), colors)
@@ -230,35 +216,16 @@ class NightSky:
         glDepthMask(GL_FALSE)
         glPushMatrix()
         glTranslatef(*self.eye())
-        glEnableClientState(GL_VERTEX_ARRAY)
-        glEnableClientState(GL_COLOR_ARRAY)
-        positions, colors, indices = self.dome
-        glVertexPointer(3, GL_FLOAT, 0, positions)
-        glColorPointer(3, GL_FLOAT, 0, colors)
-        glDrawElements(GL_TRIANGLES, len(indices), GL_UNSIGNED_INT, indices)
+        draw_colored_mesh(*self.dome)
         positions, colors = self.stars
         glPointSize(1.5)
-        glVertexPointer(3, GL_FLOAT, 0, positions)
-        glColorPointer(3, GL_FLOAT, 0, colors)
-        glDrawArrays(GL_POINTS, 0, len(positions))
-        center, across, upward = self.moon_axes()
+        draw_colored_points(positions, colors)
+        center, across, upward = moon_axes(self.moon_direction, self.moon_distance)
         glEnable(GL_BLEND)
         glBlendFunc(GL_SRC_ALPHA, GL_ONE)
-        glBegin(GL_TRIANGLE_FAN)
-        glColor4f(*self.moon_halo_color, 0.35)
-        glVertex3f(*center)
-        glColor4f(*self.moon_halo_color, 0.0)
-        for step in range(65):
-            angle = 2.0 * math.pi * step / 64
-            glVertex3f(*(center + (across * math.cos(angle) + upward * math.sin(angle)) * self.moon_halo_radius))
-        glEnd()
+        glow_disc(center, self.moon_halo_radius, self.moon_halo_color, 0.35, self.moon_halo_color, across, upward, 64)
         glDisable(GL_BLEND)
-        positions, colors, indices = self.moon
-        glVertexPointer(3, GL_FLOAT, 0, positions)
-        glColorPointer(3, GL_FLOAT, 0, colors)
-        glDrawElements(GL_TRIANGLES, len(indices), GL_UNSIGNED_INT, indices)
-        glDisableClientState(GL_COLOR_ARRAY)
-        glDisableClientState(GL_VERTEX_ARRAY)
+        draw_colored_mesh(*self.moon)
         glPopMatrix()
         glDepthMask(GL_TRUE)
         glEnable(GL_FOG)
@@ -372,7 +339,7 @@ class DeadTreeGrower:
                                 segments=5)
 
 
-class DeadLandScene:
+class DeadLandScene(FlickeringLava):
 
     def __init__(self, seed=17):
         self.generator = numpy.random.default_rng(seed)
@@ -475,16 +442,16 @@ class DeadLandScene:
 
     def swampiness(self, x):
         x = numpy.asarray(x)
-        return (smoothstep((self.swamp_edge - x) / self.swamp_blend)
-                * smoothstep((x - self.swamp_far_edge) / self.swamp_far_blend))
+        return (ease((self.swamp_edge - x) / self.swamp_blend)
+                * ease((x - self.swamp_far_edge) / self.swamp_far_blend))
 
     def wetness(self, x):
-        return smoothstep((self.forest_edge - numpy.asarray(x)) / self.forest_blend)
+        return ease((self.forest_edge - numpy.asarray(x)) / self.forest_blend)
 
     def carcass_flattening(self, x, z):
         carcass_x, carcass_z = self.carcass_spot
         distance = numpy.hypot(x - carcass_x, z - carcass_z)
-        return 1.0 - smoothstep((distance - self.carcass_clearing * 0.6) / (self.carcass_clearing * 0.6))
+        return 1.0 - ease((distance - self.carcass_clearing * 0.6) / (self.carcass_clearing * 0.6))
 
     def ground_height(self, x, z):
         x = numpy.asarray(x, dtype=numpy.float64)
@@ -503,7 +470,7 @@ class DeadLandScene:
         height = height + 0.12 * numpy.clip(-z - 10.0, 0.0, None) ** 1.3 + 0.08 * numpy.clip(
             self.land_end - x, 0.0, None) ** 1.3
         reach = self.lake.reach_at(x, z)
-        basin = 1.0 - smoothstep((reach - 0.9) / 0.25)
+        basin = 1.0 - ease((reach - 0.9) / 0.25)
         rim = 0.2 * numpy.exp(-((reach - 1.2) / 0.2) ** 2)
         return height * (1.0 - basin) + (self.lake_level - 0.3) * basin + rim
 
@@ -515,7 +482,7 @@ class DeadLandScene:
         grid = numpy.stack((x, self.ground_height(x, z), z), axis=-1)
         normals = unit_or_fallback(surface_normals(grid, grid - (0.0, 1.0, 0.0), False), numpy.array((0.0, 1.0, 0.0)))
         swampiness = self.swampiness(x)[..., None]
-        scorch = (1.0 - smoothstep((self.lake.reach_at(x, z) - 1.0) / 0.8))[..., None]
+        scorch = (1.0 - ease((self.lake.reach_at(x, z) - 1.0) / 0.8))[..., None]
         colors = numpy.asarray(self.ground_color) * (1.0 - swampiness) + numpy.asarray(self.mud_color) * swampiness
         colors = colors * (1.0 - scorch) + numpy.asarray(self.scorched_color) * scorch
         colors = colors * (1.0 - (1.0 - self.wet_darkening) * self.wetness(x))[..., None]
@@ -742,11 +709,6 @@ class DeadLandScene:
         self.crows.update(seconds)
         self.carrion_crows.update(seconds)
         self.rain.update(seconds)
-
-    def lava_light_strengths(self):
-        flicker = numpy.sin(self.seconds * self.flicker_rates + self.flicker_phases)
-        return self.lava_light_strength * (1.0 + 0.12 * flicker + 0.05 * numpy.sin(self.seconds * 23.0
-                                                                                  + self.flicker_phases))
 
     def lava_lights(self):
         lights = []

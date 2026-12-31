@@ -1,5 +1,8 @@
 from OpenGL.GL import *
 
+from lib.display_list import new_display_list
+from lib.drawing import draw_quad
+
 
 class Road:
     def __init__(self, x, y, z, length, width, facing=0.0, color=(0.16, 0.17, 0.19),
@@ -27,12 +30,7 @@ class Road:
     def _draw_strip(self, left, right, near, far, height, color):
         glColor3f(*color)
         glNormal3f(0.0, 1.0, 0.0)
-        glBegin(GL_QUADS)
-        glVertex3f(left, height, near)
-        glVertex3f(right, height, near)
-        glVertex3f(right, height, far)
-        glVertex3f(left, height, far)
-        glEnd()
+        draw_quad((left, height, near), (right, height, near), (right, height, far), (left, height, far))
 
     def _draw_surface(self):
         half_width = self.width / 2.0
@@ -61,12 +59,10 @@ class Road:
                 self.marking_width, self.dash_length, self.dash_gap)
 
     def compile_shape(self):
-        display_list = glGenLists(1)
-        glNewList(display_list, GL_COMPILE)
-        self._draw_surface()
-        if self.marking:
-            self._draw_markings()
-        glEndList()
+        with new_display_list() as display_list:
+            self._draw_surface()
+            if self.marking:
+                self._draw_markings()
         return display_list
 
     def draw(self):

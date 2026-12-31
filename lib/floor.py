@@ -3,37 +3,16 @@ import random
 
 import pygame
 from OpenGL.GL import (
-    GL_BLEND,
-    GL_LINEAR,
-    GL_MODELVIEW,
-    GL_ONE_MINUS_SRC_ALPHA,
-    GL_PROJECTION,
-    GL_QUADS,
-    GL_RGBA,
-    GL_SRC_ALPHA,
-    GL_TEXTURE_2D,
-    GL_TEXTURE_MAG_FILTER,
-    GL_TEXTURE_MIN_FILTER,
-    GL_UNSIGNED_BYTE,
-    glBegin,
-    glBindTexture,
-    glBlendFunc,
-    glColor3f,
-    glDisable,
-    glEnable,
-    glEnd,
-    glGenTextures,
-    glLoadIdentity,
-    glMatrixMode,
-    glTexCoord2f,
-    glTexImage2D,
-    glTexParameteri,
+    GL_BLEND, GL_LINEAR, GL_MODELVIEW, GL_ONE_MINUS_SRC_ALPHA, GL_PROJECTION, GL_RGBA, GL_SRC_ALPHA,
+    GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_TEXTURE_MIN_FILTER, GL_UNSIGNED_BYTE, glBindTexture, glBlendFunc,
+    glColor3f, glDisable, glEnable, glGenTextures, glLoadIdentity, glMatrixMode, glTexImage2D, glTexParameteri,
     glTranslatef,
-    glVertex3f,
 )
 from OpenGL.GLU import gluPerspective
 
 from lib.globals import Constants
+from lib.texture import create_texture
+from lib.drawing import draw_textured_quad, draw_textured_rectangle
 
 
 class JumpingLetter:
@@ -125,12 +104,7 @@ class JumpingLettersToCaption:
             glBindTexture(GL_TEXTURE_2D, letter.texture)
             left, right = letter.x - half, letter.x + half
             top, bottom = letter.y + half, letter.y - half
-            glBegin(GL_QUADS)
-            glTexCoord2f(0.0, 0.0); glVertex3f(left, top, letter.z)
-            glTexCoord2f(1.0, 0.0); glVertex3f(right, top, letter.z)
-            glTexCoord2f(1.0, 1.0); glVertex3f(right, bottom, letter.z)
-            glTexCoord2f(0.0, 1.0); glVertex3f(left, bottom, letter.z)
-            glEnd()
+            draw_textured_rectangle(left, top, right, bottom, letter.z)
         glDisable(GL_BLEND)
 
     def _build_letter_texture(self, char, char_size, color):
@@ -139,10 +113,7 @@ class JumpingLettersToCaption:
         glyph = chr(Constants.FONT_BASE + ord(char))
         surface = font.render(glyph, True, color)
         data = pygame.image.tobytes(surface, "RGBA")
-        texture = glGenTextures(1)
-        glBindTexture(GL_TEXTURE_2D, texture)
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR)
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR)
+        texture = create_texture()
         glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, surface.get_width(), surface.get_height(),
                      0, GL_RGBA, GL_UNSIGNED_BYTE, data)
         return texture
@@ -220,12 +191,7 @@ class Floor:
             glBindTexture(GL_TEXTURE_2D, ball.texture)
             left, right = ball.x - half, ball.x + half
             top, bottom = ball.y + half, ball.y - half
-            glBegin(GL_QUADS)
-            glTexCoord2f(0.0, 0.0); glVertex3f(left, top, ball.z)
-            glTexCoord2f(1.0, 0.0); glVertex3f(right, top, ball.z)
-            glTexCoord2f(1.0, 1.0); glVertex3f(right, bottom, ball.z)
-            glTexCoord2f(0.0, 1.0); glVertex3f(left, bottom, ball.z)
-            glEnd()
+            draw_textured_rectangle(left, top, right, bottom, ball.z)
         glDisable(GL_BLEND)
 
     def _draw_line(self, near_z, index, reveal):
@@ -241,12 +207,9 @@ class Floor:
             left_x = right_x - reveal * span
             u_left, u_right = 1.0 - reveal, 1.0
         far_z = near_z - self.line_thickness
-        glBegin(GL_QUADS)
-        glTexCoord2f(u_left, 0.0); glVertex3f(left_x, self.level_y, near_z)
-        glTexCoord2f(u_right, 0.0); glVertex3f(right_x, self.level_y, near_z)
-        glTexCoord2f(u_right, 1.0); glVertex3f(right_x, self.level_y, far_z)
-        glTexCoord2f(u_left, 1.0); glVertex3f(left_x, self.level_y, far_z)
-        glEnd()
+        draw_textured_quad((left_x, self.level_y, near_z), (right_x, self.level_y, near_z),
+                           (right_x, self.level_y, far_z), (left_x, self.level_y, far_z),
+                           texture_area=(u_left, 0.0, u_right, 1.0))
 
     def _begin_3d(self):
         glMatrixMode(GL_PROJECTION)

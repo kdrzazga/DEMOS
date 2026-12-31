@@ -3,6 +3,9 @@ import random
 from OpenGL.GL import *
 from OpenGL.GLU import *
 
+from lib.display_list import new_display_list
+from lib.easing import clamp01, mix, smoothstep
+
 
 class ChristmasRobin:
     def __init__(self, x, z, ground_height, size=1.0, hue=0.5, facing=0.0, head_bob=True, seed=0):
@@ -48,25 +51,20 @@ class ChristmasRobin:
         self.time += dt
 
     def _mix(self, start, end, factor):
-        factor = max(0.0, min(1.0, factor))
-        return tuple(start[channel] + (end[channel] - start[channel]) * factor for channel in range(3))
-
-    def _smoothstep(self, low, high, value):
-        span = max(0.0, min(1.0, (value - low) / (high - low)))
-        return span * span * (3.0 - 2.0 * span)
+        return mix(start, end, clamp01(factor))
 
     def _breast_color(self):
         return self._mix(self.deep_orange, self.golden_orange, self.hue)
 
     def _body_color(self, normal_x, normal_y, normal_z):
-        base = self._mix(self.back_color, self.belly_color, self._smoothstep(-0.25, 0.55, normal_z))
+        base = self._mix(self.back_color, self.belly_color, smoothstep(-0.25, 0.55, normal_z))
         band = max(0.0, 1.0 - abs(normal_y - 0.25) / 0.60)
         breast = max(0.0, normal_z) * band * band
         return self._mix(base, self._breast_color(), breast * 1.6)
 
     def _head_color(self, normal_x, normal_y, normal_z):
-        crown = self._smoothstep(0.15, 0.85, normal_y)
-        front = self._smoothstep(-0.50, 0.25, normal_z)
+        crown = smoothstep(0.15, 0.85, normal_y)
+        front = smoothstep(-0.50, 0.25, normal_z)
         base = self._mix(self.back_color, self.belly_color, front * 0.35)
         return self._mix(base, self._breast_color(), front * (1.0 - crown) * 1.6)
 
@@ -181,29 +179,25 @@ class ChristmasRobin:
         glPopMatrix()
 
     def _compile_body(self):
-        display_list = glGenLists(1)
-        glNewList(display_list, GL_COMPILE)
-        glPushMatrix()
-        glTranslatef(0.0, self.body_center_y, 0.0)
-        glPushMatrix()
-        glScalef(0.92, 1.0, 0.95)
-        self._sphere_surface(self.body_radius, 16, 22, self._body_color)
-        glPopMatrix()
-        self._draw_wings()
-        self._draw_tail()
-        glPopMatrix()
-        self._draw_legs()
-        glEndList()
+        with new_display_list() as display_list:
+            glPushMatrix()
+            glTranslatef(0.0, self.body_center_y, 0.0)
+            glPushMatrix()
+            glScalef(0.92, 1.0, 0.95)
+            self._sphere_surface(self.body_radius, 16, 22, self._body_color)
+            glPopMatrix()
+            self._draw_wings()
+            self._draw_tail()
+            glPopMatrix()
+            self._draw_legs()
         return display_list
 
     def _compile_head(self):
-        display_list = glGenLists(1)
-        glNewList(display_list, GL_COMPILE)
-        self._sphere_surface(self.head_radius, 14, 20, self._head_color)
-        self._draw_beak()
-        self._draw_eyes()
-        self._draw_hat()
-        glEndList()
+        with new_display_list() as display_list:
+            self._sphere_surface(self.head_radius, 14, 20, self._head_color)
+            self._draw_beak()
+            self._draw_eyes()
+            self._draw_hat()
         return display_list
 
     def _bob_offset(self):

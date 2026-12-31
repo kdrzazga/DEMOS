@@ -3,7 +3,6 @@ import math
 from OpenGL.GL import (
     GL_AMBIENT_AND_DIFFUSE,
     GL_COLOR_MATERIAL,
-    GL_COMPILE,
     GL_ENABLE_BIT,
     GL_FRONT_AND_BACK,
     GL_LIGHTING,
@@ -17,10 +16,7 @@ from OpenGL.GL import (
     glDisable,
     glEnable,
     glEnd,
-    glEndList,
-    glGenLists,
     glMultMatrixf,
-    glNewList,
     glNormal3f,
     glPopAttrib,
     glPopMatrix,
@@ -35,6 +31,7 @@ from OpenGL.GL import (
 from OpenGL.GLU import gluCylinder, gluNewQuadric, gluQuadricTexture, gluSphere
 
 from lib.vector3 import Vector3
+from lib.display_list import compile_display_list
 
 
 class BodyPainter:
@@ -238,11 +235,7 @@ class Woman:
         glPopAttrib()
 
     def _compile(self, emit):
-        list_id = glGenLists(1)
-        glNewList(list_id, GL_COMPILE)
-        emit()
-        glEndList()
-        return list_id
+        return compile_display_list(emit)
 
     def _emit_body(self):
         pose = self.pose

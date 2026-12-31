@@ -8,6 +8,7 @@ from lib.winter_demo.land import FlattyLand
 from lib.winter_demo.snowman2 import Snowman2, Snowman2Models
 from lib.winter_demo.tree2 import Tree2, Tree2Models
 from lib.winter_demo.vector_math import dot, ease, lerp, unit
+from lib.display_list import compile_display_list
 
 
 class WinterYard:
@@ -63,11 +64,7 @@ class WinterYard:
                 for index, (x, z, facing) in enumerate(placements)]
 
     def _compile(self, build):
-        display_list = glGenLists(1)
-        glNewList(display_list, GL_COMPILE)
-        build()
-        glEndList()
-        return display_list
+        return compile_display_list(build)
 
     def _sky_color_at(self, direction):
         height = direction[1]

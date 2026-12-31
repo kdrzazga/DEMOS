@@ -2,7 +2,7 @@ from OpenGL.GL import *
 
 from demos.forty_five.overlay import screen_overlay
 from demos.forty_five.typed_lines import built_typed_label, draw_label_facing_screen
-from lib.laser_line import smooth_step
+from lib.easing import smooth_curve
 
 
 class ChipToPictureLine:
@@ -46,7 +46,7 @@ class ChipToPictureLine:
 	def draw(self):
 		if not self.started:
 			return
-		progress = smooth_step(min(1.0, self.elapsed_seconds / self.grow_seconds))
+		progress = smooth_curve(min(1.0, self.elapsed_seconds / self.grow_seconds))
 		(end_x, end_y), (start_x, start_y) = self._end_points()
 		depth = -self.screen_plane.camera_distance
 		glLineWidth(self.line_width_px)

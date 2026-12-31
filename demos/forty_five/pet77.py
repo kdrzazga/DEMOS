@@ -2,7 +2,7 @@ import os
 
 from demos.forty_five.computer_with_chip_listing import ComputerWithChipListing
 from demos.forty_five.paths import COMMODORE_HISTORY_DIRECTORY, COMMON_COMMODORE_DIRECTORY
-from lib.flying_logo import ease_in_cubic
+from lib.easing import ease_in_cubic
 
 PET_IMAGE_PATH = os.path.join(COMMON_COMMODORE_DIRECTORY, "pet.png")
 PET_SOUND_PATH = os.path.join(COMMODORE_HISTORY_DIRECTORY, "77PET.mp3")

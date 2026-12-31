@@ -1,5 +1,4 @@
-import numpy
-from OpenGL.GL import *
+from lib.shader import ShaderProgram
 
 VERTEX_SOURCE = """
 #version 120
@@ -31,6 +30,7 @@ uniform vec3 reflector_color;
 uniform vec3 metal_color;
 uniform vec3 glitter_color;
 uniform float bare_metal;
+uniform float color_evenness;
 varying vec3 eye_position;
 varying vec3 eye_normal;
 varying vec3 eye_east;
@@ -77,8 +77,9 @@ void main() {
 
     vec3 sharp = mirrored(bounced, 0.0);
     vec3 silvering = mix(glass_color, reflector_color, paint.b);
-    vec3 glass = sharp * silvering * 1.25 + glass_color * (0.05 + 0.10 * lit) * (1.0 - paint.b);
-    glass = mix(glass, sharp, fresnel * 0.85);
+    vec3 brightness = vec3(dot(sharp, vec3(0.30, 0.59, 0.11)));
+    vec3 glass = mix(sharp, brightness, color_evenness) * silvering * 1.25 + glass_color * (0.05 + 0.10 * lit) * (1.0 - paint.b);
+    glass = mix(glass, mix(sharp, brightness * silvering, color_evenness), fresnel * 0.85);
     glass += light_color * (pow(glare, 600.0) + 0.18 * pow(glare, 40.0));
 
     vec3 metal = mirrored(bounced, mix(2.5, 1.2, bare_metal)) * metal_color * 1.2;
@@ -103,40 +104,23 @@ void main() {
 """
 
 
-class GlassShader:
+class GlassShader(ShaderProgram):
     def __init__(self):
-        self.program = glCreateProgram()
-        for kind, source in ((GL_VERTEX_SHADER, VERTEX_SOURCE), (GL_FRAGMENT_SHADER, FRAGMENT_SOURCE)):
-            glAttachShader(self.program, self._compile(kind, source))
-        glLinkProgram(self.program)
-        if not glGetProgramiv(self.program, GL_LINK_STATUS):
-            raise RuntimeError(glGetProgramInfoLog(self.program))
-        self.locations = {name: glGetUniformLocation(self.program, name)
-                          for name in ("surroundings", "decoration", "eye_to_world", "glass_color", "reflector_color",
-                                       "metal_color", "glitter_color", "bare_metal")}
-        glUseProgram(self.program)
-        glUniform1i(self.locations["decoration"], 0)
-        glUniform1i(self.locations["surroundings"], 1)
-        glUseProgram(0)
-
-    def _compile(self, kind, source):
-        shader = glCreateShader(kind)
-        glShaderSource(shader, source.strip())
-        glCompileShader(shader)
-        if not glGetShaderiv(shader, GL_COMPILE_STATUS):
-            raise RuntimeError(glGetShaderInfoLog(shader))
-        return shader
+        super().__init__(VERTEX_SOURCE.strip(), FRAGMENT_SOURCE.strip())
+        super().use()
+        self.set_int("decoration", 0)
+        self.set_int("surroundings", 1)
+        self.release()
 
     def use(self, view_matrix):
-        glUseProgram(self.program)
-        eye_to_world = numpy.ascontiguousarray(view_matrix[:3, :3], dtype=numpy.float32)
-        glUniformMatrix3fv(self.locations["eye_to_world"], 1, GL_TRUE, eye_to_world)
+        super().use()
+        self.set_mat3("eye_to_world", view_matrix[:3, :3])
 
     def set_color(self, name, color):
-        glUniform3f(self.locations[name], *color)
+        self.set_vec3(name, *color)
 
     def set_bare_metal(self, bare):
-        glUniform1f(self.locations["bare_metal"], 1.0 if bare else 0.0)
+        self.set_float("bare_metal", 1.0 if bare else 0.0)
 
-    def release(self):
-        glUseProgram(0)
+    def set_color_evenness(self, evenness):
+        self.set_float("color_evenness", evenness)

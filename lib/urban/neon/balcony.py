@@ -1,32 +1,13 @@
 from OpenGL.GL import (
-    GL_AMBIENT_AND_DIFFUSE,
-    GL_COLOR_MATERIAL,
-    GL_COMPILE,
-    GL_ENABLE_BIT,
-    GL_FRONT_AND_BACK,
-    GL_LIGHTING,
-    GL_QUADS,
-    glBegin,
-    glCallList,
-    glColor3f,
-    glColorMaterial,
-    glDisable,
-    glEnable,
-    glEnd,
-    glEndList,
-    glGenLists,
-    glNewList,
-    glNormal3f,
-    glPopAttrib,
-    glPopMatrix,
-    glPushAttrib,
-    glPushMatrix,
-    glTranslatef,
-    glVertex3f,
+    GL_AMBIENT_AND_DIFFUSE, GL_COLOR_MATERIAL, GL_ENABLE_BIT, GL_FRONT_AND_BACK, GL_LIGHTING, glCallList,
+    glColor3f, glColorMaterial, glDisable, glEnable, glNormal3f, glPopAttrib, glPopMatrix, glPushAttrib,
+    glPushMatrix, glTranslatef,
 )
 from OpenGL.GLU import gluSphere
 
 from lib.vector3 import Vector3
+from lib.display_list import compile_display_list, new_display_list
+from lib.drawing import draw_quad
 
 
 class Balcony:
@@ -47,10 +28,7 @@ class Balcony:
         self.shape_list = None
 
     def prepare(self, shapes):
-        self.shape_list = glGenLists(1)
-        glNewList(self.shape_list, GL_COMPILE)
-        self._emit(shapes)
-        glEndList()
+        self.shape_list = compile_display_list(self._emit, shapes)
 
     def draw(self):
         glPushAttrib(GL_ENABLE_BIT)
@@ -102,18 +80,13 @@ class StreetCorner:
         return ([tuple(self.lantern_center)], [1.4], [(1.0, 0.15, 0.1, 0.75)])
 
     def prepare(self, shapes):
-        self.shape_list = glGenLists(1)
-        glNewList(self.shape_list, GL_COMPILE)
-        self._emit(shapes)
-        glEndList()
-        self.lantern_list = glGenLists(1)
-        glNewList(self.lantern_list, GL_COMPILE)
-        glColor3f(*self.lantern_color)
-        glPushMatrix()
-        glTranslatef(*self.lantern_center)
-        gluSphere(shapes.quadric, self.lantern_radius, 18, 14)
-        glPopMatrix()
-        glEndList()
+        self.shape_list = compile_display_list(self._emit, shapes)
+        with new_display_list() as self.lantern_list:
+            glColor3f(*self.lantern_color)
+            glPushMatrix()
+            glTranslatef(*self.lantern_center)
+            gluSphere(shapes.quadric, self.lantern_radius, 18, 14)
+            glPopMatrix()
 
     def draw(self):
         glPushAttrib(GL_ENABLE_BIT)
@@ -144,9 +117,5 @@ class StreetCorner:
         drop = 1.1
         glColor3f(*self.awning_color)
         glNormal3f(0.24, 0.97, 0.0)
-        glBegin(GL_QUADS)
-        glVertex3f(wall, height, near_z)
-        glVertex3f(wall + reach, height - drop, near_z)
-        glVertex3f(wall + reach, height - drop, far_z)
-        glVertex3f(wall, height, far_z)
-        glEnd()
+        draw_quad((wall, height, near_z), (wall + reach, height - drop, near_z),
+                  (wall + reach, height - drop, far_z), (wall, height, far_z))

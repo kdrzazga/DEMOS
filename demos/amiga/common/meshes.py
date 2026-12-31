@@ -7,7 +7,8 @@ import numpy as np
 from OpenGL.GL import *
 
 from demos.amiga.common import glsl
-from demos.amiga.common.gl_util import Mesh, ShaderProgram
+from demos.amiga.common.gl_util import Mesh
+from lib.shader import ShaderProgram
 
 COLORED_LAYOUT = ((0, 3), (1, 3), (2, 3))
 

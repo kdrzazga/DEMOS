@@ -2,16 +2,17 @@ import math
 
 import pygame
 from OpenGL.GL import (
-	GL_ALPHA_TEST, GL_AMBIENT_AND_DIFFUSE, GL_CLAMP_TO_EDGE, GL_COLOR_MATERIAL, GL_COMPILE, GL_ENABLE_BIT,
-	GL_FRONT_AND_BACK, GL_GREATER, GL_LIGHTING, GL_LIGHTING_BIT, GL_LIGHT_MODEL_TWO_SIDE, GL_LINEAR, GL_NORMALIZE,
-	GL_QUADS, GL_RGBA, GL_TEXTURE_2D, GL_TEXTURE_BIT, GL_TEXTURE_MAG_FILTER, GL_TEXTURE_MIN_FILTER, GL_TEXTURE_WRAP_S,
-	GL_TEXTURE_WRAP_T, GL_TRUE, GL_UNSIGNED_BYTE, glAlphaFunc, glBegin, glBindTexture, glCallList, glColor3f,
-	glColorMaterial, glDeleteLists, glDeleteTextures, glDisable, glEnable, glEnd, glEndList, glGenLists,
-	glGenTextures, glLightModeli, glNewList, glNormal3f, glPopAttrib, glPopMatrix, glPushAttrib, glPushMatrix,
-	glRotatef, glScalef, glTexCoord2f, glTexImage2D, glTexParameteri, glTranslatef, glVertex3f,
+	GL_ALPHA_TEST, GL_AMBIENT_AND_DIFFUSE, GL_CLAMP_TO_EDGE, GL_COLOR_MATERIAL, GL_ENABLE_BIT,
+	GL_FRONT_AND_BACK, GL_GREATER, GL_LIGHTING, GL_LIGHTING_BIT, GL_LIGHT_MODEL_TWO_SIDE, GL_NORMALIZE,
+	GL_QUADS, GL_RGBA, GL_TEXTURE_2D, GL_TEXTURE_BIT, GL_TRUE, GL_UNSIGNED_BYTE, glAlphaFunc, glBegin,
+	glBindTexture, glCallList, glColor3f, glColorMaterial, glDeleteLists, glDeleteTextures, glDisable,
+	glEnable, glEnd, glLightModeli, glNormal3f, glPopAttrib, glPopMatrix, glPushAttrib, glPushMatrix,
+	glRotatef, glScalef, glTexCoord2f, glTexImage2D, glTranslatef, glVertex3f,
 )
 
-from demos.retrosfera10.models.townhall import Vector3
+from lib.display_list import compile_display_list
+from lib.texture import create_texture
+from lib.vector3 import Vector3
 
 
 class DollLook:
@@ -30,12 +31,7 @@ class HeadTexture:
 		surface = pygame.image.load(image_path)
 		width, height = surface.get_size()
 		pixels = pygame.image.tobytes(surface, "RGBA", True)
-		self.texture_id = glGenTextures(1)
-		glBindTexture(GL_TEXTURE_2D, self.texture_id)
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR)
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR)
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE)
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE)
+		self.texture_id = create_texture(wrap=GL_CLAMP_TO_EDGE)
 		glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, pixels)
 
 	def release(self):
@@ -130,11 +126,7 @@ class Doll:
 		return self.jump_height * abs(math.sin(math.pi * self.jump_count * jump_time / self.jump_duration))
 
 	def compile(self, build):
-		display_list = glGenLists(1)
-		glNewList(display_list, GL_COMPILE)
-		build()
-		glEndList()
-		return display_list
+		return compile_display_list(build)
 
 	def build_body(self):
 		glColor3f(*self.look.legs_color)

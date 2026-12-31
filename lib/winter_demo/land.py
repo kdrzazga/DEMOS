@@ -2,6 +2,8 @@ import math
 import random
 from OpenGL.GL import *
 
+from lib.display_list import new_display_list
+
 
 class Land:
     def __init__(self, extent=24.0, resolution=44, seed=7, height_amplitudes=(1.15, 0.7, 0.5, 0.35),
@@ -91,24 +93,22 @@ class Land:
         return grid
 
     def _compile(self):
-        display_list = glGenLists(1)
-        glNewList(display_list, GL_COMPILE)
-        glBegin(GL_QUADS)
-        for row in range(self.resolution):
-            for column in range(self.resolution):
-                corners = (self.vertices[row][column],
-                           self.vertices[row][column + 1],
-                           self.vertices[row + 1][column + 1],
-                           self.vertices[row + 1][column])
-                if self._is_cleared((corners[0][0] + corners[2][0]) * 0.5,
-                                    (corners[0][2] + corners[2][2]) * 0.5):
-                    continue
-                for x, y, z, normal, color in corners:
-                    glColor3f(*color)
-                    glNormal3f(*normal)
-                    glVertex3f(x, y, z)
-        glEnd()
-        glEndList()
+        with new_display_list() as display_list:
+            glBegin(GL_QUADS)
+            for row in range(self.resolution):
+                for column in range(self.resolution):
+                    corners = (self.vertices[row][column],
+                               self.vertices[row][column + 1],
+                               self.vertices[row + 1][column + 1],
+                               self.vertices[row + 1][column])
+                    if self._is_cleared((corners[0][0] + corners[2][0]) * 0.5,
+                                        (corners[0][2] + corners[2][2]) * 0.5):
+                        continue
+                    for x, y, z, normal, color in corners:
+                        glColor3f(*color)
+                        glNormal3f(*normal)
+                        glVertex3f(x, y, z)
+            glEnd()
         return display_list
 
     def draw(self):

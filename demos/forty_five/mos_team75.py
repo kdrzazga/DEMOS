@@ -8,10 +8,11 @@ from demos.forty_five.font import FONT_PATH
 from demos.forty_five.overlay import screen_overlay
 from demos.forty_five.paths import COMMODORE_HISTORY_DIRECTORY, MOS_HISTORY_DIRECTORY
 from lib.caption_sequence import CaptionSequence
-from lib.flying_logo import FlyingLogo, ease_in_cubic
-from lib.laser_line import LaserLine, LaserSweepPath, PictureTexture, PictureTransition, smooth_step
+from lib.flying_logo import FlyingLogo
+from lib.laser_line import LaserLine, LaserSweepPath, PictureTexture, PictureTransition
 from lib.picture_crossfade import PictureCrossfade
 from lib.pointed_name_label import PointedNameLabel, ScreenSpaceProjector
+from lib.easing import ease_in_cubic, smooth_curve
 
 LOGO_FILE_NAME = "logo.png"
 LOGO_FLIGHT_SECONDS = 6.5
@@ -267,7 +268,7 @@ class MosTeam:
 	def eased_zoom_progress(self):
 		if self.zoom_elapsed_seconds is None:
 			return 0.0
-		return smooth_step(min(1.0, self.zoom_elapsed_seconds / self.params.zoom_seconds))
+		return smooth_curve(min(1.0, self.zoom_elapsed_seconds / self.params.zoom_seconds))
 
 	@property
 	def is_driving_in(self):

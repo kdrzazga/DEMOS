@@ -3,11 +3,7 @@ import math
 import numpy
 
 from lib.animals.dragon import unit_or_fallback
-
-
-def smoothstep(values):
-    values = numpy.clip(values, 0.0, 1.0)
-    return values * values * (3.0 - 2.0 * values)
+from lib.array_easing import ease
 
 
 def rounded_block(lateral, height, center, half_size, roundness=3.0, edge_power=4.0):
@@ -102,8 +98,8 @@ class MuscleRelief:
                                                                           None) ** self.pec_crease_power
 
     def pec_masks(self, lateral):
-        inner = smoothstep((lateral - self.sternum_half_width) / self.sternum_blend)
-        outer = 1.0 - smoothstep((lateral - self.pec_outer_edge) / self.pec_outer_blend)
+        inner = ease((lateral - self.sternum_half_width) / self.sternum_blend)
+        outer = 1.0 - ease((lateral - self.pec_outer_edge) / self.pec_outer_blend)
         return inner, outer
 
     def pecs(self, lateral, height):
@@ -158,7 +154,7 @@ class MuscleRelief:
 
     def displace(self, grid, centers, widths, heights, around):
         lateral, height = self.local_coordinates(grid, widths, around)
-        frontness = smoothstep(numpy.cos(around)[None, :] / self.front_falloff)
+        frontness = ease(numpy.cos(around)[None, :] / self.front_falloff)
         pecs = self.pecs(lateral, height)
         abdominals = self.abdominals(lateral, height)
         navel, groin = self.dents(lateral, height)
@@ -169,11 +165,11 @@ class MuscleRelief:
         relief = relief * frontness * self.lateral_scale
         inner, outer = self.pec_masks(lateral)
         crease_shadow = numpy.exp(-((height - self.pec_crease(lateral) + 0.012) / 0.016) ** 2) * outer
-        sternum_shadow = (1.0 - inner) * smoothstep((height - self.pec_crease_height) / 0.04) * (
-                1.0 - smoothstep((height - self.clavicle_height + 0.06) / 0.04))
+        sternum_shadow = (1.0 - inner) * ease((height - self.pec_crease_height) / 0.04) * (
+                1.0 - ease((height - self.clavicle_height + 0.06) / 0.04))
         ab_limit, ab_bottom, ab_top = self.ab_region
-        ab_area = ((1.0 - smoothstep((lateral - ab_limit) / 0.02)) * smoothstep((height - ab_bottom) / 0.02)
-                   * (1.0 - smoothstep((height - ab_top) / 0.02)))
+        ab_area = ((1.0 - ease((lateral - ab_limit) / 0.02)) * ease((height - ab_bottom) / 0.02)
+                   * (1.0 - ease((height - ab_top) / 0.02)))
         grooves = ab_area * (1.0 - abdominals) + groin / self.groin_depth * 0.6 + navel / self.navel_depth
         shade = 1.0 - frontness * (self.crease_darkening * numpy.maximum(crease_shadow, sternum_shadow)
                                    + self.groove_darkening * numpy.clip(grooves, 0.0, 1.0))

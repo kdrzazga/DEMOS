@@ -6,6 +6,7 @@ from contextlib import contextmanager
 from OpenGL.GL import *
 
 from lib.vector3 import Vector3
+from lib.display_list import compile_display_list
 
 UP = Vector3(0.0, 1.0, 0.0)
 
@@ -23,10 +24,7 @@ class Ruin:
         self.display_list = None
 
     def compile(self):
-        self.display_list = glGenLists(1)
-        glNewList(self.display_list, GL_COMPILE)
-        self.build()
-        glEndList()
+        self.display_list = compile_display_list(self.build)
 
     def build(self):
         raise NotImplementedError

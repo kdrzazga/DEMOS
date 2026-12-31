@@ -8,6 +8,8 @@ import numpy
 import pygame
 from OpenGL.GL import *
 
+from lib.shader import ShaderProgram
+
 COMPONENT_TYPES = {5120: numpy.int8, 5121: numpy.uint8, 5122: numpy.int16, 5123: numpy.uint16, 5125: numpy.uint32,
                    5126: numpy.float32}
 COMPONENT_COUNTS = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4, "MAT4": 16}
@@ -387,58 +389,11 @@ class GlbScene:
             batch.draw(with_surface)
 
 
-class ShaderProgram:
-
-    def __init__(self, vertex_source, fragment_source, attributes):
-        self.handle = glCreateProgram()
-        shaders = [self.compile(GL_VERTEX_SHADER, vertex_source), self.compile(GL_FRAGMENT_SHADER, fragment_source)]
-        for shader in shaders:
-            glAttachShader(self.handle, shader)
-        for location, name in enumerate(attributes):
-            glBindAttribLocation(self.handle, location, name)
-        glLinkProgram(self.handle)
-        if not glGetProgramiv(self.handle, GL_LINK_STATUS):
-            raise RuntimeError("Shader link failed:\n" + glGetProgramInfoLog(self.handle).decode(errors="replace"))
-        for shader in shaders:
-            glDeleteShader(shader)
-        self.locations = {}
-
-    @staticmethod
-    def compile(kind, source):
-        shader = glCreateShader(kind)
-        glShaderSource(shader, source)
-        glCompileShader(shader)
-        if not glGetShaderiv(shader, GL_COMPILE_STATUS):
-            raise RuntimeError("Shader compile failed:\n" + glGetShaderInfoLog(shader).decode(errors="replace"))
-        return shader
-
-    def location(self, name):
-        if name not in self.locations:
-            self.locations[name] = glGetUniformLocation(self.handle, name)
-        return self.locations[name]
-
-    def use(self):
-        glUseProgram(self.handle)
-
-    def set_matrix(self, name, matrix):
-        glUniformMatrix4fv(self.location(name), 1, GL_TRUE, numpy.asarray(matrix, dtype=numpy.float32))
-
-    def set_vector(self, name, vector):
-        glUniform3f(self.location(name), *(float(value) for value in vector))
-
-    def set_vectors(self, name, vectors):
-        if len(vectors):
-            glUniform3fv(self.location(name), len(vectors), numpy.asarray(vectors, dtype=numpy.float32))
-
-    def set_float(self, name, value):
-        glUniform1f(self.location(name), float(value))
-
-    def set_int(self, name, value):
-        glUniform1i(self.location(name), int(value))
+class SceneProgram(ShaderProgram):
 
     def apply_material(self, material):
         glUniform4f(self.location("base_color"), *material.base_color)
-        self.set_vector("emissive", material.emissive)
+        self.set_vec3("emissive", *material.emissive)
         self.bind_texture("base_texture", "has_base_texture", material.base_texture, 0)
         self.bind_texture("emissive_texture", "has_emissive_texture", material.emissive_texture, 1)
 

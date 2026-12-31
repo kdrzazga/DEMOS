@@ -4,35 +4,9 @@ import sys
 import pygame
 from pygame.locals import DOUBLEBUF, KEYDOWN, K_ESCAPE, OPENGL, QUIT
 from OpenGL.GL import (
-    GL_COLOR_BUFFER_BIT,
-    GL_DEPTH_BUFFER_BIT,
-    GL_DEPTH_TEST,
-    GL_MODELVIEW,
-    GL_NEAREST,
-    GL_PROJECTION,
-    GL_QUADS,
-    GL_RGBA,
-    GL_TEXTURE_2D,
-    GL_TEXTURE_MAG_FILTER,
-    GL_TEXTURE_MIN_FILTER,
-    GL_UNSIGNED_BYTE,
-    glBegin,
-    glBindTexture,
-    glClear,
-    glClearColor,
-    glColor3f,
-    glDisable,
-    glEnable,
-    glEnd,
-    glGenTextures,
-    glLoadIdentity,
-    glMatrixMode,
-    glRotatef,
-    glTexCoord2f,
-    glTexImage2D,
-    glTexParameteri,
-    glTranslatef,
-    glVertex3f,
+    GL_COLOR_BUFFER_BIT, GL_DEPTH_BUFFER_BIT, GL_DEPTH_TEST, GL_MODELVIEW, GL_NEAREST, GL_PROJECTION, GL_QUADS,
+    GL_TEXTURE_2D, glBegin, glBindTexture, glClear, glClearColor, glColor3f, glDisable, glEnable, glEnd,
+    glLoadIdentity, glMatrixMode, glRotatef, glTranslatef, glVertex3f,
 )
 from OpenGL.GLU import gluPerspective
 
@@ -40,6 +14,8 @@ _ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."
 sys.path.insert(0, _ROOT)
 
 from demos.petscii.files.petscii.asian import Asian
+from lib.texture import upload_surface
+from lib.drawing import draw_textured_rectangle
 
 CHAR_SIZE = 12
 DEPTH = 7  # pixels between the front and back faces
@@ -56,23 +32,11 @@ EYE_STEPS = ((6000, "close_eyes"), (11000, "eyes_wide_open"), (15000, "eyes_defa
 
 
 def upload(surface):
-    texture = glGenTextures(1)
-    data = pygame.image.tobytes(surface, "RGBA")
-    glBindTexture(GL_TEXTURE_2D, texture)
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST)
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST)
-    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, surface.get_width(), surface.get_height(),
-                 0, GL_RGBA, GL_UNSIGNED_BYTE, data)
-    return texture
+    return upload_surface(surface, GL_NEAREST, GL_NEAREST)
 
 
 def draw_face(half_width, half_height, z):
-    glBegin(GL_QUADS)
-    glTexCoord2f(0, 0); glVertex3f(-half_width, half_height, z)
-    glTexCoord2f(1, 0); glVertex3f(half_width, half_height, z)
-    glTexCoord2f(1, 1); glVertex3f(half_width, -half_height, z)
-    glTexCoord2f(0, 1); glVertex3f(-half_width, -half_height, z)
-    glEnd()
+    draw_textured_rectangle(-half_width, half_height, half_width, -half_height, z)
 
 
 def draw_sides(half_width, half_height, d):

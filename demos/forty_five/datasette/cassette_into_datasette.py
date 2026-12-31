@@ -38,6 +38,7 @@ from OpenGL.GLU import gluPerspective
 
 from demos.forty_five.font import FONT_PATH
 from lib.geometry import upload_texture
+from lib.easing import ease_out_cubic, mix, smooth_curve
 
 
 def axis_angle(axis, degrees):
@@ -89,18 +90,6 @@ def gl_matrix(quaternion):
 	        2 * (x * y - w * z), 1 - 2 * (x * x + z * z), 2 * (y * z + w * x), 0.0,
 	        2 * (x * z + w * y), 2 * (y * z - w * x), 1 - 2 * (x * x + y * y), 0.0,
 	        0.0, 0.0, 0.0, 1.0)
-
-
-def lerp(start, end, t):
-	return tuple(s + (e - s) * t for s, e in zip(start, end))
-
-
-def ease_out(t):
-	return 1 - (1 - t) ** 3
-
-
-def ease_in_out(t):
-	return t * t * (3 - 2 * t)
 
 
 IDENTITY = (1.0, 0.0, 0.0, 0.0)
@@ -347,12 +336,12 @@ class CassetteIntoDatasette:
 		overview = (self.camera_target, self.camera_distance, self.camera_yaw, self.camera_pitch)
 		phase, progress = self.phase, self._phase_progress()
 		if phase in ("label_zoom_in", "label_zoom_out"):
-			zoom = ease_in_out(progress) if phase == "label_zoom_in" else 1.0 - ease_in_out(progress)
-			target = lerp(self.camera_target, self._label_position(), zoom)
+			zoom = smooth_curve(progress) if phase == "label_zoom_in" else 1.0 - smooth_curve(progress)
+			target = mix(self.camera_target, self._label_position(), zoom)
 			return (target, self.camera_distance + (self.label_zoom_distance - self.camera_distance) * zoom,
 			        self.camera_yaw, self.camera_pitch)
 		if phase == "camera_left":
-			return (self._panned_left_target(ease_in_out(progress)), *overview[1:])
+			return (self._panned_left_target(smooth_curve(progress)), *overview[1:])
 		if phase == "connector_zoom":
 			return self._connector_zoom_camera(progress, self._connector_detour_degrees())
 		if phase == "bytes_show":
@@ -366,10 +355,10 @@ class CassetteIntoDatasette:
 	def _connector_zoom_camera(self, progress, detour_degrees):
 		"""Glide from the panned overview to the connector view; detour_degrees
 		swings the camera to its left around the target, most at half way."""
-		t = ease_in_out(progress)
+		t = smooth_curve(progress)
 		target, distance, yaw, pitch = self._connector_view()
 		swing = detour_degrees * math.sin(math.pi * progress)
-		return (lerp(self._panned_left_target(1.0), target, t),
+		return (mix(self._panned_left_target(1.0), target, t),
 		        self.camera_distance * (distance / self.camera_distance) ** t,
 		        self.camera_yaw + (yaw - self.camera_yaw) * t + swing, self.camera_pitch + (pitch - self.camera_pitch) * t)
 
@@ -393,7 +382,7 @@ class CassetteIntoDatasette:
 			target, distance, yaw, pitch = self._connector_zoom_camera(sample / samples, detour_degrees)
 			camera = tuple(t + o for t, o in zip(target, rotate(self._orientation(yaw, pitch), (0.0, 0.0, distance))))
 			for step in range(steps_along_sight):
-				point = lerp(camera, slot, step / steps_along_sight)
+				point = mix(camera, slot, step / steps_along_sight)
 				if self._inside_case(point) > 0.0:
 					return True
 		return False
@@ -467,7 +456,7 @@ class CassetteIntoDatasette:
 		approach = tuple(t + self.flight_approach_distance * d
 		                 for t, d in zip(target, (0.0, math.sin(slope), math.cos(slope))))
 		start, start_orientation = self._insert_start
-		t = ease_in_out(progress)
+		t = smooth_curve(progress)
 		position = tuple((1 - t) ** 2 * s + 2 * (1 - t) * t * a + t * t * e for s, a, e in zip(start, approach, target))
 		return position, slerp(start_orientation, target_orientation, t)
 
@@ -475,18 +464,18 @@ class CassetteIntoDatasette:
 		phase, progress = self.phase, self._phase_progress()
 		if phase == "cassette_arrive":
 			far = self._camera_point(0.0, 0.0, self.cassette_far_depth)
-			t = ease_out(progress)
-			return (lerp(far, self._present_position(), t),
+			t = ease_out_cubic(progress)
+			return (mix(far, self._present_position(), t),
 			        self._facing_camera(axis_angle((0, 0, 1), self.cassette_arrival_roll * (1 - t))))
 		if phase == "cassette_spin":
-			return self._present_position(), self._facing_camera(axis_angle((0, 1, 0), 360.0 * ease_in_out(progress)))
+			return self._present_position(), self._facing_camera(axis_angle((0, 1, 0), 360.0 * smooth_curve(progress)))
 		if phase in ("super_fast_forward", "super_rewind"):
 			return self._present_position(), self._facing_camera(self._sway(self.wind_sway_degrees))
 		if phase == "cassette_to_corner":
-			t = ease_in_out(progress)
+			t = smooth_curve(progress)
 			corner_position, _ = self._corner_pose()
 			sway = self.wind_sway_degrees + (self.corner_sway_degrees - self.wind_sway_degrees) * t
-			return lerp(self._present_position(), corner_position, t), self._facing_camera(self._sway(sway))
+			return mix(self._present_position(), corner_position, t), self._facing_camera(self._sway(sway))
 		if phase in ("datasette_arrive", "datasette_flip", "label_zoom_in", "label_zoom_out",
 		             "datasette_flip_back", "datasette_sway", "open"):
 			return self._corner_pose()
@@ -502,13 +491,13 @@ class CassetteIntoDatasette:
 		if phase == "datasette_arrive":
 			forward = rotate(self._camera_to_world(), (0.0, 0.0, -1.0))
 			far = tuple(c * self.datasette_far_distance for c in forward)
-			return lerp(far, (0.0, 0.0, 0.0), ease_out(progress)), IDENTITY
+			return mix(far, (0.0, 0.0, 0.0), ease_out_cubic(progress)), IDENTITY
 		if phase == "datasette_flip":
-			return (0.0, 0.0, 0.0), slerp(IDENTITY, self._label_up(), ease_in_out(progress))
+			return (0.0, 0.0, 0.0), slerp(IDENTITY, self._label_up(), smooth_curve(progress))
 		if phase in ("label_zoom_in", "label_zoom_out"):
 			return (0.0, 0.0, 0.0), self._label_up()
 		if phase == "datasette_flip_back":
-			return (0.0, 0.0, 0.0), slerp(self._label_up(), IDENTITY, ease_in_out(progress))
+			return (0.0, 0.0, 0.0), slerp(self._label_up(), IDENTITY, smooth_curve(progress))
 		if phase == "datasette_sway":
 			fade = math.sin(math.pi * progress)
 			return (0.0, 0.0, 0.0), self._sway(self.datasette_sway_degrees * fade)

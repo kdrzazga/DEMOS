@@ -13,8 +13,10 @@ class RoadsideForest:
         self.course_clearance = 13.0
         self.tree_spacing = 2.8
         self.light_model_distance = 26.0
+        self.reflected_distance = 50.0
         self.random_generator = random.Random(seed)
-        self.trees = self._plant(Tree2Models())
+        self.models = Tree2Models()
+        self.trees = self._plant(self.models)
 
     def _has_room(self, x, z, spots):
         if self.course.distance_from(x, z) < self.course_clearance:
@@ -30,11 +32,25 @@ class RoadsideForest:
         return [Tree2(x, z, self.hills.surface_height(x, z) - 0.08, models, seed=index)
                 for index, (x, z) in enumerate(spots)]
 
+    def average_height(self):
+        return sum(tree.height for tree in self.trees) / len(self.trees)
+
     def make_room(self, x, z, radius):
         self.trees = [tree for tree in self.trees if math.hypot(tree.x - x, tree.z - z) > radius + tree.crown_radius]
 
+    def _in_view(self, tree, view_cone):
+        half_height = tree.height / 2.0
+        return view_cone.touches((tree.x, tree.ground_height + half_height, tree.z), half_height + tree.crown_radius)
+
+    def _distance(self, tree, view_cone):
+        return math.dist((tree.x, tree.z), view_cone.eye[::2])
+
+    def draw_reflected(self, view_cone):
+        for tree in self.trees:
+            if self._distance(tree, view_cone) < self.reflected_distance and self._in_view(tree, view_cone):
+                tree.draw(light=True)
+
     def draw(self, view_cone):
         for tree in self.trees:
-            half_height = tree.height / 2.0
-            if view_cone.touches((tree.x, tree.ground_height + half_height, tree.z), half_height + tree.crown_radius):
-                tree.draw(light=math.dist((tree.x, tree.z), view_cone.eye[::2]) > self.light_model_distance)
+            if self._in_view(tree, view_cone):
+                tree.draw(light=self._distance(tree, view_cone) > self.light_model_distance)

@@ -2,6 +2,7 @@ import math
 
 from demos.retro_neons.flight import FlightCamera, FlightPath
 from lib.vector3 import Vector3
+from lib.easing import smoothstep
 
 
 class ScreenView:
@@ -271,20 +272,15 @@ class PulsingRetreat:
     def duration(self):
         return self.share_keys[-1][0]
 
-    @staticmethod
-    def _eased_progress(seconds, start, end):
-        progress = min(max((seconds - start) / (end - start), 0.0), 1.0)
-        return progress * progress * (3.0 - 2.0 * progress)
-
     def _share_of_view(self, seconds):
         for (start, start_share), (end, end_share) in zip(self.share_keys, self.share_keys[1:]):
             if seconds < end:
-                return start_share + (end_share - start_share) * self._eased_progress(seconds, start, end)
+                return start_share + (end_share - start_share) * smoothstep(start, end, seconds)
         return self.share_keys[-1][1]
 
     def eye_and_target(self, seconds):
         angle = math.radians(self.retreat_angle_degrees
-                             * self._eased_progress(seconds, self.retreat_start_seconds, self.duration))
+                             * smoothstep(self.retreat_start_seconds, self.duration, seconds))
         direction = (self.direction_from_screen * math.cos(angle) + self.sideways * math.sin(angle)).normalized()
         distance = self.screen_view.distance_filling(self._share_of_view(seconds), self.field_of_view,
                                                      self.view_aspect)

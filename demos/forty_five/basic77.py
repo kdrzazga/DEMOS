@@ -2,13 +2,13 @@ import os
 
 from OpenGL.GL import *
 
-from lib.flying_logo import ease_in_cubic, ease_out_cubic
 from lib.laser_line import PictureTexture
 from lib.picture_surface import PictureSurface
 from lib.speech_bubble import SpeechBubble
 from demos.forty_five.font import FONT_PATH
 from demos.forty_five.paths import COMMODORE_HISTORY_DIRECTORY
 from demos.forty_five.sound import load_sound
+from lib.easing import ease_in_cubic, ease_out_cubic
 
 BILL_GATES_IMAGE_PATH = os.path.join(COMMODORE_HISTORY_DIRECTORY, "bill.png")
 BASIC_LICENSE_SOUND_PATH = os.path.join(COMMODORE_HISTORY_DIRECTORY, "77basic.mp3")

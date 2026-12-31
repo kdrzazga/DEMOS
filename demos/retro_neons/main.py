@@ -15,6 +15,7 @@ from lib.pygame_demo import PygameDemo
 from lib.three_mirrors.mirror_renderer import MirrorRenderer, StencilLevel
 from lib.three_mirrors.screen_blur import ScreenBlur, ScreenRegion
 from lib.three_mirrors.reflection_governor import ReflectionGovernor
+from lib.drawing import draw_rectangle
 
 
 class Soundtrack:
@@ -204,12 +205,7 @@ class RetroNeonsShow:
         glLoadIdentity()
         red, green, blue, _ = self.city.sky
         glColor4f(red, green, blue, opacity)
-        glBegin(GL_QUADS)
-        glVertex2f(-1.0, -1.0)
-        glVertex2f(1.0, -1.0)
-        glVertex2f(1.0, 1.0)
-        glVertex2f(-1.0, 1.0)
-        glEnd()
+        draw_rectangle(-1.0, -1.0, 1.0, 1.0)
         glMatrixMode(GL_PROJECTION)
         glPopMatrix()
         glMatrixMode(GL_MODELVIEW)

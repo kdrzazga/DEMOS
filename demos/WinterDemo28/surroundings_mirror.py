@@ -61,7 +61,20 @@ class SurroundingsMirror:
         gluLookAt(*self.center, *(position + step for position, step in zip(self.center, forward)), *up)
         draw_surroundings()
 
-    def refresh(self, draw_surroundings):
+    def sees(self, face, place, radius):
+        offset = tuple(end - start for start, end in zip(self.center, place))
+        forward, _ = self.face_views[face]
+        ahead = sum(part * along for part, along in zip(offset, forward))
+        widest = max(abs(part) for part, along in zip(offset, forward) if along == 0.0)
+        return widest - ahead < radius * 1.5
+
+    def _faces_due(self, chosen_faces):
+        if self.complete and chosen_faces is not None:
+            return chosen_faces
+        count = self.faces_per_refresh if self.complete else len(self.face_views)
+        return [(self.next_face + step) % len(self.face_views) for step in range(count)]
+
+    def refresh(self, draw_surroundings, chosen_faces=None):
         previous_framebuffer = int(glGetIntegerv(GL_FRAMEBUFFER_BINDING))
         glPushAttrib(GL_VIEWPORT_BIT)
         glMatrixMode(GL_PROJECTION)
@@ -72,9 +85,10 @@ class SurroundingsMirror:
         glPushMatrix()
         glBindFramebuffer(GL_FRAMEBUFFER, self.framebuffer)
         glViewport(0, 0, self.size, self.size)
-        for _ in range(self.faces_per_refresh if self.complete else len(self.face_views)):
-            self._capture_face(self.next_face, draw_surroundings)
-            self.next_face = (self.next_face + 1) % len(self.face_views)
+        for face in self._faces_due(chosen_faces):
+            self.next_face = face
+            self._capture_face(face, draw_surroundings)
+            self.next_face = (face + 1) % len(self.face_views)
         self.complete = True
         glBindFramebuffer(GL_FRAMEBUFFER, previous_framebuffer)
         glMatrixMode(GL_PROJECTION)

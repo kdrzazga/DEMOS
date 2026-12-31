@@ -4,6 +4,8 @@ from OpenGL.GL import *
 
 from demos.WinterDemo26.ceiling_neon import CeilingNeon
 from lib.winter_demo.vector_math import ease
+from lib.display_list import new_display_list
+from lib.drawing import draw_rectangle
 
 
 class Hall:
@@ -535,12 +537,7 @@ class Hall:
         spring = self.opening_height - half
         glDisable(GL_LIGHTING)
         glColor3f(*self.opening_color)
-        glBegin(GL_QUADS)
-        glVertex3f(-half, 0.0, front)
-        glVertex3f(half, 0.0, front)
-        glVertex3f(half, spring, front)
-        glVertex3f(-half, spring, front)
-        glEnd()
+        draw_rectangle(-half, 0.0, half, spring, front)
         glBegin(GL_TRIANGLE_FAN)
         glVertex3f(0.0, spring, front)
         for step in range(17):
@@ -681,34 +678,32 @@ class Hall:
             glDisable(light)
 
     def _compile(self):
-        display_list = glGenLists(1)
-        glNewList(display_list, GL_COMPILE)
-        self._draw_floor()
-        self._draw_side_walls()
-        self._draw_end_wall(1.0)
-        self._draw_end_wall(-1.0)
-        self._draw_roof()
-        self._draw_chimney()
-        for center_z in self._arch_positions():
-            self._draw_arch(center_z)
-            self._draw_arch_corners(center_z)
-        self._draw_windows()
-        self._draw_stage()
-        self._draw_door()
-        glDisable(GL_LIGHTING)
-        self._draw_floor_planks()
-        glEnable(GL_LIGHTING)
-        self._draw_wall_bricks()
-        self._draw_stage_bricks()
-        self._draw_stage_opening()
-        self._draw_rails()
-        glDisable(GL_LIGHTING)
-        glLineWidth(self.outline_width)
-        for center_z in self._arch_positions():
-            self._draw_arch_outlines(center_z)
-        glLineWidth(1.0)
-        glEnable(GL_LIGHTING)
-        glEndList()
+        with new_display_list() as display_list:
+            self._draw_floor()
+            self._draw_side_walls()
+            self._draw_end_wall(1.0)
+            self._draw_end_wall(-1.0)
+            self._draw_roof()
+            self._draw_chimney()
+            for center_z in self._arch_positions():
+                self._draw_arch(center_z)
+                self._draw_arch_corners(center_z)
+            self._draw_windows()
+            self._draw_stage()
+            self._draw_door()
+            glDisable(GL_LIGHTING)
+            self._draw_floor_planks()
+            glEnable(GL_LIGHTING)
+            self._draw_wall_bricks()
+            self._draw_stage_bricks()
+            self._draw_stage_opening()
+            self._draw_rails()
+            glDisable(GL_LIGHTING)
+            glLineWidth(self.outline_width)
+            for center_z in self._arch_positions():
+                self._draw_arch_outlines(center_z)
+            glLineWidth(1.0)
+            glEnable(GL_LIGHTING)
         return display_list
 
     def draw(self, furnish=None):

@@ -3,6 +3,9 @@ import os
 import pygame
 from OpenGL.GL import *
 
+from lib.texture import create_texture
+from lib.drawing import draw_textured_rectangle
+
 _ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 
@@ -58,12 +61,7 @@ class TeamSlides:
 			self.isa_bottom = win_h // 2 - self.isa_h
 
 	def _new_texture(self):
-		tex = glGenTextures(1)
-		glBindTexture(GL_TEXTURE_2D, tex)
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR)
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR)
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE)
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE)
+		tex = create_texture(wrap=GL_CLAMP_TO_EDGE)
 		return tex
 
 	def _wrap(self, text):
@@ -134,12 +132,7 @@ class TeamSlides:
 		return surface
 
 	def _quad(self, x, y, w, h):
-		glBegin(GL_QUADS)
-		glTexCoord2f(0.0, 0.0); glVertex2f(x, y)
-		glTexCoord2f(1.0, 0.0); glVertex2f(x + w, y)
-		glTexCoord2f(1.0, 1.0); glVertex2f(x + w, y + h)
-		glTexCoord2f(0.0, 1.0); glVertex2f(x, y + h)
-		glEnd()
+		draw_textured_rectangle(x, y, x + w, y + h)
 
 	def draw(self, elapsed):
 		photo_tex, rows, local = self._current(elapsed)

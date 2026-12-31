@@ -3,6 +3,10 @@ import math
 import pygame
 from OpenGL.GL import *
 
+from lib.display_list import new_display_list
+from lib.texture import create_texture
+from lib.drawing import draw_textured_rectangle
+
 
 class City:
     def __init__(self, x, y, z, grid=(), spacing=0.0, name="City", sign_size=20, sign_side="east"):
@@ -149,12 +153,7 @@ class CityEntranceSign:
                          width=frame, border_radius=max(0, corner - rim))
         surface.blit(caption, caption.get_rect(center=outline.center))
         pixels = pygame.image.tobytes(surface, "RGBA", True)
-        texture_id = glGenTextures(1)
-        glBindTexture(GL_TEXTURE_2D, texture_id)
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR)
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR)
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE)
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE)
+        texture_id = create_texture(wrap=GL_CLAMP_TO_EDGE)
         glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, pixels)
         return texture_id, width
 
@@ -209,16 +208,7 @@ class CityEntranceSign:
         glAlphaFunc(GL_GREATER, 0.5)
         glBindTexture(GL_TEXTURE_2D, self.texture_id)
         glTexEnvf(GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, GL_REPLACE)
-        glBegin(GL_QUADS)
-        glTexCoord2f(0.0, 0.0)
-        glVertex3f(-half_width, bottom, 0.01)
-        glTexCoord2f(1.0, 0.0)
-        glVertex3f(half_width, bottom, 0.01)
-        glTexCoord2f(1.0, 1.0)
-        glVertex3f(half_width, top, 0.01)
-        glTexCoord2f(0.0, 1.0)
-        glVertex3f(-half_width, top, 0.01)
-        glEnd()
+        draw_textured_rectangle(-half_width, bottom, half_width, top, 0.01)
         glTexEnvf(GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, GL_MODULATE)
         glDisable(GL_ALPHA_TEST)
         glDisable(GL_TEXTURE_2D)
@@ -226,11 +216,9 @@ class CityEntranceSign:
         return -thickness
 
     def _compile(self):
-        display_list = glGenLists(1)
-        glNewList(display_list, GL_COMPILE)
-        board_back = self._draw_board()
-        self._draw_posts(board_back)
-        glEndList()
+        with new_display_list() as display_list:
+            board_back = self._draw_board()
+            self._draw_posts(board_back)
         return display_list
 
     def draw(self):

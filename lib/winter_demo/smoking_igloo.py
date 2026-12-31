@@ -17,6 +17,7 @@ class SmokingIgloo:
         self.ground_height = min(hills.surface_height(x + math.sin(angle) * self.radius, z + math.cos(angle) * self.radius)
                                  for angle in (step * math.tau / 12.0 for step in range(12)))
         self.smoke_height = 3.0 * self.igloo.base_radius
+        self.flames_distance = 22.0
         self.bonfire = Bonfire(0.0, 0.0, 0.0, scale=0.9, seed=seed, smoke_fade_height=self.smoke_height)
 
     def update(self, dt):
@@ -31,5 +32,8 @@ class SmokingIgloo:
         glRotatef(self.facing, 0.0, 1.0, 0.0)
         glScalef(self.size, self.size, self.size)
         self.igloo.draw(self.bonfire.glow_intensity())
-        self.bonfire.draw()
+        if math.dist((self.x, self.z), view_cone.eye[::2]) < self.flames_distance:
+            self.bonfire.draw()
+        else:
+            self.bonfire.draw_smoke()
         glPopMatrix()

@@ -32,6 +32,7 @@ class PygameDemo(BaseDemo):
 
         pygame.init()
         pygame.mouse.set_visible(False)
+        self.configure_window()
         flags = 0
         if opengl:
             flags |= DOUBLEBUF | OPENGL
@@ -62,7 +63,20 @@ class PygameDemo(BaseDemo):
         if self.paused:
             self.on_pause()
 
+    @property
+    def delta_seconds(self):
+        return self.clock.get_time() / 1000.0
+
     # ---- template hooks -------------------------------------------------
+    def configure_window(self):
+        pass
+
+    def on_mouse_down(self, event):
+        pass
+
+    def finish(self):
+        pass
+
     def setup(self):
         """One-time GL state and resource loading. Override."""
 
@@ -135,6 +149,7 @@ class PygameDemo(BaseDemo):
                 self.step()
             pygame.display.flip()
             self.clock.tick(self.fps)
+        self.finish()
         pygame.quit()
 
     def _process_events(self):
@@ -143,6 +158,7 @@ class PygameDemo(BaseDemo):
                 self.running = False
             elif event.type == MOUSEBUTTONDOWN:
                 self.trigger()
+                self.on_mouse_down(event)
             elif event.type in (KEYDOWN, KEYUP) and not self.shortcuts_enabled():
                 continue
             else:

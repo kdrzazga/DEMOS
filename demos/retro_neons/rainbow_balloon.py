@@ -8,11 +8,8 @@ from OpenGL.GL import *
 from demos.retro_neons.butterfly_model import Mesh
 from lib.urban.neon.textures import GlTexture
 from lib.vector3 import Vector3
-
-
-def eased(progress):
-    progress = min(max(progress, 0.0), 1.0)
-    return progress * progress * (3.0 - 2.0 * progress)
+from lib.easing import ease
+from lib.drawing import glow_disc
 
 
 class BalloonSprite:
@@ -235,7 +232,7 @@ class BalloonFlight:
     def position(self, seconds):
         seconds = max(seconds, 0.0)
         leaving = self.start + self.wall_normal * (self.leaving_speed * seconds)
-        joined_share = eased(seconds / self.joining_seconds)
+        joined_share = ease(seconds / self.joining_seconds)
         return leaving + (self._on_circle(seconds) - leaving) * joined_share
 
     @property
@@ -246,7 +243,7 @@ class BalloonFlight:
         return self.start_angle + 2.0 * math.pi * seconds / self.seconds_per_circle
 
     def _rise(self, seconds):
-        return self.climb_for_company * eased((seconds - self.company_seconds) / self.climbing_seconds)
+        return self.climb_for_company * ease((seconds - self.company_seconds) / self.climbing_seconds)
 
     def _on_circle(self, seconds):
         angle = self.angle(seconds)
@@ -289,14 +286,7 @@ class Halo:
         glEnable(GL_BLEND)
         glBlendFunc(GL_SRC_ALPHA, GL_ONE)
         glDepthMask(GL_FALSE)
-        glBegin(GL_TRIANGLE_FAN)
-        glColor4f(*color, self.strength * freedom)
-        glVertex3f(*middle)
-        glColor4f(*color, 0.0)
-        for index in range(self.slice_count + 1):
-            angle = 2.0 * math.pi * index / self.slice_count
-            glVertex3f(*(middle + right * (math.cos(angle) * radius) + up * (math.sin(angle) * radius)))
-        glEnd()
+        glow_disc(middle, radius, color, self.strength * freedom, color, right, up, self.slice_count)
         glDepthMask(GL_TRUE)
         glDisable(GL_BLEND)
 
@@ -383,16 +373,16 @@ class RainbowBalloon:
         bottom_left, bottom_right, _, top_left = self.sign.picture_corners()
         page_width = (bottom_right - bottom_left).length() * self.page.column_width / self.page_size[0]
         page_height = (top_left - bottom_left).length() * self.page.row_height / self.page_size[1]
-        grown = eased(self.flight_seconds / self.growing_seconds)
+        grown = ease(self.flight_seconds / self.growing_seconds)
         full = self.full_height / self.sprite.row_count
         width = page_width + (full - page_width) * grown
         height = page_height + (full - page_height) * grown
-        inflated = self.flat_depth_share + (1.0 - self.flat_depth_share) * eased(self.flight_seconds
+        inflated = self.flat_depth_share + (1.0 - self.flat_depth_share) * ease(self.flight_seconds
                                                                                 / self.inflating_seconds)
         return width, height, width * inflated
 
     def placement_matrix(self):
-        spin = 2.0 * math.pi * self.flight_seconds / self.seconds_per_spin * eased(self.flight_seconds / 3.0)
+        spin = 2.0 * math.pi * self.flight_seconds / self.seconds_per_spin * ease(self.flight_seconds / 3.0)
         image_right = (self.sign.across * -1.0).normalized()
         facing = self.sign.facing
         right = image_right * math.cos(spin) + facing * math.sin(spin)
@@ -411,7 +401,7 @@ class RainbowBalloon:
         glTexEnvi(GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, GL_MODULATE)
         if self.flying:
             self.halo.draw(self.position, self.height, self.rainbow.color,
-                           eased(self.flight_seconds / self.growing_seconds), camera)
+                           ease(self.flight_seconds / self.growing_seconds), camera)
         glDisable(GL_BLEND)
         glPushMatrix()
         glMultMatrixf(self.placement_matrix())

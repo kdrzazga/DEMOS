@@ -2,40 +2,16 @@ import math
 
 import pygame
 from OpenGL.GL import (
-    GL_BLEND,
-    GL_MODELVIEW,
-    GL_NEAREST,
-    GL_ONE_MINUS_SRC_ALPHA,
-    GL_PROJECTION,
-    GL_QUADS,
-    GL_RGBA,
-    GL_SRC_ALPHA,
-    GL_TEXTURE_2D,
-    GL_TEXTURE_MAG_FILTER,
-    GL_TEXTURE_MIN_FILTER,
-    GL_UNSIGNED_BYTE,
-    glBegin,
-    glBindTexture,
-    glBlendFunc,
-    glColor3f,
-    glDepthMask,
-    glDisable,
-    glEnable,
-    glEnd,
-    glGenTextures,
-    glLoadIdentity,
-    glMatrixMode,
-    glRotatef,
-    glTexCoord2f,
-    glTexImage2D,
-    glTexParameteri,
-    glTranslatef,
-    glVertex3f,
+    GL_BLEND, GL_MODELVIEW, GL_NEAREST, GL_ONE_MINUS_SRC_ALPHA, GL_PROJECTION, GL_RGBA, GL_SRC_ALPHA,
+    GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_TEXTURE_MIN_FILTER, GL_UNSIGNED_BYTE, glBindTexture, glBlendFunc,
+    glColor3f, glDepthMask, glDisable, glEnable, glGenTextures, glLoadIdentity, glMatrixMode, glRotatef,
+    glTexImage2D, glTexParameteri, glTranslatef,
 )
 from OpenGL.GLU import gluPerspective
 
 from lib.globals import Constants
 from demos.petscii.files.petscii.asian import Asian
+from lib.drawing import draw_textured_rectangle
 
 
 class AsianAnimation:
@@ -236,12 +212,7 @@ class AsianAnimation:
         glDepthMask(False)
         glColor3f(1.0, 1.0, 1.0)
         glBindTexture(GL_TEXTURE_2D, self.texture)
-        glBegin(GL_QUADS)
-        glTexCoord2f(0, 0); glVertex3f(-self.half_width, self.half_height, 0.0)
-        glTexCoord2f(1, 0); glVertex3f(self.half_width, self.half_height, 0.0)
-        glTexCoord2f(1, 1); glVertex3f(self.half_width, -self.half_height, 0.0)
-        glTexCoord2f(0, 1); glVertex3f(-self.half_width, -self.half_height, 0.0)
-        glEnd()
+        draw_textured_rectangle(-self.half_width, self.half_height, self.half_width, -self.half_height)
         glDepthMask(True)
         glDisable(GL_BLEND)
 

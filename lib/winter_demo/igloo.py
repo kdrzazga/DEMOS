@@ -2,6 +2,7 @@ import math
 from OpenGL.GL import *
 
 from lib.winter_demo.vector_math import clamp01, ease, lerp
+from lib.display_list import new_display_list
 
 
 class Igloo:
@@ -81,43 +82,41 @@ class Igloo:
     def _compile(self):
         dome_blocks = self._dome_blocks()
         tunnel_blocks = self._tunnel_blocks()
-        display_list = glGenLists(1)
-        glNewList(display_list, GL_COMPILE)
+        with new_display_list() as display_list:
 
-        glColor3f(*self.block_color)
-        glBegin(GL_QUADS)
-        for corners in dome_blocks:
-            for point in corners:
-                glNormal3f(*self._sphere_normal(point))
-                glVertex3f(*point)
-        for corners in tunnel_blocks:
-            for point in corners:
-                glNormal3f(*self._axis_normal(point))
-                glVertex3f(*point)
-        glEnd()
-
-        glColor3f(*self.inner_color)
-        glBegin(GL_QUADS)
-        for corners in dome_blocks:
-            for point in corners:
-                normal = self._sphere_normal(point)
-                glNormal3f(-normal[0], -normal[1], -normal[2])
-                glVertex3f(point[0] * self.inner_scale, point[1] * self.inner_scale, point[2] * self.inner_scale)
-        glEnd()
-
-        glDisable(GL_LIGHTING)
-        glLineWidth(1.3)
-        glColor3f(*self.outline_color)
-        outline_scale = 1.006
-        for corners in dome_blocks + tunnel_blocks:
-            glBegin(GL_LINE_LOOP)
-            for point in corners:
-                glVertex3f(point[0] * outline_scale, point[1] * outline_scale, point[2] * outline_scale)
+            glColor3f(*self.block_color)
+            glBegin(GL_QUADS)
+            for corners in dome_blocks:
+                for point in corners:
+                    glNormal3f(*self._sphere_normal(point))
+                    glVertex3f(*point)
+            for corners in tunnel_blocks:
+                for point in corners:
+                    glNormal3f(*self._axis_normal(point))
+                    glVertex3f(*point)
             glEnd()
 
-        glEnable(GL_LIGHTING)
+            glColor3f(*self.inner_color)
+            glBegin(GL_QUADS)
+            for corners in dome_blocks:
+                for point in corners:
+                    normal = self._sphere_normal(point)
+                    glNormal3f(-normal[0], -normal[1], -normal[2])
+                    glVertex3f(point[0] * self.inner_scale, point[1] * self.inner_scale, point[2] * self.inner_scale)
+            glEnd()
 
-        glEndList()
+            glDisable(GL_LIGHTING)
+            glLineWidth(1.3)
+            glColor3f(*self.outline_color)
+            outline_scale = 1.006
+            for corners in dome_blocks + tunnel_blocks:
+                glBegin(GL_LINE_LOOP)
+                for point in corners:
+                    glVertex3f(point[0] * outline_scale, point[1] * outline_scale, point[2] * outline_scale)
+                glEnd()
+
+            glEnable(GL_LIGHTING)
+
         return display_list
 
     def _draw_doorway(self, glow):

@@ -17,9 +17,10 @@ from demos.amiga.cdtv.rock import Rock
 from demos.amiga.common import glsl
 from demos.amiga.common.disc import Disc, DiscLook
 from demos.amiga.common.extruded_glyphs import ExtrudedGlyphRenderer, GlyphMaterial
-from demos.amiga.common.gl_util import ShaderProgram, rotate_y, rotate_z, translate, unit_quad_mesh
+from demos.amiga.common.gl_util import rotate_y, rotate_z, translate, unit_quad_mesh
 from demos.amiga.common.glyphs import RoundedGlyphPainter, SpriteFactory
 from demos.amiga.common.intro_window import IntroWindow
+from lib.shader import ShaderProgram
 
 RESOURCES_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "resources")
 

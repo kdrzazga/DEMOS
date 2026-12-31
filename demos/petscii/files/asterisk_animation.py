@@ -4,44 +4,16 @@ import random
 import pygame
 from pygame.locals import KEYDOWN, K_ESCAPE, QUIT
 from OpenGL.GL import (
-    GL_BLEND,
-    GL_COLOR_BUFFER_BIT,
-    GL_DEPTH_BUFFER_BIT,
-    GL_DEPTH_TEST,
-    GL_LINEAR,
-    GL_MODELVIEW,
-    GL_ONE_MINUS_SRC_ALPHA,
-    GL_PROJECTION,
-    GL_QUADS,
-    GL_RGBA,
-    GL_SRC_ALPHA,
-    GL_TEXTURE_2D,
-    GL_TEXTURE_MAG_FILTER,
-    GL_TEXTURE_MIN_FILTER,
-    GL_UNSIGNED_BYTE,
-    glBegin,
-    glBindTexture,
-    glBlendFunc,
-    glClear,
-    glColor4f,
-    glDisable,
-    glEnable,
-    glEnd,
-    glGenTextures,
-    glLoadIdentity,
-    glMatrixMode,
-    glOrtho,
-    glPopMatrix,
-    glPushMatrix,
-    glRotatef,
-    glTexCoord2f,
-    glTexImage2D,
-    glTexParameteri,
-    glTranslatef,
-    glVertex2f,
+    GL_BLEND, GL_COLOR_BUFFER_BIT, GL_DEPTH_BUFFER_BIT, GL_DEPTH_TEST, GL_MODELVIEW, GL_ONE_MINUS_SRC_ALPHA,
+    GL_PROJECTION, GL_RGBA, GL_SRC_ALPHA, GL_TEXTURE_2D, GL_UNSIGNED_BYTE, glBindTexture, glBlendFunc, glClear,
+    glColor4f, glDisable, glEnable, glLoadIdentity, glMatrixMode, glOrtho, glPopMatrix, glPushMatrix,
+    glRotatef, glTexImage2D, glTranslatef,
 )
 
 from lib.globals import Constants
+from lib.texture import create_texture
+from lib.easing import ease_in_cubic, ease_out_cubic, smooth_curve
+from lib.drawing import draw_textured_rectangle
 
 
 class _Speck:
@@ -138,7 +110,7 @@ class AsteriskAnimation:
         x_start = self.width + self._half_width(self.z_far)
         x_stop = self.entrance_stop_x
         for progress in self._phase(self.entrance_seconds):
-            self.x = self._lerp(x_start, x_stop, self._ease_out(progress))
+            self.x = self._lerp(x_start, x_stop, ease_out_cubic(progress))
             if not self._present():
                 return
         self.x = x_stop
@@ -149,7 +121,7 @@ class AsteriskAnimation:
         # in: z from wherever we are (10) to the front (1), holding position
         z_from = self.z
         for progress in self._phase(self.zoom_in_seconds):
-            self.z = self._lerp(z_from, self.z_front, self._smoothstep(progress))
+            self.z = self._lerp(z_from, self.z_front, smooth_curve(progress))
             if not self._present():
                 return
         self.z = self.z_front
@@ -164,7 +136,7 @@ class AsteriskAnimation:
         # out: back to z = 3 and home to the screen centre
         x_from = self.x
         for progress in self._phase(self.zoom_out_seconds):
-            eased = self._smoothstep(progress)
+            eased = smooth_curve(progress)
             self.z = self._lerp(self.z_front, self.z_mid, eased)
             self.x = self._lerp(x_from, self.center_x, eased)
             self.y = self.center_y
@@ -203,7 +175,7 @@ class AsteriskAnimation:
         frame = 0
         while self.running and frame < safety:
             if self.leader_visible:
-                eased = self._ease_in(min(1.0, frame / lead_frames))
+                eased = ease_in_cubic(min(1.0, frame / lead_frames))
                 self.x = self._lerp(lead_from_x, lead_to_x, eased)
                 if self.x < -self._half_width(self.z):
                     self.leader_visible = False
@@ -328,12 +300,7 @@ class AsteriskAnimation:
         if angle:
             glRotatef(angle, 0.0, 0.0, 1.0)
         glColor4f(1.0, 1.0, 1.0, alpha)
-        glBegin(GL_QUADS)
-        glTexCoord2f(0, 0); glVertex2f(-half_w, -half_h)
-        glTexCoord2f(1, 0); glVertex2f(half_w, -half_h)
-        glTexCoord2f(1, 1); glVertex2f(half_w, half_h)
-        glTexCoord2f(0, 1); glVertex2f(-half_w, half_h)
-        glEnd()
+        draw_textured_rectangle(-half_w, -half_h, half_w, half_h)
         glPopMatrix()
 
     def _build_glyph_texture(self, glyph_pixels):
@@ -345,10 +312,7 @@ class AsteriskAnimation:
         data = pygame.image.tobytes(surface, "RGBA")
         width, height = surface.get_size()
 
-        texture = glGenTextures(1)
-        glBindTexture(GL_TEXTURE_2D, texture)
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR)
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR)
+        texture = create_texture()
         glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, width, height, 0,
                      GL_RGBA, GL_UNSIGNED_BYTE, data)
         return width / height, texture
@@ -357,18 +321,6 @@ class AsteriskAnimation:
     @staticmethod
     def _lerp(a, b, t):
         return a + (b - a) * t
-
-    @staticmethod
-    def _ease_out(t):
-        return 1.0 - (1.0 - t) ** 3
-
-    @staticmethod
-    def _ease_in(t):
-        return t * t * t
-
-    @staticmethod
-    def _smoothstep(t):
-        return t * t * (3.0 - 2.0 * t)
 
     @staticmethod
     def _clamp(value, low, high):

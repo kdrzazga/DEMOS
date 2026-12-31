@@ -1,7 +1,8 @@
 from OpenGL.GL import *
 
-from lib.pixelove_ole.geometry import mix, shade
+from lib.pixelove_ole.geometry import shade
 from lib.pixelove_ole.part import LogoPart
+from lib.easing import mix
 
 
 class NeonFloor(LogoPart):

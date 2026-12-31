@@ -8,7 +8,7 @@ from OpenGL.GL import (
 
 from lib.demo_phases import CameraInterpolationHelper, GeoPoint, Light, DemoPhase, PhaseStepSequencer
 from demos.retrosfera10.models.brzeg import Brzeg
-from demos.retrosfera10.models.townhall import Vector3
+from lib.vector3 import Vector3
 
 
 class BrzegTimeline:

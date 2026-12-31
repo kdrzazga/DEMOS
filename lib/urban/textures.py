@@ -4,6 +4,8 @@ import pygame
 from OpenGL.GL import *
 from OpenGL.GLU import *
 
+from lib.texture import create_texture
+
 
 class TextureFactory:
     def __init__(self, seed=3):
@@ -12,13 +14,8 @@ class TextureFactory:
     def upload(self, surface, repeat=True):
         width, height = surface.get_size()
         pixels = pygame.image.tobytes(surface, "RGBA", True)
-        texture = glGenTextures(1)
         wrap = GL_REPEAT if repeat else GL_CLAMP_TO_EDGE
-        glBindTexture(GL_TEXTURE_2D, texture)
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, wrap)
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, wrap)
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR)
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR)
+        texture = create_texture(GL_LINEAR_MIPMAP_LINEAR, wrap=wrap)
         gluBuild2DMipmaps(GL_TEXTURE_2D, GL_RGBA, width, height, GL_RGBA, GL_UNSIGNED_BYTE, pixels)
         glBindTexture(GL_TEXTURE_2D, 0)
         return texture

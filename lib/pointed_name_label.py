@@ -2,6 +2,9 @@ import pygame
 from OpenGL.GL import *
 from OpenGL.GLU import gluProject
 
+from lib.texture import create_texture
+from lib.drawing import draw_textured_rectangle
+
 
 class OutlinedTextTexture:
 
@@ -36,12 +39,7 @@ class OutlinedTextTexture:
 	def _upload_surface_as_texture(surface):
 		width, height = surface.get_size()
 		rgba_bytes_top_row_first = pygame.image.tobytes(surface, "RGBA", False)
-		texture_id = glGenTextures(1)
-		glBindTexture(GL_TEXTURE_2D, texture_id)
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST)
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST)
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE)
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE)
+		texture_id = create_texture(GL_NEAREST, GL_NEAREST, GL_CLAMP_TO_EDGE)
 		glPixelStorei(GL_UNPACK_ALIGNMENT, 1)
 		glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE,
 		             rgba_bytes_top_row_first)
@@ -52,16 +50,7 @@ class OutlinedTextTexture:
 		glEnable(GL_TEXTURE_2D)
 		glBindTexture(GL_TEXTURE_2D, self.texture_id)
 		glColor4f(1.0, 1.0, 1.0, opacity)
-		glBegin(GL_QUADS)
-		glTexCoord2f(0.0, 0.0)
-		glVertex2f(left_x, top_y)
-		glTexCoord2f(1.0, 0.0)
-		glVertex2f(left_x + self.pixel_width, top_y)
-		glTexCoord2f(1.0, 1.0)
-		glVertex2f(left_x + self.pixel_width, top_y + self.pixel_height)
-		glTexCoord2f(0.0, 1.0)
-		glVertex2f(left_x, top_y + self.pixel_height)
-		glEnd()
+		draw_textured_rectangle(left_x, top_y, left_x + self.pixel_width, top_y + self.pixel_height)
 		glDisable(GL_TEXTURE_2D)
 
 	def destroy(self):

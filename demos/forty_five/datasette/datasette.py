@@ -25,6 +25,7 @@ from demos.forty_five.datasette.datasette_parts import (ButtonEject, ButtonFastF
                                                         LABEL_INK,
                                                         TapeCounter)
 from lib.geometry import color, image_texture, textured_quad, upload_texture
+from lib.display_list import new_display_list
 
 
 class Datasette:
@@ -182,14 +183,12 @@ class Datasette:
 		self._bottom_label_texture, self._bottom_label_aspect = image_texture(self.bottom_label_image)
 		self._textures = [self._nameplate_texture, self._labels_texture, self._bottom_label_texture]
 
-		self._display_list = glGenLists(1)
-		glNewList(self._display_list, GL_COMPILE)
-		self._draw_shell()
-		self._draw_top()
-		self._draw_bottom()
-		self._draw_bottom_label()
-		self._draw_nameplate_and_labels()
-		glEndList()
+		with new_display_list() as self._display_list:
+			self._draw_shell()
+			self._draw_top()
+			self._draw_bottom()
+			self._draw_bottom_label()
+			self._draw_nameplate_and_labels()
 
 	def _make_nameplate_texture(self):
 		x0, x1, z0, z1 = self.nameplate_rect

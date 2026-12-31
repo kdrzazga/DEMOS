@@ -1,6 +1,8 @@
 import pygame
 from OpenGL.GL import *
 
+from lib.texture import create_texture
+
 
 class TypedText:
     def __init__(self, text, ink_left, ink_top):
@@ -43,11 +45,7 @@ class TypedText:
         if self.texture is not None:
             return
         surface = self.render(pygame.display.get_surface().get_size())
-        self.texture = glGenTextures(1)
-        glBindTexture(GL_TEXTURE_2D, self.texture)
-        for setting, value in ((GL_TEXTURE_MIN_FILTER, GL_NEAREST), (GL_TEXTURE_MAG_FILTER, GL_NEAREST),
-                               (GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE), (GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE)):
-            glTexParameteri(GL_TEXTURE_2D, setting, value)
+        self.texture = create_texture(GL_NEAREST, GL_NEAREST, GL_CLAMP_TO_EDGE)
         glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, *self.size, 0, GL_RGBA, GL_UNSIGNED_BYTE,
                      pygame.image.tobytes(surface, "RGBA"))
         glBindTexture(GL_TEXTURE_2D, 0)

@@ -6,7 +6,7 @@ from OpenGL.GL import *
 
 from lib.animals.dragon import Sculptor, catmull_rom, mottling, normalized, surface_normals, unit_or_fallback
 from lib.animals.shark import hermite_profile
-from lib.fantasy.anatomy import HairGrower, MuscleRelief, Speech, smoothstep
+from lib.fantasy.anatomy import HairGrower, MuscleRelief, Speech
 from lib.fantasy.fireballs import Fireballs, ThrowingTarget
 from lib.fantasy.gpu_mesh import Sway, SwiftFigure
 from lib.fantasy.human_head import mixed
@@ -14,6 +14,9 @@ from lib.fantasy.human_limbs import HumanLimbs
 from lib.fantasy.physique import ArmRelief, BaggyFolds, HairLock, PazureHead, TorsoDetail
 from lib.fantasy.rig import Choreography, LabeledMesh, Skin, biped_skeleton, jaw_bone, mirrored, side_name, sided
 from lib.fantasy.sculpting import tuft_cloud
+from lib.array_easing import ease
+from lib.fantasy.figure import Figure, FigureModel
+from lib.mesh_drawing import lit_mesh_arrays
 
 
 class FireballThrow(Choreography):
@@ -68,7 +71,7 @@ class FireballThrow(Choreography):
         self.add(0.5, self.crouch(), position)
 
 
-class PazureModel(HumanLimbs):
+class PazureModel(HumanLimbs, FigureModel):
 
     def __init__(self, seed=13):
         self.generator = numpy.random.default_rng(seed)
@@ -168,11 +171,8 @@ class PazureModel(HumanLimbs):
         self.hair_along = []
         self.hair_phases = []
         self.hair, self.hair_bones = self.built(self.build_hair, ("head",))
-        self.hair_along = numpy.concatenate(self.hair_along).astype(numpy.float32)
-        self.hair_phases = numpy.concatenate(self.hair_phases).astype(numpy.float32)
-        heights = numpy.concatenate([part[0][:, 1] for part in (self.body, self.clothes, self.hair)])
-        self.bottom = float(heights.min())
-        self.total_height = float(heights.max()) - self.bottom
+        self.join_hair()
+        self.measure(self.body, self.clothes, self.hair)
 
     def build_skeleton(self):
         radii = {"pelvis": 0.17, "chest": 0.17, "head": 0.09, "upper_arm": 0.05, "forearm": 0.05, "hand": 0.04,
@@ -191,19 +191,11 @@ class PazureModel(HumanLimbs):
     def use_bones(self, *names):
         self.mesh.bone_group = names
 
-    def built(self, builder, group=("pelvis",)):
-        self.mesh = LabeledMesh()
-        self.mesh.bone_group = group
-        self.sculptor.mesh = self.mesh
-        builder()
-        arrays = self.mesh.arrays()
-        return arrays, self.mesh.bone_labels(self.skeleton, arrays[0])
-
     def chest_hair_density(self, positions):
         x, y, z = positions[:, 0], positions[:, 1], positions[:, 2]
-        chest = ((1.0 - smoothstep((numpy.abs(x) - 0.06) / 0.08)) * smoothstep((y - 1.2) / 0.06)
-                 * (1.0 - smoothstep((y - 1.43) / 0.04)) * (z > 0.06))
-        trail = (1.0 - smoothstep(numpy.abs(x) / 0.025)) * smoothstep((y - 1.02) / 0.04) * (y < 1.25) * (z > 0.06)
+        chest = ((1.0 - ease((numpy.abs(x) - 0.06) / 0.08)) * ease((y - 1.2) / 0.06)
+                 * (1.0 - ease((y - 1.43) / 0.04)) * (z > 0.06))
+        trail = (1.0 - ease(numpy.abs(x) / 0.025)) * ease((y - 1.02) / 0.04) * (y < 1.25) * (z > 0.06)
         return chest, trail
 
     def shade_chest_hair(self, part):
@@ -249,7 +241,7 @@ class PazureModel(HumanLimbs):
             across, height = side * self.nipple_place[0], self.nipple_place[1]
             offset = numpy.hypot(positions[:, 0] - across, positions[:, 1] - height)
             offset = numpy.where(positions[:, 2] > 0.0, offset, 1.0)
-            areola = 0.85 * (1.0 - smoothstep((offset - 0.0095) / 0.0045))
+            areola = 0.85 * (1.0 - ease((offset - 0.0095) / 0.0045))
             colors = mixed(colors, self.nipple, areola)
             nearest = int(offset.argmin())
             self.sculptor.ellipsoid(positions[nearest] + normals[nearest] * 0.0005, normals[nearest], 0.0035, 0.0036,
@@ -302,11 +294,11 @@ class PazureModel(HumanLimbs):
         around = numpy.linspace(0.0, 2.0 * math.pi, 73)[None, :]
         half_width, half_height = self.ear_size
         upward, backward = numpy.sin(around), numpy.cos(around)
-        narrowing = 1.0 - 0.34 * smoothstep(-upward) + 0.08 * smoothstep(upward)
-        attached = smoothstep((backward + 0.75) / 0.45)
+        narrowing = 1.0 - 0.34 * ease(-upward) + 0.08 * ease(upward)
+        attached = ease((backward + 0.75) / 0.45)
         helix = numpy.exp(-((reach - 0.90) / 0.085) ** 2) * (0.25 + 0.75 * attached) * (
-                1.0 - 0.75 * smoothstep((-upward - 0.55) / 0.3))
-        antihelix = numpy.exp(-((reach - 0.58) / 0.11) ** 2) * smoothstep((backward + 0.35) / 0.6)
+                1.0 - 0.75 * ease((-upward - 0.55) / 0.3))
+        antihelix = numpy.exp(-((reach - 0.58) / 0.11) ** 2) * ease((backward + 0.35) / 0.6)
         concha = numpy.exp(-(reach / 0.36) ** 2)
         tragus = numpy.exp(-((reach - 0.48) / 0.14) ** 2) * numpy.exp(-(((around - math.pi) / 0.35) ** 2))
         lift = 0.0050 * helix + 0.0036 * antihelix + 0.0045 * tragus - 0.0075 * concha
@@ -341,8 +333,8 @@ class PazureModel(HumanLimbs):
         surface = relief.surface.reshape(-1, 3)
         normals = numpy.asarray(self.mesh.normals[chunk], dtype=numpy.float64).reshape(-1, 3)
         progress = numpy.repeat(relief.progress(len(relief.surface)), relief.surface.shape[1])
-        density = (smoothstep((progress - 0.56) / 0.12) * smoothstep((0.97 - progress) / 0.05)
-                   * smoothstep((normals[:, 0] * side + 0.35) / 0.7))
+        density = (ease((progress - 0.56) / 0.12) * ease((0.97 - progress) / 0.05)
+                   * ease((normals[:, 0] * side + 0.35) / 0.7))
         count = self.forearm_hair_count
         chosen = generator.choice(len(surface), count, p=density / density.sum())
         outward = normals[chosen]
@@ -396,7 +388,7 @@ class PazureModel(HumanLimbs):
         folds.surface = folds.surface[:90]
         for shift in (0.0, 0.05):
             self.stitch(folds, numpy.linspace(0.16, 0.80, 90),
-                        0.17 + shift * 0.6 - 0.17 * smoothstep((numpy.linspace(0.0, 1.0, 90) - 0.6) / 0.4))
+                        0.17 + shift * 0.6 - 0.17 * ease((numpy.linspace(0.0, 1.0, 90) - 0.6) / 0.4))
         for side in (1.0, -1.0):
             slant = numpy.linspace(0.0, 1.0, 70)
             for shift in (0.0, 0.05):
@@ -411,8 +403,8 @@ class PazureModel(HumanLimbs):
         right, left = self.skeleton.index["thigh_r"], self.skeleton.index["thigh_l"]
         labels[:self.hips_count] = numpy.where(lateral >= 0.0, right, left)
         overrides[:self.hips_count] = (
-                self.hips_leg_share * smoothstep((self.hips_leg_start - positions[:, 1]) / self.hips_leg_fade)
-                * smoothstep(numpy.abs(lateral) / self.hips_leg_seam))
+                self.hips_leg_share * ease((self.hips_leg_start - positions[:, 1]) / self.hips_leg_fade)
+                * ease(numpy.abs(lateral) / self.hips_leg_seam))
 
     def belt_point(self, angle, lift, height):
         width, depth = self.belt_radii
@@ -525,7 +517,7 @@ class PazureModel(HumanLimbs):
             self.add_lock(self.mustache_lock, root + (points - root) * 0.55, 0.0011)
 
 
-class Pazure(SwiftFigure):
+class Pazure(SwiftFigure, Figure):
 
     def __init__(self, height, model=None):
         self.model = model or PazureModel()
@@ -622,13 +614,6 @@ class Pazure(SwiftFigure):
         amount = self.hair_sway * along ** 1.5
         return Sway(self.hair_skin, ((0, amount, offset), (2, 0.6 * amount, offset + math.pi / 2.0)))
 
-    def scale(self):
-        return self.height / self.model.total_height
-
-    def focus(self):
-        forward = self.advance * self.scale()
-        return self.position[0] + forward * math.sin(self.yaw), self.position[2] + forward * math.cos(self.yaw)
-
     def render(self):
         scale = self.scale()
         glPushMatrix()
@@ -645,19 +630,14 @@ class Pazure(SwiftFigure):
         glLightModeli(GL_LIGHT_MODEL_COLOR_CONTROL, GL_SEPARATE_SPECULAR_COLOR)
         glMaterialfv(GL_FRONT_AND_BACK, GL_SPECULAR, self.skin_specular)
         glMaterialf(GL_FRONT_AND_BACK, GL_SHININESS, self.skin_shininess)
-        glEnableClientState(GL_VERTEX_ARRAY)
-        glEnableClientState(GL_NORMAL_ARRAY)
-        glEnableClientState(GL_COLOR_ARRAY)
-        glPushMatrix()
-        glTranslatef(0.0, -self.ground, 0.0)
-        self.draw(*self.body_skin.arrays())
-        self.draw(*self.clothes_skin.arrays())
-        self.draw(*self.hair_skin.arrays())
-        glPopMatrix()
-        self.target.render()
-        glDisableClientState(GL_COLOR_ARRAY)
-        glDisableClientState(GL_NORMAL_ARRAY)
-        glDisableClientState(GL_VERTEX_ARRAY)
+        with lit_mesh_arrays():
+            glPushMatrix()
+            glTranslatef(0.0, -self.ground, 0.0)
+            self.draw(*self.body_skin.arrays())
+            self.draw(*self.clothes_skin.arrays())
+            self.draw(*self.hair_skin.arrays())
+            glPopMatrix()
+            self.target.render()
         self.fireballs.render(held)
         glPopAttrib()
         glPopMatrix()

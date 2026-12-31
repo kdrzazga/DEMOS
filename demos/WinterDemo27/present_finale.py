@@ -4,8 +4,8 @@ from demos.WinterDemo27.closing_words import ClosingWords
 from demos.WinterDemo27.greeting_candy import GreetingCandy
 from demos.WinterDemo27.held_candy_cane import HeldCandyCane
 from demos.WinterDemo27.lifted_lollipop import LiftedLollipop
-from demos.WinterDemo27.pulled_ribbon import PulledRibbon
 from demos.WinterDemo27.sweet_burst import Obstacle, SweetBurst
+from lib.winter_demo.pulled_ribbon import PulledRibbon
 from lib.winter_demo.vector_math import ease
 
 

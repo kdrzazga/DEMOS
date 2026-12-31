@@ -3,21 +3,16 @@ import math
 import pygame
 from OpenGL.GL import (
     GL_CLAMP_TO_EDGE,
-    GL_LINEAR,
     GL_LINEAR_MIPMAP_LINEAR,
     GL_REPEAT,
     GL_RGBA,
     GL_TEXTURE_2D,
-    GL_TEXTURE_MAG_FILTER,
-    GL_TEXTURE_MIN_FILTER,
-    GL_TEXTURE_WRAP_S,
-    GL_TEXTURE_WRAP_T,
     GL_UNSIGNED_BYTE,
     glBindTexture,
-    glGenTextures,
-    glTexParameteri,
 )
 from OpenGL.GLU import gluBuild2DMipmaps
+
+from lib.texture import create_texture
 
 
 class GlTexture:
@@ -26,12 +21,7 @@ class GlTexture:
         width, height = surface.get_size()
         pixels = pygame.image.tobytes(surface, "RGBA", True)
         wrap = GL_REPEAT if repeating else GL_CLAMP_TO_EDGE
-        self.texture_id = glGenTextures(1)
-        glBindTexture(GL_TEXTURE_2D, self.texture_id)
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, wrap)
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, wrap)
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR)
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR)
+        self.texture_id = create_texture(GL_LINEAR_MIPMAP_LINEAR, wrap=wrap)
         gluBuild2DMipmaps(GL_TEXTURE_2D, GL_RGBA, width, height, GL_RGBA, GL_UNSIGNED_BYTE, pixels)
 
     def bind(self):

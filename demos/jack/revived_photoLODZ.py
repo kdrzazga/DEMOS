@@ -11,6 +11,7 @@ from OpenGL.GL import *
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
 
 from lib.particles import Texture2D
+from lib.drawing import draw_textured_rectangle
 
 
 class PhotoPart:
@@ -285,16 +286,8 @@ class FilmLook:
                               random.uniform(2.0, 5.0), random.choice((0.05, 0.05, 0.9))))
 
     def _full_quad(self, repeat=(1.0, 1.0), offset=(0.0, 0.0)):
-        glBegin(GL_QUADS)
-        glTexCoord2f(offset[0], offset[1])
-        glVertex2f(0.0, 0.0)
-        glTexCoord2f(offset[0] + repeat[0], offset[1])
-        glVertex2f(self.width, 0.0)
-        glTexCoord2f(offset[0] + repeat[0], offset[1] + repeat[1])
-        glVertex2f(self.width, self.height)
-        glTexCoord2f(offset[0], offset[1] + repeat[1])
-        glVertex2f(0.0, self.height)
-        glEnd()
+        draw_textured_rectangle(0.0, 0.0, self.width, self.height,
+                                texture_area=(offset[0], offset[1], offset[0] + repeat[0], offset[1] + repeat[1]))
 
     def draw_overlay(self):
         glEnable(GL_BLEND)

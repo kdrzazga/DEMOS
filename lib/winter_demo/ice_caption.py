@@ -6,7 +6,7 @@ from OpenGL.GL import *
 from OpenGL.GLU import *
 
 from lib.people.snowball import SnowSplash
-from demos.WinterDemo27.ice_letters import IceLetter
+from lib.winter_demo.ice_letters import IceLetter
 
 
 class PlacedIceLetter:

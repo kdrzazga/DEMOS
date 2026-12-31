@@ -4,13 +4,13 @@ import numpy
 
 from lib.animals.dragon import catmull_rom, mottling, normalized, surface_normals, unit_or_fallback
 from lib.animals.shark import hermite_profile
-from lib.fantasy.anatomy import smoothstep
 from lib.fantasy.gpu_mesh import Sway, SwiftFigure
 from lib.fantasy.human_head import CountHead, ElderHead, YoungCountHead, bell, mixed
 from lib.fantasy.human_limbs import ClothCreases, HumanLimbs
 from lib.fantasy.rig import mirrored, side_name
 from lib.fantasy.sorcerer import RobeFolds, Sorcerer, SorcererModel
 from lib.fantasy.vampire import Vampire, VampireModel
+from lib.array_easing import ease
 
 
 class LayeredFolds(RobeFolds):
@@ -269,7 +269,7 @@ class WizardModel(HumanLimbs, SorcererModel):
         direction = numpy.stack((numpy.sin(polar) * numpy.sin(azimuth), numpy.cos(polar),
                                  numpy.sin(polar) * numpy.cos(azimuth)), axis=-1)
         peak = numpy.clip(direction @ normalized(self.hood_peak), 0.0, None) ** 3
-        gathered = smoothstep((polar - 0.7) / 1.3)
+        gathered = ease((polar - 0.7) / 1.3)
         wave = numpy.sin(azimuth * self.hood_fold_count + 2.0 * numpy.sin(polar * 2.3))
         folds = self.hood_fold_depth * gathered * wave
         center = numpy.asarray(self.hood_center)
@@ -277,7 +277,7 @@ class WizardModel(HumanLimbs, SorcererModel):
                 + direction * folds[..., None])
         normals = unit_or_fallback(surface_normals(grid, center, False), direction)
         shade = (1.0 - 0.22 * gathered * (0.5 - 0.5 * wave)) * mottling(grid * 3.0, 0.06)
-        following = smoothstep((grid[..., 1] - self.hood_neck_height) / self.hood_neck_blend)
+        following = ease((grid[..., 1] - self.hood_neck_height) / self.hood_neck_blend)
         for sign, color in ((1.0, self.hood), (-1.0, self.hood_lining)):
             self.mesh.next_weights = following
             self.mesh.add_grid(grid + sign * normals * self.hood_thickness, sign * normals,
@@ -352,7 +352,7 @@ class WizardModel(HumanLimbs, SorcererModel):
         radii = root_radius * numpy.minimum(1.0, 0.55 + progress * 3.0) * (1.0 - 0.88 * progress ** 2)
         color = (numpy.asarray(self.hair_colors[generator.integers(len(self.hair_colors))])
                  * generator.uniform(0.82, 1.10))
-        shades = color * (0.72 + 0.28 * smoothstep(progress / 0.35))[:, None]
+        shades = color * (0.72 + 0.28 * ease(progress / 0.35))[:, None]
         along = numpy.repeat(progress, self.hair_segments + 1)
         self.mesh.next_weights = 1.0 - stiffness * along
         self.mesh.next_blend_target = tip_follows
@@ -550,20 +550,20 @@ class CountModel(HumanLimbs, VampireModel):
         behind = numpy.cos(angle) < 0.0
         opening = numpy.interp(heights, *zip(*self.jacket_opening))[:, None]
         shirt_edge = numpy.interp(heights, *zip(*self.shirt_opening))[:, None]
-        jacket = numpy.where(behind, 1.0, smoothstep((distance - opening) / 0.005))
-        shirt = (1.0 - smoothstep((distance - shirt_edge) / 0.004)) * (1.0 - jacket)
-        vest = (1.0 - shirt) * (1.0 - jacket) * smoothstep((height - self.vest_bottom) / 0.006)
+        jacket = numpy.where(behind, 1.0, ease((distance - opening) / 0.005))
+        shirt = (1.0 - ease((distance - shirt_edge) / 0.004)) * (1.0 - jacket)
+        vest = (1.0 - shirt) * (1.0 - jacket) * ease((height - self.vest_bottom) / 0.006)
         waist = numpy.exp(-((height - 1.14) / 0.08) ** 2)
         wrinkle = numpy.sin(height * 170.0 + 2.5 * numpy.sin(angle * 3.0)) * waist
         lift = (self.jacket_lift * jacket + self.vest_lift * vest + 0.0016 * wrinkle * jacket
                 + numpy.where(behind, 0.006 * bell(distance, height, (0.085, 1.42), (0.05, 0.07))
-                              - 0.005 * numpy.exp(-(distance / 0.014) ** 2) * smoothstep((height - 0.95) / 0.1), 0.0))
+                              - 0.005 * numpy.exp(-(distance / 0.014) ** 2) * ease((height - 0.95) / 0.1), 0.0))
         grid = numpy.stack(((width + lift) * numpy.sin(angle), height,
                             self.torso_center + (depth + lift) * numpy.cos(angle)
                             + numpy.where(behind, 0.0, self.chest_shape(distance, height))), axis=-1)
         inside = grid * (0.0, 1.0, 0.0)
         normals = unit_or_fallback(surface_normals(grid, inside, True), numpy.array((0.0, 1.0, 0.0)))
-        damask = smoothstep((numpy.sin(grid[..., 0] * 250.0) * numpy.sin(height * 250.0) + 0.35
+        damask = ease((numpy.sin(grid[..., 0] * 250.0) * numpy.sin(height * 250.0) + 0.35
                              * numpy.sin(height * 500.0) - 0.15) / 0.3)
         pleats = 1.0 - 0.10 * (0.5 - 0.5 * numpy.sin(grid[..., 0] * 700.0))
         colors = numpy.broadcast_to(numpy.asarray(self.trousers), grid.shape)
@@ -641,7 +641,7 @@ class CountModel(HumanLimbs, VampireModel):
         depth = numpy.maximum(chest, 0.075) + 0.013 + layer + (0.002 + 0.0065 * along) * pleat
         grid = numpy.stack((numpy.broadcast_to(across, depth.shape), height, depth), axis=-1)
         normals = unit_or_fallback(surface_normals(grid, grid - (0.0, 0.0, 1.0), False), numpy.array((0.0, 0.0, 1.0)))
-        eyelets = smoothstep((numpy.sin(spread * 36.0) * numpy.sin(along * 30.0) - 0.55) / 0.2) * smoothstep(
+        eyelets = ease((numpy.sin(spread * 36.0) * numpy.sin(along * 30.0) - 0.55) / 0.2) * ease(
             (along - 0.55) / 0.2)
         shade = (0.84 + 0.16 * pleat) * (1.0 - 0.30 * eyelets)
         self.mesh.add_grid(grid, normals, numpy.asarray(self.shirt) * shade[..., None])

@@ -3,15 +3,17 @@ import math
 import numpy
 from OpenGL.GL import *
 
-from lib.animals.dragon import Sculptor, catmull_rom, mottling, normalized, surface_normals, \
+from lib.animals.dragon import Sculptor, WingMembrane, catmull_rom, mottling, normalized, surface_normals, \
     unit_or_fallback
 from lib.animals.shark import quadratic_curve
-from lib.fantasy.anatomy import Jaw, MuscleRelief, Speech, smoothstep
+from lib.fantasy.anatomy import Jaw, MuscleRelief, Speech
 from lib.fantasy.rig import Bone, Choreography, LabeledMesh, Skin, biped_skeleton, both_sides, jaw_bone, mirrored, \
     mirrored_all, side_name
+from lib.array_easing import ease
+from lib.fantasy.figure import Figure, FigureModel
 
 
-class DemonModel:
+class DemonModel(WingMembrane, FigureModel):
 
     def __init__(self):
         self.configure()
@@ -113,7 +115,7 @@ class DemonModel:
         self.skeleton = self.build_skeleton()
         self.mesh = LabeledMesh()
         self.sculptor = Sculptor(self.mesh)
-        self.body, self.body_bones = self.built(self.build_body)
+        self.body, self.body_bones = self.built(self.build_body, ("chest",))
         self.eyes, self.eye_bones = self.built(self.build_eyes, ("head",))
         self.mouth, self.mouth_bones = self.built(self.build_mouth, ("head",))
         self.tail = None
@@ -130,14 +132,6 @@ class DemonModel:
         self.top = float(heights.max())
         self.total_height = self.top - self.bottom
 
-    def built(self, builder, group=("chest",)):
-        self.mesh = LabeledMesh()
-        self.mesh.bone_group = group
-        self.sculptor.mesh = self.mesh
-        builder()
-        arrays = self.mesh.arrays()
-        return arrays, self.mesh.bone_labels(self.skeleton, arrays[0])
-
     def centerline_fractions(self, positions, control_points):
         centerline = catmull_rom(control_points, self.tail_centerline_samples)
         distances = numpy.linalg.norm(positions[:, None, :] - centerline[None, :, :], axis=-1)
@@ -147,8 +141,8 @@ class DemonModel:
         _, overrides, _ = self.wing_bones
         chest = self.skeleton.bones[self.skeleton.index["chest"]]
         positions = self.wings[0].astype(numpy.float64)
-        rising = smoothstep((positions - chest.pivot) @ chest.axis / chest.blend_radius)
-        outward = smoothstep((numpy.abs(positions[:, 0]) - self.wing_flank[0]) / self.wing_chest_span)
+        rising = ease((positions - chest.pivot) @ chest.axis / chest.blend_radius)
+        outward = ease((numpy.abs(positions[:, 0]) - self.wing_flank[0]) / self.wing_chest_span)
         overrides[:] = numpy.maximum(rising, outward)
 
     def prepare_wing_hinges(self):
@@ -156,8 +150,8 @@ class DemonModel:
         shoulder_reach = self.wing_shoulder[0]
         reach = shoulder_reach + (numpy.abs(positions[:, 0]) - shoulder_reach) / self.wing_scale
         self.wing_sides = numpy.where(positions[:, 0] >= 0.0, 1.0, -1.0).astype(numpy.float32)
-        self.wing_weights = smoothstep((reach - self.wing_hinge_start) / self.wing_hinge_span).astype(numpy.float32)
-        self.wingtip_weights = smoothstep((reach - self.wingtip_hinge_start)
+        self.wing_weights = ease((reach - self.wing_hinge_start) / self.wing_hinge_span).astype(numpy.float32)
+        self.wingtip_weights = ease((reach - self.wingtip_hinge_start)
                                           / self.wingtip_hinge_span).astype(numpy.float32)
         pivots = numpy.zeros((len(positions), 2), dtype=numpy.float32)
         pivots[:, 0] = self.wing_sides * self.wing_shoulder[0]
@@ -420,23 +414,6 @@ class DemonModel:
         sculptor.spike(elbow + (0.0, 0.03, 0.0), mirrored((-0.6, 1.0, -0.3), side), 0.11 * bone, 0.02 * bone,
                        self.spike_color)
 
-    @staticmethod
-    def edge_at(edge, along):
-        samples = numpy.linspace(0.0, 1.0, len(edge))
-        flat = along.ravel()
-        points = numpy.stack([numpy.interp(flat, samples, edge[:, axis]) for axis in range(3)], axis=-1)
-        return points.reshape(along.shape + (3,))
-
-    def membrane_surface(self, wrist, leading, trailing, along, across):
-        points = (self.edge_at(leading, along) * (1.0 - across)[..., None]
-                  + self.edge_at(trailing, along) * across[..., None])
-        belly = numpy.sin(math.pi * across)
-        scallop = 1.0 - self.membrane_sag * belly * along ** 2
-        points = wrist + (points - wrist) * scallop[..., None]
-        span = numpy.linalg.norm(leading[-1] - trailing[-1])
-        billow = self.membrane_billow * span * belly * numpy.sin(math.pi * along * 0.85)
-        return points + numpy.array((0.0, 0.0, -1.0)) * billow[..., None]
-
     def add_membrane(self, wrist, leading, trailing):
         along, across = numpy.meshgrid(numpy.linspace(0.0, 1.0, len(leading)),
                                        numpy.linspace(0.0, 1.0, self.membrane_columns), indexing="ij")
@@ -490,7 +467,7 @@ class RamDemonModel(DemonModel):
         return points
 
 
-class Demon:
+class Demon(Figure):
 
     def __init__(self, height, model=None):
         self.model = model or DemonModel()
@@ -545,9 +522,7 @@ class Demon:
         self.pose()
 
     def update(self, seconds):
-        self.seconds += seconds
-        if self.acting:
-            self.act_seconds += seconds
+        self.advance_clock(seconds)
         if self.flapping:
             self.flap_phase = (self.flap_phase + seconds * self.flaps_per_second * 2.0 * math.pi) % (2.0 * math.pi)
         self.tail_phase = (self.tail_phase + seconds * self.tail_wiggles_per_second * 2.0 * math.pi) % (2.0 * math.pi)
@@ -592,60 +567,17 @@ class Demon:
         self.tail_positions[:, 0] = rest[:, 0] + amount * numpy.sin(wave)
         self.tail_positions[:, 2] = rest[:, 2] + 0.5 * amount * numpy.cos(wave)
 
-    def scale(self):
-        return self.height / self.model.total_height
-
     def hover_offset(self):
         if self.acting:
             return 0.0
         return self.levitation - self.hover_fraction * self.height * math.sin(self.flap_phase - self.hover_lag)
 
-    def focus(self):
-        forward = self.advance * self.scale()
-        return self.position[0] + forward * math.sin(self.yaw), self.position[2] + forward * math.cos(self.yaw)
-
-    @staticmethod
-    def draw(positions, normals, colors, indices):
-        glVertexPointer(3, GL_FLOAT, 0, positions)
-        glNormalPointer(GL_FLOAT, 0, normals)
-        glColorPointer(3, GL_FLOAT, 0, colors)
-        glDrawElements(GL_TRIANGLES, len(indices), GL_UNSIGNED_INT, indices)
-
-    def draw_glowing(self, skin, color, strength):
-        glMaterialfv(GL_FRONT_AND_BACK, GL_EMISSION, (*(numpy.asarray(color) * strength), 1.0))
-        self.draw(*skin.arrays())
-        glMaterialfv(GL_FRONT_AND_BACK, GL_EMISSION, (0.0, 0.0, 0.0, 1.0))
+    def standing_point(self):
+        return self.position[0], self.position[1] + self.hover_offset(), self.position[2]
 
     def eye_strength(self):
         pulse = math.sin(self.seconds * self.eye_pulses_per_second * 2.0 * math.pi)
         return self.eye_glow * (1.0 - self.eye_pulse * 0.5 * (1.0 - pulse))
-
-    def begin(self):
-        scale = self.scale()
-        glPushMatrix()
-        glTranslatef(self.position[0], self.position[1] + self.hover_offset(), self.position[2])
-        glRotatef(math.degrees(self.yaw), 0.0, 1.0, 0.0)
-        glScalef(scale, scale, scale)
-        glTranslatef(0.0, -self.ground, 0.0)
-        glPushAttrib(GL_LIGHTING_BIT | GL_ENABLE_BIT)
-        glEnable(GL_NORMALIZE)
-        glDisable(GL_CULL_FACE)
-        glEnable(GL_COLOR_MATERIAL)
-        glColorMaterial(GL_FRONT_AND_BACK, GL_AMBIENT_AND_DIFFUSE)
-        glLightModeli(GL_LIGHT_MODEL_COLOR_CONTROL, GL_SEPARATE_SPECULAR_COLOR)
-        glMaterialfv(GL_FRONT_AND_BACK, GL_SPECULAR, self.skin_specular)
-        glMaterialf(GL_FRONT_AND_BACK, GL_SHININESS, self.skin_shininess)
-        glEnableClientState(GL_VERTEX_ARRAY)
-        glEnableClientState(GL_NORMAL_ARRAY)
-        glEnableClientState(GL_COLOR_ARRAY)
-
-    @staticmethod
-    def end():
-        glDisableClientState(GL_COLOR_ARRAY)
-        glDisableClientState(GL_NORMAL_ARRAY)
-        glDisableClientState(GL_VERTEX_ARRAY)
-        glPopAttrib()
-        glPopMatrix()
 
     def render(self):
         model = self.model

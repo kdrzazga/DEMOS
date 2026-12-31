@@ -10,15 +10,17 @@ except ModuleNotFoundError:
     from demos.pc45.base_stage import BaseStage
 
 from lib.vector3 import Vector3
+from lib.easing import clamp01, ease, ease_out_cubic
+from lib.drawing import draw_rectangle, draw_textured_rectangle
 
 try:
     from building3d.scene import Scene
-    from building3d.orbit_camera import OrbitCamera
+    from building3d.orbit_camera import BuildingCamera
     from building3d.rendering import LitSurfaceRenderer
     from building3d.building.building_builder import BuildingBuilder
 except ModuleNotFoundError:
     from demos.pc45.building3d.scene import Scene
-    from demos.pc45.building3d.orbit_camera import OrbitCamera
+    from demos.pc45.building3d.orbit_camera import BuildingCamera
     from demos.pc45.building3d.rendering import LitSurfaceRenderer
     from demos.pc45.building3d.building.building_builder import BuildingBuilder
 
@@ -88,7 +90,7 @@ class Stage3(BaseStage):
 
     def _build_scene(self):
         building = BuildingBuilder().with_pillar(0.9).with_logo(2, 2).build()
-        camera = OrbitCamera(Vector3(0.0, building.total_height * 0.5, 5.0),
+        camera = BuildingCamera(Vector3(0.0, building.total_height * 0.5, 5.0),
                              self.FAR_DISTANCE, azimuth=0.0, elevation=0.15)
         renderer = LitSurfaceRenderer(Vector3(0.4, 0.85, 0.5))
         return Scene(building, camera, renderer)
@@ -106,19 +108,11 @@ class Stage3(BaseStage):
         except pygame.error as exc:
             print("audio unavailable:", exc)
 
-    def _ease_out(self, value):
-        clamped = max(0.0, min(1.0, value))
-        return 1.0 - (1.0 - clamped) ** 3
-
-    def _smoothstep(self, value):
-        clamped = max(0.0, min(1.0, value))
-        return clamped * clamped * (3.0 - 2.0 * clamped)
-
     def _apply_choreography(self, elapsed_seconds):
         approach_progress = elapsed_seconds / self.APPROACH_SECONDS
         target_rotation = 360.0 * self.ROTATION_TURNS + self.FRONT_ROTATION_DEGREES
-        self.scene.building_rotation_degrees = target_rotation * self._ease_out(approach_progress)
-        distance_progress = self._smoothstep(approach_progress)
+        self.scene.building_rotation_degrees = target_rotation * ease_out_cubic(clamp01(approach_progress))
+        distance_progress = ease(approach_progress)
         self.scene.camera.distance = self.FAR_DISTANCE + (self.NEAR_DISTANCE - self.FAR_DISTANCE) * distance_progress
 
     def _draw_model(self, elapsed_seconds):
@@ -147,12 +141,7 @@ class Stage3(BaseStage):
         glLoadIdentity()
         glTranslatef(0.0, 0.0, -self.bg_distance)
         glBindTexture(GL_TEXTURE_2D, self.bg)
-        glBegin(GL_QUADS)
-        glTexCoord2f(0.0, 0.0); glVertex3f(-hw, -hh, 0.0)
-        glTexCoord2f(1.0, 0.0); glVertex3f(hw, -hh, 0.0)
-        glTexCoord2f(1.0, 1.0); glVertex3f(hw, hh, 0.0)
-        glTexCoord2f(0.0, 1.0); glVertex3f(-hw, hh, 0.0)
-        glEnd()
+        draw_textured_rectangle(-hw, -hh, hw, hh)
         glMatrixMode(GL_MODELVIEW)
         glPopMatrix()
         glMatrixMode(GL_PROJECTION)
@@ -173,9 +162,7 @@ class Stage3(BaseStage):
         glLoadIdentity()
         glDisable(GL_TEXTURE_2D)
         glColor4f(0.0, 0.0, 0.0, self.panel_alpha)
-        glBegin(GL_QUADS)
-        glVertex2f(x0, y0); glVertex2f(x1, y0); glVertex2f(x1, y1); glVertex2f(x0, y1)
-        glEnd()
+        draw_rectangle(x0, y0, x1, y1)
         glEnable(GL_TEXTURE_2D)
         glColor4f(1.0, 1.0, 1.0, 1.0)
         row_h = (y1 - y0) / len(self.captions)
@@ -185,12 +172,7 @@ class Stage3(BaseStage):
             x = (self.win_w - tw) / 2.0
             y = y1 - (i + 0.5) * row_h - th / 2.0
             glBindTexture(GL_TEXTURE_2D, tex)
-            glBegin(GL_QUADS)
-            glTexCoord2f(0.0, 0.0); glVertex2f(x, y)
-            glTexCoord2f(1.0, 0.0); glVertex2f(x + tw, y)
-            glTexCoord2f(1.0, 1.0); glVertex2f(x + tw, y + th)
-            glTexCoord2f(0.0, 1.0); glVertex2f(x, y + th)
-            glEnd()
+            draw_textured_rectangle(x, y, x + tw, y + th)
         glMatrixMode(GL_MODELVIEW)
         glPopMatrix()
         glMatrixMode(GL_PROJECTION)

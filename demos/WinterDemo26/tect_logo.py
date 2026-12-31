@@ -4,6 +4,9 @@ import pygame
 from OpenGL.GL import *
 from OpenGL.GLU import gluBuild2DMipmaps
 
+from lib.display_list import new_display_list
+from lib.texture import create_texture
+
 
 class TectLogo:
     def __init__(self, x, y, z, size=1.0):
@@ -114,12 +117,7 @@ class TectLogo:
         with_alpha.blit(picture, (0, 0))
         scaled = pygame.transform.smoothscale(with_alpha, (self.texture_size, self.texture_size))
         pixels = pygame.image.tobytes(scaled, "RGBA", True)
-        texture = glGenTextures(1)
-        glBindTexture(GL_TEXTURE_2D, texture)
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR)
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR)
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE)
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE)
+        texture = create_texture(GL_LINEAR_MIPMAP_LINEAR, wrap=GL_CLAMP_TO_EDGE)
         glPixelStorei(GL_UNPACK_ALIGNMENT, 1)
         gluBuild2DMipmaps(GL_TEXTURE_2D, GL_RGBA, self.texture_size, self.texture_size,
                           GL_RGBA, GL_UNSIGNED_BYTE, pixels)
@@ -231,13 +229,11 @@ class TectLogo:
             glEnd()
 
     def _compile(self):
-        display_list = glGenLists(1)
-        glNewList(display_list, GL_COMPILE)
-        self._draw_coin()
-        self._draw_ornaments()
-        for corners in self.letter_paths:
-            self._draw_letter(corners)
-        glEndList()
+        with new_display_list() as display_list:
+            self._draw_coin()
+            self._draw_ornaments()
+            for corners in self.letter_paths:
+                self._draw_letter(corners)
         return display_list
 
     def face(self, eye):

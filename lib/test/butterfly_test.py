@@ -12,6 +12,8 @@ from OpenGL.GLU import gluPerspective
 
 from lib.animals.butterfly import Butterfly2D, Butterfly3D, WingPattern
 from lib.butterfly_credits import ButterflyCredits
+from lib.texture import create_texture
+from lib.drawing import draw_textured_rectangle
 
 
 class CreditsOverlay:
@@ -31,10 +33,7 @@ class CreditsOverlay:
 
     def upload_panel(self):
         if self.texture is None:
-            self.texture = glGenTextures(1)
-            glBindTexture(GL_TEXTURE_2D, self.texture)
-            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR)
-            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR)
+            self.texture = create_texture()
         glBindTexture(GL_TEXTURE_2D, self.texture)
         glPixelStorei(GL_UNPACK_ALIGNMENT, 1)
         pixels = pygame.image.tobytes(self.panel_surface, "RGBA", True)
@@ -61,16 +60,7 @@ class CreditsOverlay:
         glTexEnvi(GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, GL_REPLACE)
         left, top = self.panel_left, self.panel_top
         right, bottom = left + self.panel_size[0], top + self.panel_size[1]
-        glBegin(GL_QUADS)
-        glTexCoord2f(0.0, 1.0)
-        glVertex2f(left, top)
-        glTexCoord2f(1.0, 1.0)
-        glVertex2f(right, top)
-        glTexCoord2f(1.0, 0.0)
-        glVertex2f(right, bottom)
-        glTexCoord2f(0.0, 0.0)
-        glVertex2f(left, bottom)
-        glEnd()
+        draw_textured_rectangle(left, top, right, bottom, texture_area=(0.0, 1.0, 1.0, 0.0))
         glPopMatrix()
         glMatrixMode(GL_PROJECTION)
         glPopMatrix()

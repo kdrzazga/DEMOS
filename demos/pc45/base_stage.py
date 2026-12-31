@@ -1,5 +1,7 @@
 from OpenGL.GL import *
 
+from lib.texture import create_texture
+
 
 class BaseStage:
 
@@ -11,10 +13,5 @@ class BaseStage:
 		self.frame = 0
 
 	def make_texture(self):
-		tex = glGenTextures(1)
-		glBindTexture(GL_TEXTURE_2D, tex)
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR)
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR)
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE)
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE)
+		tex = create_texture(wrap=GL_CLAMP_TO_EDGE)
 		return tex

@@ -8,9 +8,16 @@ from lib.people.joint_transform import chain, rotation_x, rotation_z, translatio
 class StraddlingChild(Child):
     def __init__(self, *arguments, **look):
         self.leg_spread = 0.0
+        self.settled_bones = None
         super().__init__(*arguments, **look)
 
+    def settle(self):
+        self.settled_bones = None
+        self.settled_bones = self.skeleton()
+
     def skeleton(self):
+        if self.settled_bones is not None:
+            return self.settled_bones
         bones = super().skeleton()
         pelvis = translation(0.0, self._pelvis_height(), 0.0)
         for side, sign in SIDE_SIGNS.items():
@@ -104,6 +111,7 @@ class ScooterRider:
         pose.head_pitch += head_nod
         hips = tuple(low + (high - low) * standing for low, high in zip(self.seated[1], self.standing[1]))
         self._place(pose, hips)
+        self.child.settle()
 
     def draw(self):
         self.child.draw()

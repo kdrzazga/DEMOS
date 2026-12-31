@@ -4,7 +4,7 @@ import random
 from lib.urban.glass.glass_street import GlassStreet, TowerPlan
 from lib.urban.glass.glass_tower import TowerTier
 from lib.urban.glass.night_lights import BlueLight, FloodLight
-from lib.urban.glass.night_scene import GlassPalette, NightGround, NightScene, OrbitCamera
+from lib.urban.glass.night_scene import GlassPalette, NightGround, NightScene, CirclingCamera
 from lib.vector3 import Vector3
 
 
@@ -48,7 +48,7 @@ class BlueDistrict:
         towers = [tower for street in streets for tower in street.towers]
         center = self._center_of(towers)
         reach = max(math.hypot(tower.x - center.x, tower.z - center.z) for tower in towers) + self.orb_margin
-        camera = OrbitCamera(Vector3(center.x, 22.0, center.z), reach + self.camera_margin, 10.0, 60.0)
+        camera = CirclingCamera(Vector3(center.x, 22.0, center.z), reach + self.camera_margin, 10.0, 60.0)
         camera.orbit_speed = 0.05
         scene = NightScene("Blue District", streets, NightGround(220.0), camera, fog_density=0.0045)
         scene.flood_frontages(self._lit_frontages(streets), FloodLight)

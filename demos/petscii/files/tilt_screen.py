@@ -1,37 +1,14 @@
 import pygame
 from OpenGL.GL import (
-    GL_DEPTH_TEST,
-    GL_LINEAR,
-    GL_MODELVIEW,
-    GL_PROJECTION,
-    GL_QUADS,
-    GL_RGBA,
-    GL_TEXTURE_2D,
-    GL_TEXTURE_MAG_FILTER,
-    GL_TEXTURE_MIN_FILTER,
-    GL_UNSIGNED_BYTE,
-    glBegin,
-    glBindTexture,
-    glColor3f,
-    glDisable,
-    glEnable,
-    glEnd,
-    glGenTextures,
-    glLoadIdentity,
-    glMatrixMode,
-    glOrtho,
-    glPopMatrix,
-    glPushMatrix,
-    glTexCoord2f,
-    glTexImage2D,
-    glTexParameteri,
+    GL_DEPTH_TEST, GL_LINEAR, GL_MODELVIEW, GL_PROJECTION, GL_RGBA, GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER,
+    GL_TEXTURE_MIN_FILTER, GL_UNSIGNED_BYTE, glBindTexture, glColor3f, glDisable, glEnable, glGenTextures,
+    glLoadIdentity, glMatrixMode, glOrtho, glPopMatrix, glPushMatrix, glTexImage2D, glTexParameteri,
     glTranslatef,
-    glVertex2f,
-    glVertex3f,
 )
 from OpenGL.GLU import gluPerspective
 
 from lib.globals import Constants
+from lib.drawing import draw_textured_quad, draw_textured_rectangle
 
 
 class TiltScreen:
@@ -78,12 +55,7 @@ class TiltScreen:
         self._upload(surface)
         self._begin_2d()
         glColor3f(1.0, 1.0, 1.0)
-        glBegin(GL_QUADS)
-        glTexCoord2f(0, 0); glVertex2f(0, 0)
-        glTexCoord2f(1, 0); glVertex2f(self.width, 0)
-        glTexCoord2f(1, 1); glVertex2f(self.width, self.height)
-        glTexCoord2f(0, 1); glVertex2f(0, self.height)
-        glEnd()
+        draw_textured_rectangle(0, 0, self.width, self.height)
         self._end_2d()
 
     def move_right_edge(self, surface):
@@ -106,12 +78,7 @@ class TiltScreen:
         self._upload(surface)
         self._begin_3d()
         glColor3f(1.0, 1.0, 1.0)
-        glBegin(GL_QUADS)
-        glTexCoord2f(0, 0); glVertex3f(*top_left)
-        glTexCoord2f(1, 0); glVertex3f(*top_right)
-        glTexCoord2f(1, 1); glVertex3f(*bottom_right)
-        glTexCoord2f(0, 1); glVertex3f(*bottom_left)
-        glEnd()
+        draw_textured_quad(top_left, top_right, bottom_right, bottom_left)
 
     def _upload(self, surface):
         data = pygame.image.tobytes(surface, "RGBA")

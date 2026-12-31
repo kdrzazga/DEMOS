@@ -7,6 +7,7 @@ from OpenGL.GL import *
 
 from lib import Globals
 from lib.animals.shark import hermite_profile, quadratic_curve
+from lib.texture import create_texture
 
 
 def normalized(vectors):
@@ -97,7 +98,16 @@ class StatueMesh:
                 numpy.ascontiguousarray(numpy.concatenate(self.indices)))
 
 
-class Scales:
+class PatchedSurface:
+
+    def count_around(self, widths, heights):
+        radii = (numpy.asarray(widths) + numpy.asarray(heights)) / 2.0
+        radii = radii[radii > 0.0]
+        median_radius = float(numpy.median(radii)) if len(radii) else self.size
+        return max(4, round(2.0 * math.pi * median_radius / self.size))
+
+
+class Scales(PatchedSurface):
 
     def __init__(self, size, flow):
         self.size = size
@@ -107,12 +117,6 @@ class Scales:
         self.edge_scallop = 0.45
         self.vertices_per_scale = 4
         self.shingle_power = 0.75
-
-    def count_around(self, widths, heights):
-        radii = (numpy.asarray(widths) + numpy.asarray(heights)) / 2.0
-        radii = radii[radii > 0.0]
-        median_radius = float(numpy.median(radii)) if len(radii) else self.size
-        return max(4, round(2.0 * math.pi * median_radius / self.size))
 
     def segments(self, widths, heights):
         return self.count_around(widths, heights) * self.vertices_per_scale
@@ -384,7 +388,27 @@ class DrumInscription:
         self.mesh.add_quad(corners, numpy.tile(normal, (4, 1)), self.color * 0.82)
 
 
-class DragonModel:
+class WingMembrane:
+
+    @staticmethod
+    def edge_at(edge, along):
+        samples = numpy.linspace(0.0, 1.0, len(edge))
+        flat = along.ravel()
+        points = numpy.stack([numpy.interp(flat, samples, edge[:, axis]) for axis in range(3)], axis=-1)
+        return points.reshape(along.shape + (3,))
+
+    def membrane_surface(self, wrist, leading, trailing, along, across):
+        points = (self.edge_at(leading, along) * (1.0 - across)[..., None]
+                  + self.edge_at(trailing, along) * across[..., None])
+        belly = numpy.sin(math.pi * across)
+        scallop = 1.0 - self.membrane_sag * belly * along ** 2
+        points = wrist + (points - wrist) * scallop[..., None]
+        span = numpy.linalg.norm(leading[-1] - trailing[-1])
+        billow = self.membrane_billow * span * belly * numpy.sin(math.pi * along * 0.85)
+        return points + numpy.array((0.0, 0.0, -1.0)) * billow[..., None]
+
+
+class DragonModel(WingMembrane):
 
     def __init__(self, seed=14):
         self.generator = numpy.random.default_rng(seed)
@@ -722,23 +746,6 @@ class DragonModel:
         spur_index = int(self.membrane_rows * 0.35)
         sculptor.spike(fingers[0][spur_index], (side * 0.25, 1.0, 0.0), 0.04, 0.008, self.bone_clay)
 
-    @staticmethod
-    def edge_at(edge, along):
-        samples = numpy.linspace(0.0, 1.0, len(edge))
-        flat = along.ravel()
-        points = numpy.stack([numpy.interp(flat, samples, edge[:, axis]) for axis in range(3)], axis=-1)
-        return points.reshape(along.shape + (3,))
-
-    def membrane_surface(self, wrist, leading, trailing, along, across):
-        points = (self.edge_at(leading, along) * (1.0 - across)[..., None]
-                  + self.edge_at(trailing, along) * across[..., None])
-        belly = numpy.sin(math.pi * across)
-        scallop = 1.0 - self.membrane_sag * belly * along ** 2
-        points = wrist + (points - wrist) * scallop[..., None]
-        span = numpy.linalg.norm(leading[-1] - trailing[-1])
-        billow = self.membrane_billow * span * belly * numpy.sin(math.pi * along * 0.85)
-        return points + numpy.array((0.0, 0.0, -1.0)) * billow[..., None]
-
     def add_membrane(self, wrist, leading, trailing):
         along, across = numpy.meshgrid(numpy.linspace(0.0, 1.0, len(leading)),
                                        numpy.linspace(0.0, 1.0, self.membrane_columns), indexing="ij")
@@ -986,12 +993,7 @@ class WingLettering:
     def bound_texture(self):
         reveal = tuple(self.revealed)
         if self.texture is None:
-            self.texture = glGenTextures(1)
-            glBindTexture(GL_TEXTURE_2D, self.texture)
-            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR)
-            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR)
-            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE)
-            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE)
+            self.texture = create_texture(wrap=GL_CLAMP_TO_EDGE)
         if reveal != self.uploaded_reveal:
             glBindTexture(GL_TEXTURE_2D, self.texture)
             glPixelStorei(GL_UNPACK_ALIGNMENT, 1)
@@ -1014,12 +1016,7 @@ class StatuePicture:
 
     def bound_texture(self):
         if self.texture is None:
-            self.texture = glGenTextures(1)
-            glBindTexture(GL_TEXTURE_2D, self.texture)
-            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR)
-            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR)
-            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE)
-            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE)
+            self.texture = create_texture(wrap=GL_CLAMP_TO_EDGE)
             glPixelStorei(GL_UNPACK_ALIGNMENT, 1)
             glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, *self.size, 0, GL_RGBA, GL_UNSIGNED_BYTE,
                          pygame.image.tobytes(self.surface, "RGBA", True))
@@ -1136,10 +1133,7 @@ class DragonFire:
         return pixels
 
     def upload(self):
-        self.texture = glGenTextures(1)
-        glBindTexture(GL_TEXTURE_2D, self.texture)
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR)
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR)
+        self.texture = create_texture()
         glPixelStorei(GL_UNPACK_ALIGNMENT, 1)
         glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, self.sprite_size, self.sprite_size, 0, GL_RGBA, GL_UNSIGNED_BYTE,
                      numpy.ascontiguousarray(self.sprite()))

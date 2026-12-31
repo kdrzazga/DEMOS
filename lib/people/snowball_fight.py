@@ -3,7 +3,8 @@ import random
 from OpenGL.GLU import *
 
 from lib.people.snowball import SnowSplash
-from lib.people.snowball_thrower import SnowballThrower, smooth
+from lib.people.snowball_thrower import SnowballThrower
+from lib.easing import ease
 
 
 class SnowballFight:
@@ -84,7 +85,7 @@ class SnowballFight:
 
     def _circles_running_amount(self):
         time_left = self.circling_duration - self.circling_time
-        return smooth(min(self.circling_time, time_left) / self.running_ramp)
+        return ease(min(self.circling_time, time_left) / self.running_ramp)
 
     def _advance_clock(self, dt):
         if self.circling_time is None:
@@ -102,7 +103,7 @@ class SnowballFight:
         running_for = within_cycle - self.standing_duration
         if running_for <= 0.0:
             return 0.0
-        return smooth(min(running_for, self.running_duration - running_for) / self.running_ramp)
+        return ease(min(running_for, self.running_duration - running_for) / self.running_ramp)
 
     def _shared_running_amount(self):
         running_amount = self._running_amount()

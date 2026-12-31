@@ -6,6 +6,7 @@ from OpenGL.GLU import *
 
 from lib.particles import Texture2D
 from lib.space.moon import Moon
+from lib.display_list import new_display_list
 
 
 class Saturn:
@@ -170,20 +171,18 @@ class Saturn:
         radii = np.linspace(self.ring_inner, self.ring_outer, radial_steps)
         density = self._ring_density(radii)
         colors = self._ring_color(radii, density)
-        display_list = glGenLists(1)
-        glNewList(display_list, GL_COMPILE)
-        for index in range(radial_steps - 1):
-            glBegin(GL_QUAD_STRIP)
-            for step in range(segments + 1):
-                angle = math.tau * step / segments
-                across = math.cos(angle)
-                along = math.sin(angle)
-                for edge in (index + 1, index):
-                    span = radii[edge] * self.radius
-                    glColor4f(colors[edge][0], colors[edge][1], colors[edge][2], density[edge])
-                    glVertex3f(across * span, 0.0, along * span)
-            glEnd()
-        glEndList()
+        with new_display_list() as display_list:
+            for index in range(radial_steps - 1):
+                glBegin(GL_QUAD_STRIP)
+                for step in range(segments + 1):
+                    angle = math.tau * step / segments
+                    across = math.cos(angle)
+                    along = math.sin(angle)
+                    for edge in (index + 1, index):
+                        span = radii[edge] * self.radius
+                        glColor4f(colors[edge][0], colors[edge][1], colors[edge][2], density[edge])
+                        glVertex3f(across * span, 0.0, along * span)
+                glEnd()
         return display_list
 
     def _draw_rings(self):

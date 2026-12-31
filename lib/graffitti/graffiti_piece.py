@@ -2,6 +2,7 @@ from OpenGL.GL import *
 
 from lib.graffitti.keyframes import Keyframes, linear
 from lib.graffitti.outline_blink import OutlineBlink
+from lib.drawing import draw_textured_rectangle
 
 
 class GraffitiPiece:
@@ -43,13 +44,4 @@ class GraffitiPiece:
 		top, bottom = center_y - half_height, center_y + half_height
 		self.spray_texture.bind()
 		shader.apply(progress, opacity, self.outline_blink.brightness(seconds))
-		glBegin(GL_QUADS)
-		glTexCoord2f(0.0, 0.0)
-		glVertex2f(left, top)
-		glTexCoord2f(1.0, 0.0)
-		glVertex2f(right, top)
-		glTexCoord2f(1.0, 1.0)
-		glVertex2f(right, bottom)
-		glTexCoord2f(0.0, 1.0)
-		glVertex2f(left, bottom)
-		glEnd()
+		draw_textured_rectangle(left, top, right, bottom)

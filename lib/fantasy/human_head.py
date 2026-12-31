@@ -4,7 +4,8 @@ import numpy
 
 from lib.animals.dragon import catmull_rom, mottling, normalized, surface_normals, unit_or_fallback
 from lib.animals.shark import hermite_profile
-from lib.fantasy.anatomy import Jaw, smoothstep
+from lib.fantasy.anatomy import Jaw
+from lib.array_easing import ease
 
 
 def bell(across, upward, center, spread):
@@ -149,7 +150,7 @@ class HumanHead:
         return (1.0 - rise ** self.cap_power) ** (1.0 / self.cap_power)
 
     def roundness(self, heights):
-        return 2.0 + 0.35 * smoothstep((heights - 0.02) / 0.07)
+        return 2.0 + 0.35 * ease((heights - 0.02) / 0.07)
 
     def plain_front(self, across, height):
         height = numpy.atleast_1d(numpy.asarray(height, dtype=numpy.float64))
@@ -183,9 +184,9 @@ class HumanHead:
         bulge_upper = numpy.where(inside_upper, numpy.sin(math.pi * numpy.clip(above, 0.0, 1.0) ** 0.7), 0.0)
         bulge_lower = numpy.where(inside_lower, numpy.sin(math.pi * numpy.clip(below, 0.0, 1.0) ** 0.8), 0.0)
         bulge = (self.lip_fullness[0] * bulge_upper + self.lip_fullness[1] * bulge_lower) * fraction ** 0.4
-        color = numpy.where(inside_upper, smoothstep((1.0 - above) / 0.25), 0.0)
-        color = numpy.where(inside_lower, smoothstep((1.0 - below) / 0.3), color)
-        return bulge, color * smoothstep(fraction / 0.15)
+        color = numpy.where(inside_upper, ease((1.0 - above) / 0.25), 0.0)
+        color = numpy.where(inside_lower, ease((1.0 - below) / 0.3), color)
+        return bulge, color * ease(fraction / 0.15)
 
     def nose(self, distance, height):
         ridge = numpy.interp(height, *zip(*self.nose_ridge))
@@ -219,7 +220,7 @@ class HumanHead:
     def sculpt(self):
         across, height, depth = self.plain_surface()
         distance = numpy.abs(across)
-        front = smoothstep(numpy.cos(self.azimuth)[None, :] / self.front_falloff)
+        front = ease(numpy.cos(self.azimuth)[None, :] / self.front_falloff)
         lips, lip_color = self.lip_shapes(distance, height)
         nose, nostril = self.nose(distance, height)
         relief = nose + lips + self.aging(distance, height)
@@ -283,15 +284,15 @@ class HumanHead:
         return numpy.where(self.masks["opened"][..., None], numpy.asarray(self.dark), numpy.clip(colors, 0.0, 1.0))
 
     def mouth_mask(self, across):
-        return smoothstep((self.mouth_half_width - numpy.abs(across)) / (0.45 * self.mouth_half_width))
+        return ease((self.mouth_half_width - numpy.abs(across)) / (0.45 * self.mouth_half_width))
 
     def jaw_weights(self, rows, below):
         across, height, depth = numpy.moveaxis(self.local[rows], -1, 0)
-        cheek = smoothstep((self.mouth_height - height) / 0.03 + 0.5)
-        ahead = smoothstep((depth - 0.005) / 0.045)
+        cheek = ease((self.mouth_height - height) / 0.03 + 0.5)
+        ahead = ease((depth - 0.005) / 0.045)
         opening = self.mouth_mask(across) * (depth > 0.0)
         if below:
-            return (cheek + (1.0 - cheek) * opening) * ahead * smoothstep((height - self.neck_top) / 0.035)
+            return (cheek + (1.0 - cheek) * opening) * ahead * ease((height - self.neck_top) / 0.035)
         return cheek * ahead * (1.0 - opening)
 
     def lip_lining(self, below):
@@ -324,7 +325,7 @@ class HumanHead:
         self.add_rows(mesh, colors, lower, ("jaw",), self.jaw_weights(lower, True))
         fall = (self.heights[neck] - self.neck_bottom) / (self.neck_top - self.neck_bottom)
         self.add_rows(mesh, colors, neck, ("head",),
-                      numpy.broadcast_to(smoothstep(fall)[:, None], (len(fall), self.columns)))
+                      numpy.broadcast_to(ease(fall)[:, None], (len(fall), self.columns)))
         for below in (False, True):
             grid, normals, lining_colors, weights = self.lip_lining(below)
             mesh.bone_group = ("jaw",)
@@ -349,7 +350,7 @@ class HumanHead:
                                  numpy.sin(polar) * numpy.cos(around)), axis=-1)
         cavity = numpy.array((0.0, self.mouth_height, mouth_front - 0.042)) + direction * (0.027, 0.015, 0.026)
         mesh.bone_group = ("jaw",)
-        mesh.next_weights = smoothstep((self.mouth_height - cavity[..., 1]) / 0.024 + 0.5)
+        mesh.next_weights = ease((self.mouth_height - cavity[..., 1]) / 0.024 + 0.5)
         mesh.add_grid(self.world(cavity), direction, numpy.asarray(self.gum_color) * 0.35)
         for below, bone in ((False, "head"), (True, "jaw")):
             mesh.bone_group = (bone,)
@@ -447,9 +448,9 @@ class HumanHead:
         def sclera(polar, around):
             veins = numpy.clip(numpy.sin(around * 13.0 + 3.0 * numpy.sin(polar * 9.0)) - 0.75, 0.0, 1.0) * 1.6
             colors = mixed(numpy.broadcast_to(white, (*polar.shape, 3)), (0.75, 0.25, 0.25),
-                           veins * smoothstep((polar - iris) / 0.5))
+                           veins * ease((polar - iris) / 0.5))
             limbus = 1.0 - 0.6 * numpy.exp(-((polar - iris) / 0.05) ** 2)
-            lid_shadow = 1.0 - 0.35 * smoothstep(numpy.sin(polar) * numpy.cos(around) / 0.35)
+            lid_shadow = 1.0 - 0.35 * ease(numpy.sin(polar) * numpy.cos(around) / 0.35)
             return colors * (limbus * lid_shadow)[..., None]
 
         for side in (1.0, -1.0):
@@ -472,7 +473,7 @@ class HumanHead:
         def fibers(polar, around):
             outward = (polar - pupil) / (iris - pupil)
             strands = 0.80 + 0.20 * numpy.sin(around * 23.0 + 2.0 * numpy.sin(outward * 5.0 + around * 5.0))
-            ring = (1.0 - 0.65 * smoothstep((outward - 0.72) / 0.28)) * (0.65 + 0.35 * smoothstep(outward / 0.25))
+            ring = (1.0 - 0.65 * ease((outward - 0.72) / 0.28)) * (0.65 + 0.35 * ease(outward / 0.25))
             return numpy.asarray(color) * (strands * ring)[..., None]
 
         for side in (1.0, -1.0):
@@ -510,7 +511,7 @@ class HumanHead:
 
     def hair_offset(self):
         rise = self.heights[:, None] - self.hairline_heights()[None, :]
-        return self.hair_cap_thickness * smoothstep(rise / 0.03) - 0.0022 * (1.0 - smoothstep((rise + 0.004) / 0.008))
+        return self.hair_cap_thickness * ease(rise / 0.03) - 0.0022 * (1.0 - ease((rise + 0.004) / 0.008))
 
     def build_hair_cap(self, sculptor, color):
         rows = slice(0, int(numpy.searchsorted(-self.heights, 0.005)))

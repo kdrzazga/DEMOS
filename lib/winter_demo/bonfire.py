@@ -154,6 +154,9 @@ class Bonfire:
         glEnable(GL_LIGHTING)
         glPopMatrix()
 
+    def draw_smoke(self):
+        self._draw_smoke()
+
     def draw(self):
         glPushMatrix()
         glTranslatef(self.x, self.y, self.z)

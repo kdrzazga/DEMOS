@@ -7,13 +7,19 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(
 from OpenGL.GL import *
 from OpenGL.GLU import gluLookAt, gluPerspective
 
+from demos.WinterDemo28.bomb_visit import BombVisit
+from demos.WinterDemo28.closing_scene import ClosingScene
+from demos.WinterDemo28.huge_christmas_tree import HugeChristmasTree
 from demos.WinterDemo28.ride_camera import RideCamera
 from demos.WinterDemo28.roadside_forest import RoadsideForest
 from lib.pygame_demo import PygameDemo
 from lib.winter_demo.breakaway_ride import BreakawayRide
 from lib.winter_demo.demo_music import DemoMusic
+from lib.winter_demo.lasting_tracks import LastingTracks
 from lib.winter_demo.loop_course import LoopCourse
 from lib.winter_demo.penguin_visitors import PenguinVisitors
+from lib.winter_demo.present_glance import PresentGlance
+from lib.winter_demo.ribbon_opener import RibbonOpener
 from lib.winter_demo.santa_companion import SantaCompanion
 from lib.winter_demo.scooter_ride import ScooterRide
 from lib.winter_demo.scooter_rider import ScooterRider
@@ -48,9 +54,14 @@ class WinterDemo28(PygameDemo):
         self.jump_places = ((0.14, 0), (0.39, 2), (0.64, 1), (0.87, 0))
         self.fans_stretch = (130.0, 186.0)
         self.breakaway_rider = 2
+        self.lasting_tracks_rider = 0
         self.snowing_lap = 3
         self.igloo_place = (45.0, -11.5)
         self.igloo_turn = -20.0
+        self.huge_tree_place = (233.0, -12.0)
+        self.huge_tree_growth = 3.0
+        self.closing_place = (60.0, 12.0)
+        self.music_length = 134.0
         self.music_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "resources", "Xmas_Funs.mp3")
         self._init_gl()
         self.music = DemoMusic(self.music_path)
@@ -64,6 +75,10 @@ class WinterDemo28(PygameDemo):
         self._draw()
         self.santa.warm_up()
         self.penguins.warm_up()
+        self.fans.warm_up()
+        self.closing_scene.warm_up()
+        for ride in self.rides:
+            ride.draw()
 
     def _init_gl(self):
         for feature in (GL_DEPTH_TEST, GL_LIGHTING, GL_LIGHT0, GL_COLOR_MATERIAL, GL_NORMALIZE, GL_FOG):
@@ -89,15 +104,27 @@ class WinterDemo28(PygameDemo):
         self.lap_rider = self.rides[1]
         self.lap_start = self.lap_rider.distance
         self.laps_done = 0
-        self.tracks = [SnowTracks(ride, self.hills) for ride in self.rides]
+        self.tracks = [self._create_tracks(index) for index in range(len(self.rides))]
         self.spray = SnowSpray(self.hills, seed=28)
         self.snowfall = TravellingSnow(seed=28)
         self.santa = SantaCompanion(self.course, self.hills, self.rides, seed=28)
         self.rides[self.breakaway_rider].present = self.santa.present
         self.fans = SnowmanFans(self.course, self.hills, self.rides, *self.fans_stretch)
         self.igloo = self._create_igloo()
+        self.christmas_tree = self._create_christmas_tree()
+        self.closing_scene = ClosingScene(self.course, self.hills, *self.closing_place, self.music_length)
+        self.forest.make_room(self.closing_scene.x, self.closing_scene.z, self.closing_scene.room_radius)
         self.penguins = PenguinVisitors(self.course, self.hills, self.rides, self.santa.present, self.forest.trees)
-        self.camera = RideCamera(self.course, self.hills, self.rides, self.jump_hills, self.santa)
+        self.ribbon_opener = RibbonOpener(self.rides[self.breakaway_rider], self.course, self.hills, self.rides,
+                                          self.penguins)
+        self.present_glance = PresentGlance(self.ribbon_opener)
+        self.camera = RideCamera(self.course, self.hills, self.rides, self.jump_hills, self.santa,
+                                 self.christmas_tree)
+        self.bomb_visit = BombVisit(self.course, self.hills, self.rides, self.christmas_tree, self.huge_tree_place[0])
+
+    def _create_tracks(self, rider):
+        tracks_kind = LastingTracks if rider == self.lasting_tracks_rider else SnowTracks
+        return tracks_kind(self.rides[rider], self.hills)
 
     def _create_igloo(self):
         distance, lane = self.igloo_place
@@ -107,6 +134,15 @@ class WinterDemo28(PygameDemo):
         igloo = SmokingIgloo(x, z, facing, self.hills, seed=28)
         self.forest.make_room(x, z, igloo.radius + 1.0)
         return igloo
+
+    def _create_christmas_tree(self):
+        distance, lane = self.huge_tree_place
+        x, z = self.course.spot(distance, lane)
+        height = self.forest.average_height() * self.huge_tree_growth
+        tree = HugeChristmasTree(x, z, self.course.spot(distance, 0.0), self.course.heading(distance),
+                                self.hills, self.forest.models, height, seed=28)
+        self.forest.make_room(x, z, tree.crown_radius + 1.0)
+        return tree
 
     def _create_rides(self):
         models = SnowScooterModels()
@@ -127,6 +163,17 @@ class WinterDemo28(PygameDemo):
         self._draw()
         if self.music.finished():
             self.running = False
+            self._say_goodbye()
+
+    def _process_events(self):
+        super()._process_events()
+        if not self.running:
+            self._say_goodbye()
+
+    def _say_goodbye(self):
+        print("Demo duration " + self.time_text())
+        print("Thanks for watching !")
+        print("Happy New Year !!!", flush=True)
 
     def _count_laps(self):
         laps = int((self.lap_rider.distance - self.lap_start) / self.course.length)
@@ -146,12 +193,29 @@ class WinterDemo28(PygameDemo):
         self.santa.update(delta_seconds)
         self.fans.update(delta_seconds)
         self.penguins.update(delta_seconds)
+        self.ribbon_opener.update(delta_seconds)
         self.igloo.update(delta_seconds)
+        self.christmas_tree.update(delta_seconds)
         self.camera.update(delta_seconds)
+        self.present_glance.turn(self.camera)
+        self.bomb_visit.update(delta_seconds, self.camera)
+        self.closing_scene.update(delta_seconds, self.camera)
         self.snowfall.update(delta_seconds, self.camera.eye)
 
+    def _draw_mirrored(self, view_cone):
+        glLightfv(GL_LIGHT0, GL_POSITION, self.sun_direction)
+        self.hills.draw()
+        self.forest.draw_reflected(view_cone)
+        self.christmas_tree.draw_branches()
+        for ride, tracks in zip(self.rides, self.tracks):
+            tracks.draw()
+            if self.christmas_tree.reflects(ride):
+                ride.draw()
+
     def _draw(self):
-        eye, target, field_of_view = self.camera.eye, self.camera.target, self.camera.field_of_view.value
+        eye, target, field_of_view = self.camera.eye, self.camera.target, self.camera.zoom
+        view_cone = ViewCone(eye, target, field_of_view, self.width / self.height)
+        self.christmas_tree.refresh_mirror(view_cone, self.rides, self._draw_mirrored)
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT)
         glMatrixMode(GL_PROJECTION)
         glLoadIdentity()
@@ -163,14 +227,17 @@ class WinterDemo28(PygameDemo):
         self.hills.draw()
         for tracks in self.tracks:
             tracks.draw()
-        view_cone = ViewCone(eye, target, field_of_view, self.width / self.height)
         self.forest.draw(view_cone)
         self.fans.draw(view_cone)
+        self.christmas_tree.draw(view_cone)
         for ride in self.rides:
-            ride.draw()
+            if ride.in_view(view_cone):
+                ride.draw()
         self.santa.draw()
         self.penguins.draw()
+        self.ribbon_opener.draw()
         self.igloo.draw(view_cone)
+        self.closing_scene.draw()
         self.spray.draw(eye, target)
         self.snowfall.draw(eye, target)
         self.music.draw_fade()

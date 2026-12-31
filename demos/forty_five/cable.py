@@ -12,6 +12,7 @@ import math
 from OpenGL.GL import *
 
 from lib.geometry import color, face_normal
+from lib.display_list import new_display_list
 
 
 class Cable:
@@ -29,15 +30,13 @@ class Cable:
 		self._display_list = None
 
 	def build(self):
-		self._display_list = glGenLists(1)
-		glNewList(self._display_list, GL_COMPILE)
-		points = self._smooth_path()
-		color(self.cable_color)
-		self._tube(points, self.radius)
-		color(self.grommet_color)
-		self._tube(self._grommet_points(points), self.grommet_radius)
-		self._draw_plug(points[-1], self._direction(points[-2], points[-1]))
-		glEndList()
+		with new_display_list() as self._display_list:
+			points = self._smooth_path()
+			color(self.cable_color)
+			self._tube(points, self.radius)
+			color(self.grommet_color)
+			self._tube(self._grommet_points(points), self.grommet_radius)
+			self._draw_plug(points[-1], self._direction(points[-2], points[-1]))
 
 	def _draw_plug(self, entry, forward):
 		"""Draw the plug whose back face takes the lead at `entry`. Override."""

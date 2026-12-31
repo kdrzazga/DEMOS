@@ -13,27 +13,8 @@ import sys
 import pygame
 from pygame.locals import DOUBLEBUF, KEYDOWN, K_ESCAPE, OPENGL, QUIT
 from OpenGL.GL import (
-    GL_COLOR_BUFFER_BIT,
-    GL_NEAREST,
-    GL_QUADS,
-    GL_RGBA,
-    GL_TEXTURE_2D,
-    GL_TEXTURE_MAG_FILTER,
-    GL_TEXTURE_MIN_FILTER,
-    GL_UNSIGNED_BYTE,
-    glBegin,
-    glBindTexture,
-    glClear,
-    glClearColor,
-    glColor3f,
-    glDeleteTextures,
-    glEnable,
-    glEnd,
-    glGenTextures,
-    glTexCoord2f,
-    glTexImage2D,
-    glTexParameteri,
-    glVertex3f,
+    GL_COLOR_BUFFER_BIT, GL_NEAREST, GL_TEXTURE_2D, glBindTexture, glClear, glClearColor, glColor3f,
+    glDeleteTextures, glEnable,
 )
 
 _ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
@@ -41,6 +22,8 @@ sys.path.insert(0, _ROOT)
 
 from lib.petscii_image import PetsciiImage
 from lib.petscii_screen import PetsciiScreen
+from lib.texture import upload_surface
+from lib.drawing import draw_textured_rectangle
 
 PETSCII_DIR = os.path.join(os.path.dirname(__file__), "..", "files", "resources", "petscii")
 CHAR_SIZE = 24
@@ -63,25 +46,12 @@ def render_picture(path, char_size):
 
 
 def upload(surface):
-    """Upload a surface as a texture and return its id."""
-    texture = glGenTextures(1)
-    data = pygame.image.tobytes(surface, "RGBA")
-    glBindTexture(GL_TEXTURE_2D, texture)
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST)
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST)
-    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, surface.get_width(), surface.get_height(),
-                 0, GL_RGBA, GL_UNSIGNED_BYTE, data)
-    return texture
+    return upload_surface(surface, GL_NEAREST, GL_NEAREST)
 
 
 def draw_full_quad():
     """Draw the bound texture over the whole viewport (identity NDC quad)."""
-    glBegin(GL_QUADS)
-    glTexCoord2f(0, 0); glVertex3f(-1, 1, 0)
-    glTexCoord2f(1, 0); glVertex3f(1, 1, 0)
-    glTexCoord2f(1, 1); glVertex3f(1, -1, 0)
-    glTexCoord2f(0, 1); glVertex3f(-1, -1, 0)
-    glEnd()
+    draw_textured_rectangle(-1, 1, 1, -1)
 
 
 def show_for(texture, seconds, clock):

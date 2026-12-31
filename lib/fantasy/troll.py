@@ -3,13 +3,14 @@ import math
 import numpy
 from OpenGL.GL import *
 
-from lib.animals.dragon import Sculptor, catmull_rom, unit_or_fallback
+from lib.animals.dragon import PatchedSurface, Sculptor, catmull_rom, unit_or_fallback
 from lib.fantasy.anatomy import Jaw, MuscleRelief, Speech
 from lib.fantasy.rig import Choreography, LabeledMesh, Skin, biped_skeleton, both_sides, jaw_bone, mirrored, \
     mirrored_all, side_name
+from lib.fantasy.figure import Figure, FigureModel
 
 
-class StoneLumps:
+class StoneLumps(PatchedSurface):
 
     def __init__(self, size, relief):
         self.size = size
@@ -17,12 +18,6 @@ class StoneLumps:
         self.crevice_darkening = 0.35
         self.vertices_per_lump = 3
         self.sharpness = 0.6
-
-    def count_around(self, widths, heights):
-        radii = (numpy.asarray(widths) + numpy.asarray(heights)) / 2.0
-        radii = radii[radii > 0.0]
-        median_radius = float(numpy.median(radii)) if len(radii) else self.size
-        return max(4, round(2.0 * math.pi * median_radius / self.size))
 
     def segments(self, widths, heights):
         return self.count_around(widths, heights) * self.vertices_per_lump
@@ -45,7 +40,7 @@ class StoneLumps:
         return grid + outward * (self.relief * self.size * lumps * thickness)[..., None], shade
 
 
-class TrollModel:
+class TrollModel(FigureModel):
 
     def __init__(self, seed=7):
         self.generator = numpy.random.default_rng(seed)
@@ -121,11 +116,8 @@ class TrollModel:
         self.tint_patches(self.body)
         self.eyes, self.eye_bones = self.built(self.build_eyes, ("head",))
         self.hair, self.hair_bones = self.built(self.build_hair)
-        self.hair_along = numpy.concatenate(self.hair_along).astype(numpy.float32)
-        self.hair_phases = numpy.concatenate(self.hair_phases).astype(numpy.float32)
-        heights = numpy.concatenate((self.body[0][:, 1], self.hair[0][:, 1]))
-        self.bottom = float(heights.min())
-        self.total_height = float(heights.max()) - self.bottom
+        self.join_hair()
+        self.measure(self.body, self.hair)
 
     def inward(self, *points):
         return tuple((point[0] - self.leg_inset, point[1], point[2]) for point in points)
@@ -148,14 +140,6 @@ class TrollModel:
 
     def use_bones(self, *names):
         self.mesh.bone_group = names
-
-    def built(self, builder, group=("pelvis",)):
-        self.mesh = LabeledMesh()
-        self.mesh.bone_group = group
-        self.sculptor.mesh = self.mesh
-        builder()
-        arrays = self.mesh.arrays()
-        return arrays, self.mesh.bone_labels(self.skeleton, arrays[0])
 
     def tint_patches(self, part):
         positions, _, colors, _ = part
@@ -400,7 +384,7 @@ class TrollModel:
                                               self.hair_gravity))
 
 
-class Troll:
+class Troll(Figure):
 
     def __init__(self, height, model=None):
         self.model = model or TrollModel()
@@ -436,9 +420,7 @@ class Troll:
         self.pose()
 
     def update(self, seconds):
-        self.seconds += seconds
-        if self.acting:
-            self.act_seconds += seconds
+        self.advance_clock(seconds)
         self.pose()
 
     def pose(self):
@@ -452,67 +434,17 @@ class Troll:
         self.hair_skin.deform(matrices, self.hair_positions)
         self.ground = self.body_skin.lowest() if self.acting else self.model.bottom
 
-    def pose_hair(self):
-        model = self.model
-        along = model.hair_along
-        wave = (self.seconds * self.breeze_per_second * 2.0 * math.pi + model.hair_phases
-                - 2.0 * math.pi * self.hair_waves_along * along)
-        amount = self.hair_sway * along ** 1.5
-        rest = model.hair[0]
-        self.hair_positions[:, 0] = rest[:, 0] + amount * numpy.sin(wave)
-        self.hair_positions[:, 2] = rest[:, 2] + 0.6 * amount * numpy.cos(wave)
-
     def breathing_scale(self):
         return 1.0 + self.breath_fraction * math.sin(self.seconds * self.breaths_per_second * 2.0 * math.pi)
 
-    def scale(self):
-        return self.height / self.model.total_height
-
-    def focus(self):
-        forward = self.advance * self.scale()
-        return self.position[0] + forward * math.sin(self.yaw), self.position[2] + forward * math.cos(self.yaw)
-
-    @staticmethod
-    def draw(positions, normals, colors, indices):
-        glVertexPointer(3, GL_FLOAT, 0, positions)
-        glNormalPointer(GL_FLOAT, 0, normals)
-        glColorPointer(3, GL_FLOAT, 0, colors)
-        glDrawElements(GL_TRIANGLES, len(indices), GL_UNSIGNED_INT, indices)
-
-    def begin(self):
+    def stretched_scale(self):
         scale = self.scale()
         breathing = self.breathing_scale()
-        glPushMatrix()
-        glTranslatef(*self.position)
-        glRotatef(math.degrees(self.yaw), 0.0, 1.0, 0.0)
-        glScalef(scale * breathing, scale / breathing ** 0.5, scale * breathing)
-        glTranslatef(0.0, -self.ground, 0.0)
-        glPushAttrib(GL_LIGHTING_BIT | GL_ENABLE_BIT)
-        glEnable(GL_NORMALIZE)
-        glDisable(GL_CULL_FACE)
-        glEnable(GL_COLOR_MATERIAL)
-        glColorMaterial(GL_FRONT_AND_BACK, GL_AMBIENT_AND_DIFFUSE)
-        glLightModeli(GL_LIGHT_MODEL_COLOR_CONTROL, GL_SEPARATE_SPECULAR_COLOR)
-        glMaterialfv(GL_FRONT_AND_BACK, GL_SPECULAR, self.skin_specular)
-        glMaterialf(GL_FRONT_AND_BACK, GL_SHININESS, self.skin_shininess)
-        glEnableClientState(GL_VERTEX_ARRAY)
-        glEnableClientState(GL_NORMAL_ARRAY)
-        glEnableClientState(GL_COLOR_ARRAY)
-
-    @staticmethod
-    def end():
-        glDisableClientState(GL_COLOR_ARRAY)
-        glDisableClientState(GL_NORMAL_ARRAY)
-        glDisableClientState(GL_VERTEX_ARRAY)
-        glPopAttrib()
-        glPopMatrix()
+        return scale * breathing, scale / breathing ** 0.5, scale * breathing
 
     def render(self):
-        model = self.model
         self.begin()
         self.draw(*self.body_skin.arrays())
         self.draw(*self.hair_skin.arrays())
-        glMaterialfv(GL_FRONT_AND_BACK, GL_EMISSION, (*(numpy.asarray(model.eye_color) * self.eye_glow), 1.0))
-        self.draw(*self.eye_skin.arrays())
-        glMaterialfv(GL_FRONT_AND_BACK, GL_EMISSION, (0.0, 0.0, 0.0, 1.0))
+        self.draw_glowing(self.eye_skin, self.model.eye_color, self.eye_glow)
         self.end()

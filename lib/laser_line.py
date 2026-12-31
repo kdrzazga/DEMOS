@@ -4,6 +4,10 @@ import random
 import pygame
 from OpenGL.GL import *
 
+from lib.texture import create_texture
+from lib.easing import smooth_curve
+from lib.drawing import draw_textured_rectangle
+
 
 def blend_colors(first_color, second_color, amount):
 	return tuple(first + (second - first) * amount for first, second in zip(first_color, second_color))
@@ -179,10 +183,6 @@ class LaserLine:
 		glEnd()
 
 
-def smooth_step(progress):
-	return progress * progress * (3.0 - 2.0 * progress)
-
-
 class PictureTexture:
 
 	def __init__(self, surface):
@@ -198,12 +198,7 @@ class PictureTexture:
 	def _upload_surface_as_texture(surface):
 		width, height = surface.get_size()
 		rgba_bytes_bottom_row_first = pygame.image.tobytes(surface, "RGBA", True)
-		texture_id = glGenTextures(1)
-		glBindTexture(GL_TEXTURE_2D, texture_id)
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR)
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR)
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE)
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE)
+		texture_id = create_texture(wrap=GL_CLAMP_TO_EDGE)
 		glPixelStorei(GL_UNPACK_ALIGNMENT, 1)
 		glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE,
 		             rgba_bytes_bottom_row_first)
@@ -216,16 +211,8 @@ class PictureTexture:
 		left_x = (left_edge_fraction - 0.5) * picture_width
 		right_x = (right_edge_fraction - 0.5) * picture_width
 		glBindTexture(GL_TEXTURE_2D, self.texture_id)
-		glBegin(GL_QUADS)
-		glTexCoord2f(left_edge_fraction, 0.0)
-		glVertex3f(left_x, -half_height, 0.0)
-		glTexCoord2f(right_edge_fraction, 0.0)
-		glVertex3f(right_x, -half_height, 0.0)
-		glTexCoord2f(right_edge_fraction, 1.0)
-		glVertex3f(right_x, half_height, 0.0)
-		glTexCoord2f(left_edge_fraction, 1.0)
-		glVertex3f(left_x, half_height, 0.0)
-		glEnd()
+		draw_textured_rectangle(left_x, -half_height, right_x, half_height,
+		                        texture_area=(left_edge_fraction, 0.0, right_edge_fraction, 1.0))
 
 	def destroy(self):
 		glDeleteTextures([self.texture_id])
@@ -249,7 +236,7 @@ class LaserSweepSegment:
 
 	def position_at(self, elapsed_seconds):
 		progress = min(1.0, max(0.0, (elapsed_seconds - self.start_second) / self.duration_seconds))
-		travelled = (self.end_position_fraction - self.start_position_fraction) * smooth_step(progress)
+		travelled = (self.end_position_fraction - self.start_position_fraction) * smooth_curve(progress)
 		return self.start_position_fraction + travelled
 
 

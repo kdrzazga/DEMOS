@@ -2,41 +2,13 @@ import os
 
 import pygame
 from OpenGL.GL import (
-    GL_BLEND,
-    GL_CLAMP_TO_EDGE,
-    GL_COLOR_BUFFER_BIT,
-    GL_DEPTH_BUFFER_BIT,
-    GL_ENABLE_BIT,
-    GL_FALSE,
-    GL_LIGHTING,
-    GL_LINEAR,
-    GL_ONE,
-    GL_QUADS,
-    GL_RGBA,
-    GL_SRC_ALPHA,
-    GL_TEXTURE_2D,
-    GL_TEXTURE_MAG_FILTER,
-    GL_TEXTURE_MIN_FILTER,
-    GL_TEXTURE_WRAP_S,
-    GL_TEXTURE_WRAP_T,
-    GL_UNSIGNED_BYTE,
-    glBegin,
-    glBindTexture,
-    glBlendFunc,
-    glColor4f,
-    glDepthMask,
-    glDisable,
-    glEnable,
-    glEnd,
-    glGenTextures,
-    glPopAttrib,
-    glPushAttrib,
-    glTexCoord2f,
-    glTexImage2D,
-    glTexParameteri,
-    glTexSubImage2D,
-    glVertex3f,
+    GL_BLEND, GL_CLAMP_TO_EDGE, GL_COLOR_BUFFER_BIT, GL_DEPTH_BUFFER_BIT, GL_ENABLE_BIT, GL_FALSE, GL_LIGHTING,
+    GL_ONE, GL_RGBA, GL_SRC_ALPHA, GL_TEXTURE_2D, GL_UNSIGNED_BYTE, glBindTexture, glBlendFunc, glColor4f,
+    glDepthMask, glDisable, glEnable, glPopAttrib, glPushAttrib, glTexImage2D, glTexSubImage2D,
 )
+
+from lib.texture import create_texture
+from lib.drawing import draw_textured_quad
 
 
 class TickerTape:
@@ -107,12 +79,7 @@ class CaptionScreen:
     def prepare(self):
         self.tape.paint(self.text)
         self.scanlines = self._paint_scanlines()
-        self.texture_id = glGenTextures(1)
-        glBindTexture(GL_TEXTURE_2D, self.texture_id)
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR)
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR)
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE)
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE)
+        self.texture_id = create_texture(wrap=GL_CLAMP_TO_EDGE)
         glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, self.pixel_width, self.pixel_height, 0, GL_RGBA, GL_UNSIGNED_BYTE,
                      self._frame_pixels(0))
         self.shown_offset = 0
@@ -171,8 +138,4 @@ class CaptionScreen:
                 center + half_across + half_up, center - half_across + half_up)
 
     def _quad(self, corners):
-        glBegin(GL_QUADS)
-        for corner, (u, v) in zip(corners, ((0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0))):
-            glTexCoord2f(u, v)
-            glVertex3f(*corner)
-        glEnd()
+        draw_textured_quad(*corners)

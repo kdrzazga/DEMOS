@@ -11,9 +11,11 @@ from demos.pixeloveole3.sky import Sky
 from demos.pixeloveole3.streets import StreetScape, YJunction
 from lib.urban.textures import TextureFactory
 from lib.vegetation import Grove
+from lib.display_list import new_display_list
+from lib.orbit_camera import orbit_point
 
 
-class OrbitCamera:
+class SwayingCamera:
     def __init__(self, target, radius, height, heading, sway, sway_speed):
         self.target = target
         self.radius = radius
@@ -24,10 +26,8 @@ class OrbitCamera:
 
     def view(self, elapsed):
         angle = self.heading + self.sway * math.sin(elapsed * self.sway_speed)
-        eye = (self.target[0] + self.radius * math.sin(angle),
-               self.height + 2.0 * math.sin(elapsed * self.sway_speed * 0.7),
-               self.target[2] + self.radius * math.cos(angle))
-        return eye, self.target
+        height = self.height + 2.0 * math.sin(elapsed * self.sway_speed * 0.7)
+        return orbit_point(self.target[0], self.target[2], self.radius, height, angle), self.target
 
 
 class LibraryScene:
@@ -53,7 +53,7 @@ class LibraryScene:
                             (92.0, 4.0), (-60.0, -20.0), (-62.0, -45.0), (-58.0, -75.0)), seed=21)
         self.sky = Sky(self.zenith, self.horizon)
         self.sky.build(self.shapes)
-        self.camera = OrbitCamera((15.0, 4.0, -6.0), 62.0, 34.0, -0.2, 0.35, 0.12)
+        self.camera = SwayingCamera((15.0, 4.0, -6.0), 62.0, 34.0, -0.2, 0.35, 0.12)
         self.world = self._compile()
 
     def _init_gl(self):
@@ -99,11 +99,9 @@ class LibraryScene:
                         dormer_positions=(-46.0, -41.0, -36.0, -31.0), railing_color=(0.36, 0.30, 0.25))
 
     def _compile(self):
-        display_list = glGenLists(1)
-        glNewList(display_list, GL_COMPILE)
-        for part in (self.street, self.library, self.office, self.tenement, self.city, self.grove):
-            part.draw(self.shapes)
-        glEndList()
+        with new_display_list() as display_list:
+            for part in (self.street, self.library, self.office, self.tenement, self.city, self.grove):
+                part.draw(self.shapes)
         return display_list
 
     def render(self, elapsed, view=None):

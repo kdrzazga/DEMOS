@@ -27,7 +27,7 @@ class MagazineViewer(OrbitViewer):
 		self.magazine_class = magazine_class
 		self.configure_orbit(yaw=0.0, pitch=50.0, distance=70.0, min_distance=20.0, max_distance=200.0)
 		self.light_direction = (-0.3, 1.0, 0.6, 0.0)
-		self.idle_spin_degrees = 0.0
+		self.camera.idle_spin_degrees = 0.0
 		self.forward_keys = (pygame.K_RIGHT, pygame.K_SPACE, pygame.K_PAGEDOWN)
 		self.back_keys = (pygame.K_LEFT, pygame.K_BACKSPACE, pygame.K_PAGEUP)
 		super().__init__("Magazine", windowed=windowed, triggered=triggered)

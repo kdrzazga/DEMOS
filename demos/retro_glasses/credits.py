@@ -6,6 +6,7 @@ from OpenGL.GL import *
 from demos.retro_glasses.stage_view import ScreenTexture
 from demos.retro_glasses.graffiti.thanks_graffiti_banner import ThanksGraffitiBanner
 from lib.typing_effect.typed_label import TypedLabel
+from lib.drawing import draw_rectangle
 
 LOGO_PATH = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))),
                          "lib", "resources", "K&Alogo.png")
@@ -83,10 +84,6 @@ class Credits:
         padding = self.logo_plate_padding
         plate_color = self.logo_plate_color
         glColor4f(*plate_color[:3], plate_color[3] * self.logo_alpha)
-        glBegin(GL_QUADS)
-        glVertex2f(left - padding, top - padding)
-        glVertex2f(left + self.logo.width + padding, top - padding)
-        glVertex2f(left + self.logo.width + padding, top + self.logo.height + padding)
-        glVertex2f(left - padding, top + self.logo.height + padding)
-        glEnd()
+        draw_rectangle(left - padding, top - padding, left + self.logo.width + padding,
+                       top + self.logo.height + padding)
         overlay.draw_at(self.logo, self.logo_alpha, left, top)

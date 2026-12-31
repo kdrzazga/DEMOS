@@ -4,6 +4,7 @@ import random
 from OpenGL.GL import *
 
 from lib.winter_demo.vector_math import clamp01, ease
+from lib.display_list import new_display_list
 
 
 class ForestPath:
@@ -80,24 +81,22 @@ class ForestPath:
     def _compile(self):
         rows = [self._row(index * self.step) for index in range(int(self.length / self.step) + 1)]
         normals = [[self._normal(rows, row, column) for column in range(len(self.profile))] for row in range(len(rows))]
-        display_list = glGenLists(1)
-        glNewList(display_list, GL_COMPILE)
-        glPushAttrib(GL_ENABLE_BIT | GL_DEPTH_BUFFER_BIT | GL_COLOR_BUFFER_BIT | GL_CURRENT_BIT)
-        glDisable(GL_CULL_FACE)
-        glEnable(GL_BLEND)
-        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)
-        glDepthMask(GL_FALSE)
-        for row in range(len(rows) - 1):
-            glBegin(GL_QUAD_STRIP)
-            for column in range(len(self.profile)):
-                for index in (row, row + 1):
-                    x, y, z, color, opacity = rows[index][column]
-                    glColor4f(*color, opacity)
-                    glNormal3f(*normals[index][column])
-                    glVertex3f(x, y, z)
-            glEnd()
-        glPopAttrib()
-        glEndList()
+        with new_display_list() as display_list:
+            glPushAttrib(GL_ENABLE_BIT | GL_DEPTH_BUFFER_BIT | GL_COLOR_BUFFER_BIT | GL_CURRENT_BIT)
+            glDisable(GL_CULL_FACE)
+            glEnable(GL_BLEND)
+            glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)
+            glDepthMask(GL_FALSE)
+            for row in range(len(rows) - 1):
+                glBegin(GL_QUAD_STRIP)
+                for column in range(len(self.profile)):
+                    for index in (row, row + 1):
+                        x, y, z, color, opacity = rows[index][column]
+                        glColor4f(*color, opacity)
+                        glNormal3f(*normals[index][column])
+                        glVertex3f(x, y, z)
+                glEnd()
+            glPopAttrib()
         return display_list
 
     def draw(self):

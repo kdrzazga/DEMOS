@@ -41,6 +41,7 @@ from demos.WinterDemo26.settings import (Duration, Delay, Globe, SkyCloudCover, 
                                          TectLogoEntrance)
 from lib.winter_demo.vector_math import (clamp01, cross, direction_at, ease, facing_degrees, lerp,
                                             pitch_degrees, position_of, right_of, shifted, unit, UP)
+from lib.drawing import draw_rectangle
 
 
 class WinterDemo(PygameDemo):
@@ -1127,12 +1128,7 @@ class WinterDemo(PygameDemo):
         glEnable(GL_BLEND)
         glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)
         glColor4f(0.0, 0.0, 0.0, opacity)
-        glBegin(GL_QUADS)
-        glVertex2f(0.0, 0.0)
-        glVertex2f(1.0, 0.0)
-        glVertex2f(1.0, 1.0)
-        glVertex2f(0.0, 1.0)
-        glEnd()
+        draw_rectangle(0.0, 0.0, 1.0, 1.0)
         glPopAttrib()
         glPopMatrix()
         glMatrixMode(GL_PROJECTION)

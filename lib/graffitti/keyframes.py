@@ -1,9 +1,8 @@
+from lib.easing import smooth_curve
+
+
 def linear(progress):
 	return progress
-
-
-def ease_in_out(progress):
-	return progress * progress * (3.0 - 2.0 * progress)
 
 
 def blend(origin, target, amount):
@@ -22,7 +21,7 @@ class Keyframes:
 	def final_value(self):
 		return self.segments[-1][3] if self.segments else self.initial_value
 
-	def animate(self, start_seconds, duration_seconds, target_value, easing=ease_in_out):
+	def animate(self, start_seconds, duration_seconds, target_value, easing=smooth_curve):
 		self.segments.append((start_seconds, duration_seconds, self.final_value, target_value, easing))
 		return self
 

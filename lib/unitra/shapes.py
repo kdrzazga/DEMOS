@@ -3,6 +3,8 @@ import math
 import numpy
 from OpenGL.GL import *
 
+from lib.display_list import compile_display_list
+
 
 class Material:
 
@@ -25,10 +27,7 @@ class DisplayListShape:
 
     def render(self):
         if self.display_list is None:
-            self.display_list = glGenLists(1)
-            glNewList(self.display_list, GL_COMPILE)
-            self.emit()
-            glEndList()
+            self.display_list = compile_display_list(self.emit)
         glCallList(self.display_list)
 
     def destroy(self):

@@ -23,14 +23,10 @@ import pygame
 from OpenGL.GL import *
 
 from lib.geometry import upload_texture
+from lib.easing import ease
 
 C64_RESOURCES = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "resources")
 MAGAZINE_RESOURCES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "resources")
-
-
-def smoothstep(value):
-	value = max(0.0, min(1.0, value))
-	return value * value * (3.0 - 2.0 * value)
 
 
 def page_file_name(number):
@@ -120,7 +116,7 @@ class Magazine:
 	def centre_x(self):
 		"""x of the middle of what is showing: the cover alone (closed), an open
 		spread, or the back cover alone - for a camera that keeps the magazine centred."""
-		position = sum(smoothstep(progress) for progress in self._spine_progress)
+		position = sum(ease(progress) for progress in self._spine_progress)
 		if position < 1.0:
 			return self.page_width / 2 * (1.0 - position)
 		last_spread = self.sheet_count - 1
@@ -202,8 +198,8 @@ class Magazine:
 		for sheet in range(self.sheet_count):
 			spine_progress, edge_progress = self._spine_progress[sheet], self._edge_progress[sheet]
 			right, left = self._right_stack_height(sheet), self._left_stack_height(sheet)
-			spine_height = right + (left - right) * smoothstep(spine_progress)
-			spine_angle, edge_angle = math.pi * smoothstep(spine_progress), math.pi * smoothstep(edge_progress)
+			spine_height = right + (left - right) * ease(spine_progress)
+			spine_angle, edge_angle = math.pi * ease(spine_progress), math.pi * ease(edge_progress)
 			columns = 1 if spine_progress == edge_progress else self.turn_columns
 			self._draw_sheet(sheet, self._strip(spine_height, spine_angle, edge_angle, columns))
 		glPopAttrib()

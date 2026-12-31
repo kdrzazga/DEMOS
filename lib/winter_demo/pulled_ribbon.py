@@ -8,23 +8,25 @@ from lib.winter_demo.vector_math import clamp01, cross, dot, ease, lerp, unit
 class PulledRibbon:
     def __init__(self, present, ground_height):
         self.present = present
+        self.size = present.size
         self.ground_height = ground_height
         self.grab_time = 0.3
         self.untie_time = 0.6
         self.slide_start = 0.8
         self.slide_time = 0.85
-        self.knot_lift = 0.03
-        self.half_width = 0.032
-        self.arm_half_width = 0.036
-        self.surface_gap = 0.006
+        self.knot_lift = 0.03 * self.size
+        self.half_width = 0.032 * self.size
+        self.arm_half_width = 0.036 * self.size
+        self.surface_gap = 0.006 * self.size
         self.point_count = 18
-        self.bow_length = 0.45
-        self.shortest_length = 0.12
+        self.bow_length = 0.45 * self.size
+        self.shortest_length = 0.12 * self.size
         self.gravity = 9.0
         self.drag = 4.0
         self.simulation_step = 1.0 / 120.0
         self.tightening_rounds = 14
-        self.box_half_size = 0.23
+        self.box_half_size = 0.23 * self.size
+        self.box_half_height = present.box_height * 0.5 * self.size
         self.light_direction = (0.39, 0.79, 0.47)
         self.color = present.ribbon_color
         self.light_color = present.ribbon_light_color
@@ -36,12 +38,12 @@ class PulledRibbon:
         self.arm_length = sum(math.dist(start, end) for start, end in zip(self.arm_path, self.arm_path[1:]))
 
     def _lay_arm_path(self):
-        lid_top = self.present.box_height * 0.5 + self.surface_gap
-        lid_edge = self.box_half_size - 0.006 + self.surface_gap
-        box_edge = 0.21 + self.surface_gap
-        lid_bottom = self.present.box_height * 0.5 - self.present.lid_height
+        lid_top = self.box_half_height + self.surface_gap
+        lid_edge = self.box_half_size - 0.006 * self.size + self.surface_gap
+        box_edge = 0.21 * self.size + self.surface_gap
+        lid_bottom = self.box_half_height - self.present.lid_height * self.size
         return ((0.0, lid_top), (lid_edge, lid_top), (lid_edge, lid_bottom), (box_edge, lid_bottom),
-                (box_edge, -self.present.box_height * 0.5))
+                (box_edge, -self.box_half_height))
 
     def duration(self):
         return self.slide_start + self.slide_time
@@ -57,7 +59,7 @@ class PulledRibbon:
 
     def _knot(self):
         x, y, z = self.present.end
-        return x, y + self.present.box_height * 0.5 + self.knot_lift, z
+        return x, y + self.box_half_height + self.knot_lift, z
 
     def _length(self, hand):
         length = self.shortest_length + self.bow_length * self._untied() + self.arm_length * self._slid()
@@ -104,7 +106,7 @@ class PulledRibbon:
         lowest = self.ground_height(x, z) + 0.015
         center_x, center_y, center_z = self.present.end
         if max(abs(x - center_x), abs(z - center_z)) < self.box_half_size:
-            lowest = max(lowest, center_y + self.present.box_height * 0.5 + self.surface_gap)
+            lowest = max(lowest, center_y + self.box_half_height + self.surface_gap)
         return x, max(y, lowest), z
 
     def _draw_band(self, points, across, half_width):

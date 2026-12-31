@@ -5,10 +5,11 @@ from OpenGL.GL import *
 
 from lib.animals.dragon import catmull_rom, mottling, normalized, surface_normals, unit_or_fallback, Sculptor
 from lib.animals.shark import hermite_profile
-from lib.fantasy.anatomy import Jaw, Speech, smoothstep
+from lib.fantasy.anatomy import Jaw, Speech
 from lib.fantasy.rig import Bone, Choreography, LabeledMesh, Skeleton, Skin, jaw_bone, mirrored, mirrored_all, \
     side_name, sided
 from lib.fantasy.sorcerer import Sorcerer, SorcererModel
+from lib.array_easing import ease
 
 
 class CapeSwoop(Choreography):
@@ -149,9 +150,7 @@ class VampireModel(PointedEars, SorcererModel):
         self.body, self.body_bones = self.built(self.build_body)
         self.eyes, self.eye_bones = self.built(self.build_eyes, ("head",))
         self.cloth_looseness = self.looseness(self.cloth[0])
-        heights = numpy.concatenate([part[0][:, 1] for part in (self.cloth, self.body)])
-        self.bottom = float(heights.min())
-        self.total_height = float(heights.max()) - self.bottom
+        self.measure(self.cloth, self.body)
 
     def choose_colors(self):
         self.skin = (0.70, 0.74, 0.84)
@@ -276,7 +275,7 @@ class VampireModel(PointedEars, SorcererModel):
         shade = (1.0 - 0.3 * (0.5 - 0.5 * wave)) * mottling(grid, 0.04)
         outer = numpy.asarray(self.cape_outside) * shade[..., None]
         inner = numpy.asarray(self.cape_lining) * shade[..., None]
-        weights = (smoothstep((spread - 0.4) / 0.6) * smoothstep((self.cape_arm_start - heights[:, None]) / 0.15)
+        weights = (ease((spread - 0.4) / 0.6) * ease((self.cape_arm_start - heights[:, None]) / 0.15)
                    * (1.0 - self.cape_arm_share * drop))
         self.use_bones(side_name("forearm", side))
         self.double_sheet(grid, outer, inner, self.cape_thickness, weights, "chest")
@@ -321,7 +320,7 @@ class VampireModel(PointedEars, SorcererModel):
         radii = numpy.asarray(self.cranium_radii)
         around = numpy.linspace(-math.pi, math.pi, self.hair_columns)[None, :]
         reach = numpy.linspace(0.0, 1.0, self.hair_rows)[:, None]
-        hairline = (self.hairline_front + self.hairline_drop * smoothstep((numpy.abs(around) - 0.35) / 2.3)
+        hairline = (self.hairline_front + self.hairline_drop * ease((numpy.abs(around) - 0.35) / 2.3)
                     + self.widow_peak * numpy.exp(-(around / self.widow_peak_width) ** 2))
         polar = hairline * reach
         direction = numpy.stack((numpy.sin(polar) * numpy.sin(around), numpy.cos(polar),
@@ -567,9 +566,7 @@ class Vampire(Sorcerer):
         self.pose()
 
     def update(self, seconds):
-        self.seconds += seconds
-        if self.acting:
-            self.act_seconds += seconds
+        self.advance_clock(seconds)
         self.pose()
 
     def jaw_degrees(self, bite):
@@ -601,24 +598,8 @@ class Vampire(Sorcerer):
         cape = self.cloth_skin.positions
         numpy.maximum(cape[:, 1], self.ground + self.hem_rest_height, out=cape[:, 1])
 
-    def begin(self):
-        scale = self.scale()
-        glPushMatrix()
-        glTranslatef(*self.position)
-        glRotatef(math.degrees(self.yaw), 0.0, 1.0, 0.0)
-        glScalef(scale, scale, scale)
-        glTranslatef(0.0, -self.ground, 0.0)
-        glPushAttrib(GL_LIGHTING_BIT | GL_ENABLE_BIT)
-        glEnable(GL_NORMALIZE)
-        glDisable(GL_CULL_FACE)
-        glEnable(GL_COLOR_MATERIAL)
-        glColorMaterial(GL_FRONT_AND_BACK, GL_AMBIENT_AND_DIFFUSE)
-        glLightModeli(GL_LIGHT_MODEL_COLOR_CONTROL, GL_SEPARATE_SPECULAR_COLOR)
-        glMaterialfv(GL_FRONT_AND_BACK, GL_SPECULAR, self.skin_specular)
-        glMaterialf(GL_FRONT_AND_BACK, GL_SHININESS, self.skin_shininess)
-        glEnableClientState(GL_VERTEX_ARRAY)
-        glEnableClientState(GL_NORMAL_ARRAY)
-        glEnableClientState(GL_COLOR_ARRAY)
+    def place_lights(self):
+        pass
 
     def render(self):
         self.begin()

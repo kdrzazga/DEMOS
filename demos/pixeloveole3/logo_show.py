@@ -11,6 +11,7 @@ from lib import Globals
 from lib.demo_phases import CameraInterpolationHelper
 from lib.pixelove_ole.logo import PixeloveOleLogo
 from lib.speech_bubble import SpeechBubble
+from lib.drawing import draw_rectangle
 
 
 class PartOrbit:
@@ -339,12 +340,7 @@ class LogoShow:
         glPushMatrix()
         glLoadIdentity()
         glColor4f(0.0, 0.0, 0.0, amount)
-        glBegin(GL_QUADS)
-        glVertex2f(0.0, 0.0)
-        glVertex2f(1.0, 0.0)
-        glVertex2f(1.0, 1.0)
-        glVertex2f(0.0, 1.0)
-        glEnd()
+        draw_rectangle(0.0, 0.0, 1.0, 1.0)
         glPopMatrix()
         glMatrixMode(GL_PROJECTION)
         glPopMatrix()

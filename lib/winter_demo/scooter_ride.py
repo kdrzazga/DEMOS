@@ -178,6 +178,9 @@ class ScooterRide:
         across = side * self.scooter.track_spots[1][0]
         return self.x + sine * along + cosine * across, self.z + cosine * along - sine * across
 
+    def in_view(self, view_cone):
+        return view_cone.touches((self.x, self.y + 0.7, self.z), 1.8)
+
     def draw(self):
         glPushMatrix()
         glTranslatef(self.x, self.y - self.squat, self.z)

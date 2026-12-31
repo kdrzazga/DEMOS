@@ -21,6 +21,7 @@ from OpenGL.GL import *
 
 from lib.geometry import color, quad, upload_texture
 from demos.forty_five.surfaces import draw_ring_surface, ring, rounded_rect_outline
+from lib.display_list import new_display_list
 
 
 class CassetteHub:
@@ -50,12 +51,10 @@ class CassetteHub:
 		self.turns += turns
 
 	def build(self):
-		self._display_list = glGenLists(1)
-		glNewList(self._display_list, GL_COMPILE)
-		color(self.hub_color)
-		self._draw_face(self.y + self.half_thickness, facing_up=True)
-		self._draw_face(self.y - self.half_thickness, facing_up=False)
-		glEndList()
+		with new_display_list() as self._display_list:
+			color(self.hub_color)
+			self._draw_face(self.y + self.half_thickness, facing_up=True)
+			self._draw_face(self.y - self.half_thickness, facing_up=False)
 
 	def _draw_face(self, y, facing_up):
 		glBegin(GL_QUADS)

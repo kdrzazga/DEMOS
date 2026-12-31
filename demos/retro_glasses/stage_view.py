@@ -6,16 +6,15 @@ from OpenGL.GLU import *
 
 from lib.globals import Constants
 from lib.speech_lines import speech_surface
+from lib.texture import create_texture
+from lib.drawing import draw_rectangle, draw_textured_rectangle
 
 
 class ScreenTexture:
     def __init__(self, surface):
         self.width, self.height = surface.get_size()
         pixels = pygame.image.tobytes(surface, "RGBA", False)
-        self.texture_id = glGenTextures(1)
-        glBindTexture(GL_TEXTURE_2D, self.texture_id)
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR)
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR)
+        self.texture_id = create_texture()
         glPixelStorei(GL_UNPACK_ALIGNMENT, 1)
         glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, self.width, self.height, 0,
                      GL_RGBA, GL_UNSIGNED_BYTE, pixels)
@@ -53,28 +52,14 @@ class ScreenOverlay:
         glEnable(GL_TEXTURE_2D)
         glBindTexture(GL_TEXTURE_2D, texture.texture_id)
         glColor4f(1.0, 1.0, 1.0, alpha)
-        glBegin(GL_QUADS)
-        glTexCoord2f(0.0, 0.0)
-        glVertex2f(left, top)
-        glTexCoord2f(1.0, 0.0)
-        glVertex2f(right, top)
-        glTexCoord2f(1.0, 1.0)
-        glVertex2f(right, bottom)
-        glTexCoord2f(0.0, 1.0)
-        glVertex2f(left, bottom)
-        glEnd()
+        draw_textured_rectangle(left, top, right, bottom)
         glDisable(GL_TEXTURE_2D)
 
     def darken(self, alpha):
         if alpha <= 0.0:
             return
         glColor4f(0.0, 0.0, 0.0, min(alpha, 1.0))
-        glBegin(GL_QUADS)
-        glVertex2f(0.0, 0.0)
-        glVertex2f(self.screen_width, 0.0)
-        glVertex2f(self.screen_width, self.screen_height)
-        glVertex2f(0.0, self.screen_height)
-        glEnd()
+        draw_rectangle(0.0, 0.0, self.screen_width, self.screen_height)
 
 
 class SpeechSubtitles:

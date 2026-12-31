@@ -9,6 +9,9 @@ enabled; draw() only emits geometry in world space.
 import pygame
 from OpenGL.GL import *
 
+from lib.texture import create_texture
+from lib.drawing import draw_textured_rectangle
+
 
 class ExtrudedPhoto:
 
@@ -18,12 +21,7 @@ class ExtrudedPhoto:
 		surface = pygame.image.load(path)
 		self.img_w, self.img_h = surface.get_size()
 		data = pygame.image.tostring(surface, "RGBA", True)
-		self.tex = glGenTextures(1)
-		glBindTexture(GL_TEXTURE_2D, self.tex)
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR)
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR)
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE)
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE)
+		self.tex = create_texture(wrap=GL_CLAMP_TO_EDGE)
 		glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, self.img_w, self.img_h, 0,
 		             GL_RGBA, GL_UNSIGNED_BYTE, data)
 		self.hh = half_height
@@ -35,12 +33,7 @@ class ExtrudedPhoto:
 		glColor3f(1.0, 1.0, 1.0)
 		glEnable(GL_TEXTURE_2D)
 		glBindTexture(GL_TEXTURE_2D, self.tex)
-		glBegin(GL_QUADS)
-		glTexCoord2f(0.0, 0.0); glVertex3f(-hw, -hh, hd)
-		glTexCoord2f(1.0, 0.0); glVertex3f(hw, -hh, hd)
-		glTexCoord2f(1.0, 1.0); glVertex3f(hw, hh, hd)
-		glTexCoord2f(0.0, 1.0); glVertex3f(-hw, hh, hd)
-		glEnd()
+		draw_textured_rectangle(-hw, -hh, hw, hh, hd)
 		glDisable(GL_TEXTURE_2D)
 		glColor3f(*self.SIDE_COLOR)
 		glBegin(GL_QUADS)
@@ -62,12 +55,7 @@ class FlatImage:
 		surface = pygame.image.load(path)
 		self.img_w, self.img_h = surface.get_size()
 		data = pygame.image.tostring(surface, "RGBA", True)
-		self.tex = glGenTextures(1)
-		glBindTexture(GL_TEXTURE_2D, self.tex)
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR)
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR)
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE)
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE)
+		self.tex = create_texture(wrap=GL_CLAMP_TO_EDGE)
 		glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, self.img_w, self.img_h, 0,
 		             GL_RGBA, GL_UNSIGNED_BYTE, data)
 		self.hh = half_height
@@ -78,12 +66,7 @@ class FlatImage:
 		glColor3f(1.0, 1.0, 1.0)
 		glEnable(GL_TEXTURE_2D)
 		glBindTexture(GL_TEXTURE_2D, self.tex)
-		glBegin(GL_QUADS)
-		glTexCoord2f(0.0, 0.0); glVertex3f(-hw, -hh, 0.0)
-		glTexCoord2f(1.0, 0.0); glVertex3f(hw, -hh, 0.0)
-		glTexCoord2f(1.0, 1.0); glVertex3f(hw, hh, 0.0)
-		glTexCoord2f(0.0, 1.0); glVertex3f(-hw, hh, 0.0)
-		glEnd()
+		draw_textured_rectangle(-hw, -hh, hw, hh)
 
 	def destroy(self):
 		glDeleteTextures([self.tex])

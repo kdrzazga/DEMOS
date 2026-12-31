@@ -4,6 +4,9 @@ import numpy as np
 import pygame
 from OpenGL.GL import *
 
+from lib.display_list import new_display_list
+from lib.texture import create_texture
+
 
 def hsl_to_rgb(hue_degrees, saturation, lightness):
     hue = np.mod(hue_degrees, 360.0) / 360.0
@@ -327,30 +330,23 @@ class Butterfly3D:
         ys = self.wing_bottom + (np.arange(height) + 0.5) * units_per_texel
         x, y = np.meshgrid(xs, ys)
         rgba = np.ascontiguousarray(self.shape.wing_rgba(x, y))
-        self.wing_texture = glGenTextures(1)
-        glBindTexture(GL_TEXTURE_2D, self.wing_texture)
+        self.wing_texture = create_texture(wrap=GL_CLAMP_TO_EDGE)
         glPixelStorei(GL_UNPACK_ALIGNMENT, 1)
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR)
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR)
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE)
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE)
         glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, rgba.tobytes())
 
     def build_body_display_list(self):
-        self.body_display_list = glGenLists(1)
-        glNewList(self.body_display_list, GL_COMPILE)
-        body = self.shape.body
-        body_center = (body.center[0], body.center[1], 0.0)
-        body_semi_axes = (body.semi_axes[0], body.semi_axes[1], body.semi_axes[0])
-        self.draw_spheroid(body_center, body_semi_axes, self.body_color_at, self.body_stacks, self.body_slices)
-        tip_radius = self.shape.antenna_tip_radius
-        for side in (-1.0, 1.0):
-            base = (side * self.shape.antenna_base[0], self.shape.antenna_base[1], 0.0)
-            tip = (side * self.shape.antenna_tip[0], self.shape.antenna_tip[1], self.antenna_tip_depth)
-            self.draw_tube(base, tip, self.shape.antenna_width, self.shape.antenna_color)
-            self.draw_spheroid(tip, (tip_radius, tip_radius, tip_radius), lambda point: self.shape.antenna_color,
-                               self.antenna_tip_stacks, self.antenna_tip_slices)
-        glEndList()
+        with new_display_list() as self.body_display_list:
+            body = self.shape.body
+            body_center = (body.center[0], body.center[1], 0.0)
+            body_semi_axes = (body.semi_axes[0], body.semi_axes[1], body.semi_axes[0])
+            self.draw_spheroid(body_center, body_semi_axes, self.body_color_at, self.body_stacks, self.body_slices)
+            tip_radius = self.shape.antenna_tip_radius
+            for side in (-1.0, 1.0):
+                base = (side * self.shape.antenna_base[0], self.shape.antenna_base[1], 0.0)
+                tip = (side * self.shape.antenna_tip[0], self.shape.antenna_tip[1], self.antenna_tip_depth)
+                self.draw_tube(base, tip, self.shape.antenna_width, self.shape.antenna_color)
+                self.draw_spheroid(tip, (tip_radius, tip_radius, tip_radius), lambda point: self.shape.antenna_color,
+                                   self.antenna_tip_stacks, self.antenna_tip_slices)
 
     def body_color_at(self, point):
         if self.shape.is_body_ring(point[1]):

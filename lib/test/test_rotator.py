@@ -9,6 +9,7 @@ from OpenGL.GL import *
 from OpenGL.GLU import gluPerspective
 
 from lib.rotator import Rotator, AngleRotator, Edge
+from lib.texture import create_texture
 
 WIDTH, HEIGHT = 800, 600
 FPS = 60
@@ -34,12 +35,7 @@ def build_surface():
 
 
 def make_texture():
-    texture = glGenTextures(1)
-    glBindTexture(GL_TEXTURE_2D, texture)
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR)
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR)
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE)
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE)
+    texture = create_texture(wrap=GL_CLAMP_TO_EDGE)
     return texture
 
 

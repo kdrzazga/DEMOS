@@ -20,6 +20,8 @@ from demos.forty_five.cable import Cable
 from lib.geometry import color, face_normal, quad, textured_quad, upload_texture
 from demos.forty_five.surfaces import (circle_outline, draw_cap, draw_ring_surface, ring, rounded_rect_outline,
                                        superellipse_outline)
+from lib.display_list import new_display_list
+from lib.easing import smoothstep
 
 JOYSTICK_BLACK = (36, 36, 38)
 BOOT_BLACK = (22, 22, 22)
@@ -79,15 +81,13 @@ class JoystickBase:
 
 	def build(self):
 		self._logo_texture = self._make_logo_texture()
-		self._display_list = glGenLists(1)
-		glNewList(self._display_list, GL_COMPILE)
-		self._draw_body()
-		self._draw_groove()
-		self._draw_platform_and_boot()
-		self._draw_feet()
-		self._draw_switch()
-		self._draw_logo()
-		glEndList()
+		with new_display_list() as self._display_list:
+			self._draw_body()
+			self._draw_groove()
+			self._draw_platform_and_boot()
+			self._draw_feet()
+			self._draw_switch()
+			self._draw_logo()
 
 	def _make_logo_texture(self):
 		x0, x1, z0, z1 = self.logo_rect
@@ -236,14 +236,9 @@ class JoystickStick:
 		self.neck_color = (28, 28, 30)
 		self._display_list = None
 
-	@staticmethod
-	def _smoothstep(edge0, edge1, value):
-		t = max(0.0, min(1.0, (value - edge0) / (edge1 - edge0)))
-		return t * t * (3 - 2 * t)
-
 	def section(self, y):
 		"""(half_width, front, back) of the grip's cross-section at height y."""
-		head = self._smoothstep(self.head_from, self.head_to, y)
+		head = smoothstep(self.head_from, self.head_to, y)
 		rise = (y - self.grip_bottom) / (self.grip_top - self.grip_bottom)
 		half_width = self.half_width_bottom + (self.half_width_head - self.half_width_bottom) * rise
 		front = self.front + (self.head_front - self.front) * head
@@ -251,7 +246,7 @@ class JoystickStick:
 		if 0.0 <= groove_position <= self.groove_count:
 			front -= self.groove_depth * math.sin(math.pi * groove_position) ** 2
 		back = self.back + (self.head_back - self.back) * head
-		scale = self.collar_scale + (1 - self.collar_scale) * self._smoothstep(
+		scale = self.collar_scale + (1 - self.collar_scale) * smoothstep(
 			self.grip_bottom, self.grip_bottom + self.collar_height, y)
 		return half_width * scale, front * scale, back * scale
 
@@ -275,22 +270,20 @@ class JoystickStick:
 		return 0.0, self.grip_top, 0.0
 
 	def build(self):
-		self._display_list = glGenLists(1)
-		glNewList(self._display_list, GL_COMPILE)
-		color(self.neck_color)
-		neck = [ring(circle_outline(self.neck_radius), y) for y in (self.neck_bottom, self.grip_bottom + 0.2)]
-		draw_ring_surface(neck, smooth=True)
+		with new_display_list() as self._display_list:
+			color(self.neck_color)
+			neck = [ring(circle_outline(self.neck_radius), y) for y in (self.neck_bottom, self.grip_bottom + 0.2)]
+			draw_ring_surface(neck, smooth=True)
 
-		rings = []
-		for y, scale in self._grip_heights():
-			half_width, front, back = self.section(y)
-			rings.append(ring(superellipse_outline(half_width * scale, front * scale, back * scale,
-			                                       self.segments, self.exponent), y))
-		color(self.grip_color)
-		draw_ring_surface(rings, smooth=True)
-		draw_cap(rings[-1], facing_up=True)
-		draw_cap(rings[0], facing_up=False)
-		glEndList()
+			rings = []
+			for y, scale in self._grip_heights():
+				half_width, front, back = self.section(y)
+				rings.append(ring(superellipse_outline(half_width * scale, front * scale, back * scale,
+				                                       self.segments, self.exponent), y))
+			color(self.grip_color)
+			draw_ring_surface(rings, smooth=True)
+			draw_cap(rings[-1], facing_up=True)
+			draw_cap(rings[0], facing_up=False)
 
 	def draw(self):
 		glCallList(self._display_list)
@@ -318,11 +311,9 @@ class FireButton:
 		return pygame_key in self.pygame_keys
 
 	def build(self):
-		self._display_list = glGenLists(1)
-		glNewList(self._display_list, GL_COMPILE)
-		color(self.button_color)
-		self._draw_shape()
-		glEndList()
+		with new_display_list() as self._display_list:
+			color(self.button_color)
+			self._draw_shape()
 
 	def _draw_shape(self):
 		"""Emit the button's geometry in its mount frame. Override."""

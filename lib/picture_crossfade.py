@@ -1,6 +1,6 @@
 from OpenGL.GL import glColor4f
 
-from lib.laser_line import smooth_step
+from lib.easing import smooth_curve
 
 
 class PictureCrossfade:
@@ -17,7 +17,7 @@ class PictureCrossfade:
 
 	@property
 	def incoming_picture_opacity(self):
-		return smooth_step(min(1.0, self.elapsed_seconds / self.fade_seconds))
+		return smooth_curve(min(1.0, self.elapsed_seconds / self.fade_seconds))
 
 	@property
 	def progress(self):

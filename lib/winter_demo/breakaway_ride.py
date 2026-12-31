@@ -10,14 +10,14 @@ class BreakawayRide(ScooterRide):
     def __init__(self, *ride_settings, **ride_options):
         self.present = None
         self.stop_lap = 3
-        self.sprint_length = 125.0
+        self.sprint_length = 148.0
         self.crossing = (70.0, 34.0)
         self.passing_lane_gap = 1.9
         self.behind_present = 3.9
         self.corner_radius = 2.5
-        self.top_speed = 17.5
-        self.acceleration = 4.0
-        self.braking = 4.5
+        self.top_speed = 21.0
+        self.acceleration = 5.0
+        self.braking = 5.5
         self.crawling_speed = 0.3
         self.leaving_group_time = 2.5
         self.present_nod = 12.0

@@ -1,6 +1,8 @@
 import math
 import random
 
+from lib.easing import smooth_curve
+
 
 class PatchColorField:
     def __init__(self, feature_scale=4.0, seed=0):
@@ -17,8 +19,8 @@ class PatchColorField:
         scaled_floor = floor / self.feature_scale
         cell_column = math.floor(scaled_column)
         cell_floor = math.floor(scaled_floor)
-        column_fraction = self.smoothstep(scaled_column - cell_column)
-        floor_fraction = self.smoothstep(scaled_floor - cell_floor)
+        column_fraction = smooth_curve(scaled_column - cell_column)
+        floor_fraction = smooth_curve(scaled_floor - cell_floor)
         bottom_left = self.lattice_value(cell_column, cell_floor)
         bottom_right = self.lattice_value(cell_column + 1, cell_floor)
         top_left = self.lattice_value(cell_column, cell_floor + 1)
@@ -26,9 +28,6 @@ class PatchColorField:
         bottom_blend = self.linear_blend(bottom_left, bottom_right, column_fraction)
         top_blend = self.linear_blend(top_left, top_right, column_fraction)
         return self.linear_blend(bottom_blend, top_blend, floor_fraction)
-
-    def smoothstep(self, fraction):
-        return fraction * fraction * (3.0 - 2.0 * fraction)
 
     def linear_blend(self, first_value, second_value, fraction):
         return first_value + (second_value - first_value) * fraction

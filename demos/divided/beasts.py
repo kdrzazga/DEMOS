@@ -4,7 +4,6 @@ import numpy
 
 from lib.animals.dragon import catmull_rom, mottling, normalized, surface_normals, unit_or_fallback
 from lib.animals.shark import hermite_profile
-from lib.fantasy.anatomy import smoothstep
 from lib.fantasy.gpu_mesh import Sway, SwiftFigure
 from lib.fantasy.human_head import bell, box_blurred, mixed
 from lib.fantasy.rig import mirrored, mirrored_all, side_name
@@ -13,6 +12,7 @@ from lib.fantasy.sorcerer import RobeFolds
 from lib.fantasy.troll import StoneLumps, Troll, TrollModel
 from lib.fantasy.vampire import PointedEars
 from lib.fantasy.werewolf import Werewolf, WerewolfModel
+from lib.array_easing import ease
 
 
 class HowlerModel(WerewolfModel):
@@ -101,7 +101,7 @@ class HowlerModel(WerewolfModel):
             across = numpy.abs(around - center) / half_angle
             upward = numpy.abs(height - level) / half_height
             edge = numpy.maximum(across, upward)
-            colors = mixed(colors, color, 1.0 - smoothstep((edge - 0.94) / 0.08))
+            colors = mixed(colors, color, 1.0 - ease((edge - 0.94) / 0.08))
             dashes = numpy.sin(around * 110.0) * numpy.sin(height * 330.0) > -0.05
             colors = mixed(colors, self.thread, 0.8 * numpy.exp(-((edge - 0.90) / 0.045) ** 2) * dashes)
         return colors
@@ -203,9 +203,9 @@ class HowlerModel(WerewolfModel):
 
     def head_colors(self, grid, relief, depth, turn, snarl):
         fur = mixed(numpy.broadcast_to(numpy.asarray(self.fur_mid), grid.shape), self.muzzle,
-                    smoothstep((depth - 0.09) / 0.06) * numpy.ones_like(turn))
-        fur = mixed(fur, self.fur_dark, 0.65 * numpy.exp(-(turn / 0.35) ** 2) * smoothstep((0.24 - depth) / 0.1))
-        fur = mixed(fur, self.fur_light, 0.40 * smoothstep((turn - 1.7) / 0.6))
+                    ease((depth - 0.09) / 0.06) * numpy.ones_like(turn))
+        fur = mixed(fur, self.fur_dark, 0.65 * numpy.exp(-(turn / 0.35) ** 2) * ease((0.24 - depth) / 0.1))
+        fur = mixed(fur, self.fur_light, 0.40 * ease((turn - 1.7) / 0.6))
         fur = mixed(fur, self.fur_dark, 0.85 * bell(depth, turn, self.eye_spot, (0.020, 0.30)))
         cavity = numpy.clip((box_blurred(relief, 5) - relief) / 0.003, -0.3, 1.0)
         streaks = 1.0 + 0.10 * numpy.sin(turn * 47.0 + depth * 90.0) - 0.12 * (0.5 - 0.5 * snarl)
@@ -349,7 +349,7 @@ class RuggedStone(StoneLumps):
         x, y, z = grid[..., 0], grid[..., 1], grid[..., 2]
         bends = 1.4 * numpy.sin(y * 31.0 + z * 17.0) + 0.8 * numpy.sin(x * 47.0 - z * 29.0)
         veins = numpy.sin(x * 38.0 + y * 21.0 - z * 26.0 + bends)
-        cracks = numpy.exp(-(veins / 0.10) ** 2) * smoothstep((numpy.sin(x * 13.0 - y * 17.0 + z * 11.0) + 0.1) / 0.5)
+        cracks = numpy.exp(-(veins / 0.10) ** 2) * ease((numpy.sin(x * 13.0 - y * 17.0 + z * 11.0) + 0.1) / 0.5)
         pores = numpy.sin(x * 310.0 + bends) * numpy.sin(y * 290.0) * numpy.sin(z * 330.0 - bends)
         girth = numpy.clip((widths + heights) / 0.12, 0.0, 1.0)[:, None]
         outward = unit_or_fallback(grid - centers[:, None, :], numpy.zeros(3))
@@ -431,13 +431,13 @@ class BridgeTrollModel(PointedEars, TrollModel):
         super().tint_patches((positions[:self.stone_count], None, stone, None))
         x, y, z = positions[:self.stone_count].T
         growth = numpy.sin(x * 19.0 + 2.0 * numpy.sin(z * 13.0)) * numpy.sin(z * 23.0 + y * 11.0 + 1.0)
-        moss = smoothstep((normals[:self.stone_count, 1] - 0.25) / 0.5) * smoothstep((growth + 0.35) / 0.6)
-        moss = moss * smoothstep((y - 0.45) / 0.3) * (1.0 - smoothstep((z - 0.22) / 0.08))
-        lichen = smoothstep((numpy.sin(x * 61.0 + y * 17.0) * numpy.sin(y * 53.0 - z * 31.0) * numpy.sin(z * 47.0 + 2.0)
+        moss = ease((normals[:self.stone_count, 1] - 0.25) / 0.5) * ease((growth + 0.35) / 0.6)
+        moss = moss * ease((y - 0.45) / 0.3) * (1.0 - ease((z - 0.22) / 0.08))
+        lichen = ease((numpy.sin(x * 61.0 + y * 17.0) * numpy.sin(y * 53.0 - z * 31.0) * numpy.sin(z * 47.0 + 2.0)
                              - 0.42) / 0.12)
         stone = mixed(stone, self.moss_dark, 0.70 * moss)
         stone = mixed(stone, (0.66, 0.66, 0.44), 0.45 * lichen * (1.0 - moss))
-        stone = mixed(stone, self.mud, 0.75 * smoothstep((0.16 - y) / 0.14))
+        stone = mixed(stone, self.mud, 0.75 * ease((0.16 - y) / 0.14))
         colors[:self.stone_count] = numpy.clip(stone, 0.0, 1.0)
 
     def build_moss(self):
@@ -500,7 +500,7 @@ class BridgeTrollModel(PointedEars, TrollModel):
         reach = skin.reach(directions)
         smooth = skin.center + directions * reach[..., None]
         hollows = skin.hollowness(smooth)
-        exposed = smoothstep((hollows.min(axis=0) - 0.003) / 0.010)
+        exposed = ease((hollows.min(axis=0) - 0.003) / 0.010)
         lumps = self.fine_lumps.lumpiness(smooth)
         warts = self.wart_field(directions)
         wrinkles = numpy.sin(smooth[..., 1] * 2.0 * math.pi / 0.016 + 14.0 * numpy.abs(smooth[..., 0])) * bell(
@@ -517,7 +517,7 @@ class BridgeTrollModel(PointedEars, TrollModel):
                                smooth[..., 2] > 0.38))
         colors = mixed(colors, (0.50, 0.44, 0.30), 0.55 * warts) * shade[..., None]
         for hollow, color in zip(hollows, (self.dark_crease, self.dark_crease) * 2 + (self.mouth_cavity,)):
-            colors = mixed(colors, color, 1.0 - smoothstep((hollow - 0.0004) / 0.004))
+            colors = mixed(colors, color, 1.0 - ease((hollow - 0.0004) / 0.004))
         self.mesh.add_grid(grid, normals, colors)
         for side in (1.0, -1.0):
             self.use_bones("head")
@@ -649,8 +649,8 @@ class BridgeTrollModel(PointedEars, TrollModel):
         grid = numpy.stack((across, height, surface), axis=-1)
         toward = numpy.array((0.0, 0.0, facing))
         normals = unit_or_fallback(surface_normals(grid, grid - toward, False), toward)
-        spots = smoothstep((numpy.sin(across * 75.0 + 1.0) * numpy.sin(height * 68.0) - 0.35) / 0.25)
-        border = smoothstep((numpy.abs(spread) - 0.88) / 0.05)
+        spots = ease((numpy.sin(across * 75.0 + 1.0) * numpy.sin(height * 68.0) - 0.35) / 0.25)
+        border = ease((numpy.abs(spread) - 0.88) / 0.05)
         stitched = numpy.exp(-((numpy.abs(spread) - 0.80) / 0.02) ** 2) * (numpy.sin(height * 380.0) > 0.0)
         colors = mixed(numpy.broadcast_to(numpy.asarray(self.hide), grid.shape), numpy.asarray(self.hide) * 0.45,
                        0.8 * spots)
@@ -684,7 +684,7 @@ class BridgeTrollModel(PointedEars, TrollModel):
         radii = (self.hair_root_radius + (self.hair_tip_radius - self.hair_root_radius) * progress ** 1.5) * radius_scale
         color = (numpy.asarray(self.hair_colors[generator.integers(len(self.hair_colors))])
                  * generator.uniform(0.75, 1.10))
-        shades = (color * (0.65 + 0.35 * smoothstep(progress / 0.4))[:, None])[:, None, :]
+        shades = (color * (0.65 + 0.35 * ease(progress / 0.4))[:, None])[:, None, :]
         along = numpy.repeat(progress, self.hair_segments + 1)
         if root_follows:
             self.mesh.next_weights = 1.0 - self.head_hair_stiffness * along

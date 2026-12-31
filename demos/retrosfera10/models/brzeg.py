@@ -2,16 +2,19 @@ import math
 import random
 
 from OpenGL.GL import (
-	GL_AMBIENT_AND_DIFFUSE, GL_COLOR_MATERIAL, GL_ENABLE_BIT, GL_FRONT_AND_BACK, GL_LIGHTING, GL_LIGHTING_BIT,
-	GL_COMPILE, GL_LIGHT_MODEL_TWO_SIDE, GL_NORMALIZE, GL_TRUE, glCallList, glColorMaterial, glDeleteLists, glEnable,
-	glEndList, glGenLists, glLightModeli, glNewList, glPopAttrib, glPopMatrix, glPushAttrib, glPushMatrix, glTranslatef,
+	GL_AMBIENT_AND_DIFFUSE, GL_COLOR_MATERIAL, GL_ENABLE_BIT, GL_FRONT_AND_BACK, GL_LIGHTING,
+	GL_LIGHTING_BIT, GL_LIGHT_MODEL_TWO_SIDE, GL_NORMALIZE, GL_TRUE, glCallList, glColorMaterial,
+	glDeleteLists, glEnable, glLightModeli, glPopAttrib, glPopMatrix, glPushAttrib, glPushMatrix,
+	glTranslatef,
 )
 
 from lib.urban.house_factory import HouseFactories
 from lib.urban.city import CityEntranceSign
 from lib.urban.shapes import Shapes
 from lib.vegetation import Grove
-from demos.retrosfera10.models.townhall import TownHall, Vector3
+from demos.retrosfera10.models.townhall import TownHall
+from lib.display_list import compile_display_list
+from lib.vector3 import Vector3
 
 
 class HouseRow:
@@ -153,10 +156,7 @@ class Brzeg:
 
 	def draw_grove(self):
 		if not self.grove_list:
-			self.grove_list = glGenLists(1)
-			glNewList(self.grove_list, GL_COMPILE)
-			self.grove.draw(Shapes())
-			glEndList()
+			self.grove_list = compile_display_list(self.grove.draw, Shapes())
 		glCallList(self.grove_list)
 
 	def draw(self):

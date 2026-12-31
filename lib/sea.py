@@ -3,7 +3,9 @@ import math
 from OpenGL.GL import *
 from OpenGL.GLU import gluLookAt, gluPerspective
 
-from lib.rainy_window import ShaderProgram
+from lib.texture import create_texture
+from lib.shader import ShaderProgram
+from lib.drawing import draw_rectangle
 
 VERTEX_SOURCE = """
 #version 120
@@ -269,12 +271,7 @@ class SceneTarget:
         self.end()
 
     def make_texture(self, internal_format, pixel_format, pixel_type, filtering):
-        texture = glGenTextures(1)
-        glBindTexture(GL_TEXTURE_2D, texture)
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, filtering)
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, filtering)
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE)
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE)
+        texture = create_texture(filtering, filtering, GL_CLAMP_TO_EDGE)
         glTexImage2D(GL_TEXTURE_2D, 0, internal_format, self.size[0], self.size[1], 0, pixel_format, pixel_type, None)
         glBindTexture(GL_TEXTURE_2D, 0)
         return texture
@@ -497,11 +494,6 @@ class Sea:
         self.program.use()
         self.set_uniforms(eye, axes)
         self.bind_scene_textures()
-        glBegin(GL_QUADS)
-        glVertex2f(-1.0, -1.0)
-        glVertex2f(1.0, -1.0)
-        glVertex2f(1.0, 1.0)
-        glVertex2f(-1.0, 1.0)
-        glEnd()
+        draw_rectangle(-1.0, -1.0, 1.0, 1.0)
         self.unbind_scene_textures()
         self.program.release()

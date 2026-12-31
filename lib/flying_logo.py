@@ -3,16 +3,9 @@ import math
 import pygame
 from OpenGL.GL import *
 
-from lib.laser_line import PictureTexture, smooth_step
+from lib.laser_line import PictureTexture
 from lib.typing_effect.typer import FONT_PATH
-
-
-def ease_out_cubic(progress):
-	return 1.0 - (1.0 - progress) ** 3
-
-
-def ease_in_cubic(progress):
-	return progress ** 3
+from lib.easing import ease_in_cubic, ease_out_cubic, smooth_curve
 
 
 def render_centered_text_lines(text_lines, font_path, font_pixel_size, text_color, line_spacing_fraction=0.35):
@@ -108,7 +101,7 @@ class FlyingLogo:
 		return self.scale_at_screen_edges + scale_growth * zoom_amount
 
 	def _current_spin_degrees(self):
-		return 360.0 * self.full_turns * smooth_step(self.arrival_progress)
+		return 360.0 * self.full_turns * smooth_curve(self.arrival_progress)
 
 	def draw(self):
 		glPushAttrib(GL_ENABLE_BIT | GL_CURRENT_BIT | GL_COLOR_BUFFER_BIT)

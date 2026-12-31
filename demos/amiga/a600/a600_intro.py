@@ -20,10 +20,11 @@ from OpenGL.GL import *
 from demos.amiga.a600.models import CheckmarkModel, DriveModel, FloppyModel, ref_to_world
 from demos.amiga.common import glsl
 from demos.amiga.common.extruded_glyphs import ExtrudedGlyphRenderer, GlyphMaterial
-from demos.amiga.common.gl_util import clamp01, ease_out_cubic, rotate_x, rotate_y, smoothstep, translate
+from demos.amiga.common.gl_util import rotate_x, rotate_y, translate
 from demos.amiga.common.glyphs import FONTS_DIR, SpriteFactory
 from demos.amiga.common.intro_window import IntroWindow
 from demos.amiga.common.meshes import ColoredMeshRenderer
+from lib.easing import clamp01, ease_out_cubic, smoothstep
 
 RESOURCES_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "resources")
 BACKGROUND = (0.22, 0.07, 0.22)
@@ -84,7 +85,7 @@ class FloppyInsertion:
 		z = self.rest_z
 		tilt = 0.0
 		if time_in_cycle < cycle.appear_duration:
-			y -= cycle.appear_drop * (1.0 - ease_out_cubic(time_in_cycle / cycle.appear_duration))
+			y -= cycle.appear_drop * (1.0 - ease_out_cubic(clamp01(time_in_cycle / cycle.appear_duration)))
 		elif cycle.dip_start <= time_in_cycle < cycle.dip_end:
 			y -= cycle.dip_depth * math.sin(math.pi * (time_in_cycle - cycle.dip_start) / (cycle.dip_end - cycle.dip_start))
 		elif time_in_cycle >= cycle.dip_end:

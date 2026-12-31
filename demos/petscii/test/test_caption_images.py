@@ -36,32 +36,8 @@ from pygame.locals import (
     QUIT,
 )
 from OpenGL.GL import (
-    GL_COLOR_BUFFER_BIT,
-    GL_MODELVIEW,
-    GL_NEAREST,
-    GL_PROJECTION,
-    GL_QUADS,
-    GL_RGBA,
-    GL_TEXTURE_2D,
-    GL_TEXTURE_MAG_FILTER,
-    GL_TEXTURE_MIN_FILTER,
-    GL_UNSIGNED_BYTE,
-    glBegin,
-    glBindTexture,
-    glClear,
-    glClearColor,
-    glColor3f,
-    glDeleteTextures,
-    glEnable,
-    glEnd,
-    glGenTextures,
-    glLoadIdentity,
-    glMatrixMode,
-    glOrtho,
-    glTexCoord2f,
-    glTexImage2D,
-    glTexParameteri,
-    glVertex2f,
+    GL_COLOR_BUFFER_BIT, GL_MODELVIEW, GL_NEAREST, GL_PROJECTION, GL_TEXTURE_2D, glBindTexture, glClear,
+    glClearColor, glColor3f, glDeleteTextures, glEnable, glLoadIdentity, glMatrixMode, glOrtho,
 )
 
 _ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
@@ -69,6 +45,8 @@ sys.path.insert(0, _ROOT)
 
 from lib.multi_petscii_image import MultiPetsciiImage
 from lib.petscii_image import PetsciiImage
+from lib.texture import upload_surface
+from lib.drawing import draw_textured_rectangle
 
 CHAR_SIZE = 24
 DISPLAY_MS = 1000     # hold each image for one second
@@ -104,15 +82,7 @@ def discover_images():
 
 
 def upload(surface):
-    """Upload a pygame surface as a fresh nearest-filtered RGBA texture."""
-    texture = glGenTextures(1)
-    data = pygame.image.tobytes(surface, "RGBA")
-    glBindTexture(GL_TEXTURE_2D, texture)
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST)
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST)
-    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, surface.get_width(), surface.get_height(),
-                 0, GL_RGBA, GL_UNSIGNED_BYTE, data)
-    return texture
+    return upload_surface(surface, GL_NEAREST, GL_NEAREST)
 
 
 def render_image(picture):
@@ -130,12 +100,7 @@ def draw_centered(texture, width, height, window_width, window_height):
     top = (window_height - height) / 2
     glColor3f(1.0, 1.0, 1.0)
     glBindTexture(GL_TEXTURE_2D, texture)
-    glBegin(GL_QUADS)
-    glTexCoord2f(0, 0); glVertex2f(left, top)
-    glTexCoord2f(1, 0); glVertex2f(left + width, top)
-    glTexCoord2f(1, 1); glVertex2f(left + width, top + height)
-    glTexCoord2f(0, 1); glVertex2f(left, top + height)
-    glEnd()
+    draw_textured_rectangle(left, top, left + width, top + height)
 
 
 def main():

@@ -11,7 +11,7 @@ from demos.forty_five.c64breadbox.c64_board import C64Board
 from demos.forty_five.c64breadbox.layout import BoardLayoutFactory
 from demos.forty_five.chips.chip_insertion import ChipInsertion
 from demos.forty_five.chips.labelled_chip import ChipFactory
-from demos.forty_five.orbit_camera import OrbitCamera
+from demos.forty_five.orbit_camera import BoardCamera
 from demos.forty_five.scene import setup_scene
 
 
@@ -23,11 +23,6 @@ class C64BoardTest(PygameDemo):
 		self.light_direction = (-0.35, 1.0, 0.7, 0.0)
 		self.default_view = (0.0, 50.0, 55.0)
 		self.top_view = (0.0, 90.0, 50.0)
-		self.min_distance, self.max_distance = 8.0, 150.0
-		self.drag_degrees_per_pixel = 0.35
-		self.idle_spin_degrees = 0.1
-		self.idle_frames_before_spin = 300
-		self.frames_since_drag = 0
 		self.show_seat_markers = False
 		self.show_socket_names = False
 		self.parked_view_fractions = ((-0.8, 0.8), (-0.8, 0.55))
@@ -38,7 +33,7 @@ class C64BoardTest(PygameDemo):
 		pygame.mouse.set_visible(True)
 		aspect_ratio = self.width / self.height
 		setup_scene(aspect_ratio, self.field_of_view_degrees, self.background_color)
-		self.camera = OrbitCamera(self.field_of_view_degrees, aspect_ratio, *self.default_view)
+		self.camera = BoardCamera(self.field_of_view_degrees, aspect_ratio, *self.default_view)
 		self.board = C64Board(BoardLayoutFactory.create_assy_250425())
 		self.board.build()
 		self.processor = ChipFactory.create_mos_40_pin_chip("6510")
@@ -57,12 +52,9 @@ class C64BoardTest(PygameDemo):
 		if event.type == pygame.KEYDOWN:
 			self._handle_key(event.key)
 		elif event.type == pygame.MOUSEMOTION and event.buttons[0]:
-			delta_x, delta_y = event.rel
-			self.camera.yaw_degrees += delta_x * self.drag_degrees_per_pixel
-			self.camera.pitch_degrees = max(-89.0, min(90.0, self.camera.pitch_degrees + delta_y * self.drag_degrees_per_pixel))
-			self.frames_since_drag = 0
+			self.camera.drag(*event.rel)
 		elif event.type == pygame.MOUSEWHEEL:
-			self.camera.distance = max(self.min_distance, min(self.max_distance, self.camera.distance * (0.9 ** event.y)))
+			self.camera.zoom(event.y)
 
 	def _handle_key(self, key):
 		if key == pygame.K_s:
@@ -70,9 +62,9 @@ class C64BoardTest(PygameDemo):
 		elif key == pygame.K_n:
 			self.show_socket_names = not self.show_socket_names
 		elif key == pygame.K_t:
-			self._set_view(self.top_view)
+			self.camera.set_view(*self.top_view)
 		elif key == pygame.K_HOME:
-			self._set_view(self.default_view)
+			self.camera.set_view(*self.default_view)
 		elif key in (pygame.K_i, pygame.K_SPACE):
 			self._restart_insertions(playing=True)
 		elif key == pygame.K_r:
@@ -83,14 +75,8 @@ class C64BoardTest(PygameDemo):
 		for insertion in self.insertions:
 			insertion.restart()
 
-	def _set_view(self, view):
-		self.camera.yaw_degrees, self.camera.pitch_degrees, self.camera.distance = view
-		self.frames_since_drag = 0
-
 	def step(self):
-		self.frames_since_drag += 1
-		if self.frames_since_drag > self.idle_frames_before_spin:
-			self.camera.yaw_degrees += self.idle_spin_degrees
+		self.camera.spin_when_idle()
 
 		glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT)
 		self.camera.apply()

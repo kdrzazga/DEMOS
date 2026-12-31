@@ -5,15 +5,16 @@ import pygame
 from pygame.locals import DOUBLEBUF, K_ESCAPE, K_SPACE, KEYDOWN, MOUSEWHEEL, OPENGL, QUIT
 from OpenGL.GL import (
 	GL_AMBIENT, GL_COLOR_BUFFER_BIT, GL_DEPTH_BUFFER_BIT, GL_DEPTH_TEST, GL_DIFFUSE, GL_LIGHT0, GL_LIGHTING,
-	GL_MODELVIEW, GL_POSITION, GL_PROJECTION, GL_QUADS, GL_SMOOTH, glBegin, glClear, glClearColor, glColor3f,
-	glDisable, glEnable, glEnd, glLightfv, glLoadIdentity, glMatrixMode, glPopMatrix, glPushMatrix, glRotatef,
-	glShadeModel, glTranslatef, glVertex3f, glViewport,
+	GL_MODELVIEW, GL_POSITION, GL_PROJECTION, GL_SMOOTH, glClear, glClearColor, glColor3f, glDisable, glEnable,
+	glLightfv, glLoadIdentity, glMatrixMode, glPopMatrix, glPushMatrix, glRotatef, glShadeModel, glTranslatef,
+	glViewport,
 )
 from OpenGL.GLU import gluLookAt, gluPerspective
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))))
 
 from demos.retrosfera10.models.townhall import TownHall
+from lib.drawing import draw_quad
 
 
 class Ground:
@@ -24,15 +25,11 @@ class Ground:
 	def draw(self):
 		glDisable(GL_LIGHTING)
 		glColor3f(*self.color)
-		glBegin(GL_QUADS)
-		glVertex3f(-self.half_size, -0.01, -self.half_size)
-		glVertex3f(self.half_size, -0.01, -self.half_size)
-		glVertex3f(self.half_size, -0.01, self.half_size)
-		glVertex3f(-self.half_size, -0.01, self.half_size)
-		glEnd()
+		draw_quad((-self.half_size, -0.01, -self.half_size), (self.half_size, -0.01, -self.half_size),
+		          (self.half_size, -0.01, self.half_size), (-self.half_size, -0.01, self.half_size))
 
 
-class OrbitCamera:
+class ZoomCamera:
 	def __init__(self, distance, height, target_height, minimum_distance, maximum_distance):
 		self.distance = distance
 		self.height = height
@@ -63,7 +60,7 @@ class TownHallTestApp:
 		self.sky_color = (0.55, 0.72, 0.92)
 		self.light_direction = (0.55, 0.85, 0.65, 0.0)
 		self.caption = caption
-		self.camera = OrbitCamera(camera_distance, 28.0, 12.0, 25.0, 320.0)
+		self.camera = ZoomCamera(camera_distance, 28.0, 12.0, 25.0, 320.0)
 		self.ground = Ground(220.0, (0.42, 0.42, 0.4))
 		self.model = None
 

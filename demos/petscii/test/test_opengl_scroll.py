@@ -10,6 +10,8 @@ from OpenGL.GL import *
 
 from lib.textwall import TextWallArray, PygameTextWall
 from lib.test.corpus import load_text, build_lines
+from lib.texture import create_texture
+from lib.drawing import draw_textured_rectangle
 
 WIDTH, HEIGHT = 800, 600
 GREEN = (51, 255, 102)
@@ -24,12 +26,7 @@ LARGE_TEXT_PATH = os.path.join(RESOURCE_PATH, "large-text")
 
 
 def make_texture():
-    tex = glGenTextures(1)
-    glBindTexture(GL_TEXTURE_2D, tex)
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR)
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR)
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE)
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE)
+    tex = create_texture(wrap=GL_CLAMP_TO_EDGE)
     return tex
 
 
@@ -51,12 +48,7 @@ def set_projection():
 
 
 def draw_quad(half_w, half_h):
-    glBegin(GL_QUADS)
-    glTexCoord2f(0.0, 0.0); glVertex3f(-half_w, -half_h, 0.0)
-    glTexCoord2f(1.0, 0.0); glVertex3f(half_w, -half_h, 0.0)
-    glTexCoord2f(1.0, 1.0); glVertex3f(half_w, half_h, 0.0)
-    glTexCoord2f(0.0, 1.0); glVertex3f(-half_w, half_h, 0.0)
-    glEnd()
+    draw_textured_rectangle(-half_w, -half_h, half_w, half_h)
 
 
 def main():

@@ -8,66 +8,7 @@ import math
 import numpy as np
 from OpenGL.GL import *
 
-
-class ShaderProgram:
-
-	def __init__(self, vertex_src, fragment_src):
-		self.handle = glCreateProgram()
-		shaders = [self._compile(GL_VERTEX_SHADER, vertex_src), self._compile(GL_FRAGMENT_SHADER, fragment_src)]
-		for shader in shaders:
-			glAttachShader(self.handle, shader)
-		glLinkProgram(self.handle)
-		if not glGetProgramiv(self.handle, GL_LINK_STATUS):
-			raise RuntimeError("Shader link failed:\n" + glGetProgramInfoLog(self.handle).decode(errors="replace"))
-		for shader in shaders:
-			glDeleteShader(shader)
-		self._locations = {}
-
-	@staticmethod
-	def _compile(kind, source):
-		shader = glCreateShader(kind)
-		glShaderSource(shader, source)
-		glCompileShader(shader)
-		if not glGetShaderiv(shader, GL_COMPILE_STATUS):
-			kind_name = "vertex" if kind == GL_VERTEX_SHADER else "fragment"
-			raise RuntimeError(f"{kind_name} shader compile failed:\n" + glGetShaderInfoLog(shader).decode(errors="replace"))
-		return shader
-
-	def use(self):
-		glUseProgram(self.handle)
-
-	def _location(self, name):
-		if name not in self._locations:
-			self._locations[name] = glGetUniformLocation(self.handle, name)
-		return self._locations[name]
-
-	def set_int(self, name, value):
-		glUniform1i(self._location(name), int(value))
-
-	def set_float(self, name, value):
-		glUniform1f(self._location(name), float(value))
-
-	def set_vec2(self, name, x, y):
-		glUniform2f(self._location(name), float(x), float(y))
-
-	def set_vec3(self, name, x, y, z):
-		glUniform3f(self._location(name), float(x), float(y), float(z))
-
-	def set_vec2_array(self, name, values):
-		data = np.asarray(values, dtype=np.float32).reshape(-1, 2)
-		if len(data):
-			glUniform2fv(self._location(name), len(data), data)
-
-	def set_vec4_array(self, name, values):
-		data = np.asarray(values, dtype=np.float32).reshape(-1, 4)
-		if len(data):
-			glUniform4fv(self._location(name), len(data), data)
-
-	def set_mat3(self, name, matrix):
-		glUniformMatrix3fv(self._location(name), 1, GL_TRUE, np.asarray(matrix, dtype=np.float32))
-
-	def set_mat4(self, name, matrix):
-		glUniformMatrix4fv(self._location(name), 1, GL_TRUE, np.asarray(matrix, dtype=np.float32))
+from lib.texture import create_texture
 
 
 class Mesh:
@@ -107,15 +48,10 @@ def unit_quad_mesh():
 def upload_rgba_texture(rgba):
 	"""rgba: uint8 array (h, w, 4), row 0 = bottom (GL convention). Mipmapped, clamped."""
 	height, width = rgba.shape[:2]
-	texture = glGenTextures(1)
-	glBindTexture(GL_TEXTURE_2D, texture)
+	texture = create_texture(GL_LINEAR_MIPMAP_LINEAR, wrap=GL_CLAMP_TO_EDGE)
 	glPixelStorei(GL_UNPACK_ALIGNMENT, 1)
 	glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, np.ascontiguousarray(rgba))
 	glGenerateMipmap(GL_TEXTURE_2D)
-	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR)
-	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR)
-	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE)
-	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE)
 	return texture
 
 
@@ -163,15 +99,3 @@ def rotate_z(angle):
 	matrix[1, 0], matrix[1, 1] = sin_a, cos_a
 	return matrix
 
-
-def clamp01(value):
-	return max(0.0, min(1.0, value))
-
-
-def ease_out_cubic(progress):
-	return 1.0 - (1.0 - clamp01(progress)) ** 3
-
-
-def smoothstep(edge0, edge1, value):
-	progress = clamp01((value - edge0) / (edge1 - edge0))
-	return progress * progress * (3.0 - 2.0 * progress)

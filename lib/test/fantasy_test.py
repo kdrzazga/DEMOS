@@ -2,6 +2,7 @@ import math
 import os
 import sys
 
+import numpy
 import pygame
 from pygame.locals import DOUBLEBUF, OPENGL
 from OpenGL.GL import *
@@ -18,6 +19,7 @@ from lib.fantasy.sorcerer import Sorcerer
 from lib.fantasy.troll import Troll
 from lib.fantasy.vampire import Vampire
 from lib.fantasy.werewolf import Werewolf
+from lib.drawing import glow_disc
 
 
 class SummoningCircle:
@@ -52,14 +54,8 @@ class SummoningCircle:
         glEnable(GL_BLEND)
         glBlendFunc(GL_SRC_ALPHA, GL_ONE)
         glDepthMask(GL_FALSE)
-        glBegin(GL_TRIANGLE_FAN)
-        glColor4f(red, green, blue, 0.55 * strength)
-        glVertex3f(0.0, 0.0, 0.0)
-        glColor4f(red, green, blue, 0.0)
-        for step in range(self.segments + 1):
-            angle = 2.0 * math.pi * step / self.segments
-            glVertex3f(1.3 * self.radius * math.cos(angle), 0.0, 1.3 * self.radius * math.sin(angle))
-        glEnd()
+        glow_disc(numpy.zeros(3), 1.3 * self.radius, self.color, 0.55 * strength, self.color,
+                  numpy.array((1.0, 0.0, 0.0)), numpy.array((0.0, 0.0, 1.0)), self.segments)
         glLineWidth(2.0)
         glColor4f(red, green * 1.6, blue, 0.9 * strength)
         self.ring(self.radius)

@@ -2,6 +2,9 @@ import math
 from OpenGL.GL import *
 from OpenGL.GLU import *
 
+from lib.display_list import new_display_list
+from lib.drawing import draw_quad, draw_rectangle
+
 
 class House:
     def __init__(self, x, y, z, floor_count, windows_per_floor=3, color=(0.6, 0.6, 0.6),
@@ -128,12 +131,8 @@ class House:
             glVertex3f(side * half_flue, floor, -half_flue)
         glEnd()
         glNormal3f(0.0, 1.0, 0.0)
-        glBegin(GL_QUADS)
-        glVertex3f(-half_flue, floor, half_flue)
-        glVertex3f(half_flue, floor, half_flue)
-        glVertex3f(half_flue, floor, -half_flue)
-        glVertex3f(-half_flue, floor, -half_flue)
-        glEnd()
+        draw_quad((-half_flue, floor, half_flue), (half_flue, floor, half_flue), (half_flue, floor, -half_flue),
+                  (-half_flue, floor, -half_flue))
 
     def _draw_gables(self):
         half_width = self.width / 2.0
@@ -190,12 +189,7 @@ class House:
         half = panel_width / 2.0
         glColor3f(*color)
         glNormal3f(0.0, 0.0, 1.0)
-        glBegin(GL_QUADS)
-        glVertex3f(center_x - half, bottom, front)
-        glVertex3f(center_x + half, bottom, front)
-        glVertex3f(center_x + half, bottom + panel_height, front)
-        glVertex3f(center_x - half, bottom + panel_height, front)
-        glEnd()
+        draw_rectangle(center_x - half, bottom, center_x + half, bottom + panel_height, front)
 
     def _draw_openings(self):
         window_width, window_height = self.window_size
@@ -218,14 +212,12 @@ class House:
                                            self.surface_lift)
 
     def _compile(self):
-        display_list = glGenLists(1)
-        glNewList(display_list, GL_COMPILE)
-        self._draw_walls()
-        self._draw_gables()
-        self._draw_roof()
-        self._draw_chimney()
-        self._draw_openings()
-        glEndList()
+        with new_display_list() as display_list:
+            self._draw_walls()
+            self._draw_gables()
+            self._draw_roof()
+            self._draw_chimney()
+            self._draw_openings()
         return display_list
 
     def release(self):

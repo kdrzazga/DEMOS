@@ -4,15 +4,13 @@ from OpenGL.GL import *
 from OpenGL.GLU import gluSphere
 
 from lib.vector3 import Vector3
+from lib.display_list import compile_display_list
 
 
 class DisplayList:
 
     def __init__(self, emit):
-        self.list_id = glGenLists(1)
-        glNewList(self.list_id, GL_COMPILE)
-        emit()
-        glEndList()
+        self.list_id = compile_display_list(emit)
 
     def call(self):
         glCallList(self.list_id)

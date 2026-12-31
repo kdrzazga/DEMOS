@@ -11,7 +11,8 @@ from OpenGL.GL import (
 
 from lib.big_screen import BigScreen
 from demos.retrosfera10.models.doll import Doll, DollLook
-from demos.retrosfera10.models.townhall import Facade, Material, MeshBuilder, ProceduralTexture, Vector3
+from demos.retrosfera10.models.townhall import Facade, Material, MeshBuilder, ProceduralTexture
+from lib.vector3 import Vector3
 
 
 class ParquetTexture(ProceduralTexture):

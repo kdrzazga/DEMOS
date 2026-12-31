@@ -8,22 +8,17 @@ from OpenGL.GLU import gluLookAt, gluPerspective
 
 from sine_roots import SineRootGrowth
 
+from lib.texture import create_texture
+from lib.easing import mix
+from lib.drawing import draw_textured_quad
+
 
 def to_unit_color(color):
     return tuple(channel / 255 for channel in color)
 
 
-def mix_colors(first, second, amount):
-    return tuple(a + (b - a) * amount for a, b in zip(first, second))
-
-
 def create_alpha_texture():
-    texture = glGenTextures(1)
-    glBindTexture(GL_TEXTURE_2D, texture)
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR)
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR)
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE)
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE)
+    texture = create_texture(GL_LINEAR_MIPMAP_LINEAR, wrap=GL_CLAMP_TO_EDGE)
     glTexParameteri(GL_TEXTURE_2D, GL_GENERATE_MIPMAP, GL_TRUE)
     return texture
 
@@ -182,16 +177,8 @@ class ScatteredField:
 
     @staticmethod
     def draw_square(half_size):
-        glBegin(GL_QUADS)
-        glTexCoord2f(0.0, 0.0)
-        glVertex3f(-half_size, 0.0, -half_size)
-        glTexCoord2f(1.0, 0.0)
-        glVertex3f(half_size, 0.0, -half_size)
-        glTexCoord2f(1.0, 1.0)
-        glVertex3f(half_size, 0.0, half_size)
-        glTexCoord2f(0.0, 1.0)
-        glVertex3f(-half_size, 0.0, half_size)
-        glEnd()
+        draw_textured_quad((-half_size, 0.0, -half_size), (half_size, 0.0, -half_size),
+                           (half_size, 0.0, half_size), (-half_size, 0.0, half_size))
 
     def draw_patch(self, patch, root_texture, disc_texture, surface_color, root_color):
         glPushMatrix()

@@ -14,15 +14,7 @@ from lib.three_mirrors.mirror_renderer import ReflectorSet
 from lib.urban.glass import GreenDistrict
 from lib.urban.glass.night_scene import NightGround
 from lib.vector3 import Vector3
-
-
-def smoothstep(progress):
-    progress = min(max(progress, 0.0), 1.0)
-    return progress * progress * (3.0 - 2.0 * progress)
-
-
-def blend(origin, target, amount):
-    return tuple(start + (end - start) * amount for start, end in zip(origin, target))
+from lib.easing import ease, mix
 
 
 class TravellingRain(Rain):
@@ -232,7 +224,7 @@ class NightCity:
 
     @property
     def sky(self):
-        return blend(self.night, self.neon.palette.fog, self.haze)
+        return mix(self.night, self.neon.palette.fog, self.haze)
 
     def jump_to_balcony(self):
         self.camera.jump_to_balcony()
@@ -277,7 +269,7 @@ class NightCity:
 
     @property
     def rain_strength(self):
-        return 1.0 - smoothstep(self.seconds_since_first_butterfly / self.rain_fading_seconds)
+        return 1.0 - ease(self.seconds_since_first_butterfly / self.rain_fading_seconds)
 
     def _dry_up(self, seconds):
         if self.neon.butterfly_swarm.released_count == 0 or self.rain_strength == 0.0:
@@ -432,7 +424,7 @@ class NightCity:
 
     def _progress_through(self, window):
         start, end = window
-        return smoothstep((self.camera.elapsed - start) / (end - start))
+        return ease((self.camera.elapsed - start) / (end - start))
 
     def illuminate(self):
         pass

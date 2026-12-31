@@ -1,15 +1,8 @@
 import math
 
+from lib.easing import clamp01, ease
+
 UP = (0.0, 1.0, 0.0)
-
-
-def clamp01(value):
-    return max(0.0, min(1.0, value))
-
-
-def ease(value):
-    value = clamp01(value)
-    return value * value * (3.0 - 2.0 * value)
 
 
 def dot(first, second):

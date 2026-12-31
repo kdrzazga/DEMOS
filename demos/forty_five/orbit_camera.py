@@ -1,25 +1,21 @@
 import math
 
 import numpy as np
-from OpenGL.GL import *
 
 from demos.forty_five.rotation import rotation_x, rotation_y
+from lib.orbit_camera import OrbitCamera
 
 
-class OrbitCamera:
+class BoardCamera(OrbitCamera):
 
 	def __init__(self, field_of_view_degrees, aspect_ratio, yaw_degrees=0.0, pitch_degrees=0.0, distance=50.0):
+		super().__init__(yaw_degrees, pitch_degrees, distance)
 		self.field_of_view_degrees = field_of_view_degrees
 		self.aspect_ratio = aspect_ratio
-		self.yaw_degrees = yaw_degrees
-		self.pitch_degrees = pitch_degrees
-		self.distance = distance
-
-	def apply(self):
-		glLoadIdentity()
-		glTranslatef(0.0, 0.0, -self.distance)
-		glRotatef(self.pitch_degrees, 1.0, 0.0, 0.0)
-		glRotatef(self.yaw_degrees, 0.0, 1.0, 0.0)
+		self.nearest = 8.0
+		self.farthest = 150.0
+		self.idle_spin_degrees = 0.1
+		self.idle_frames_before_spin = 300
 
 	def world_to_eye_rotation(self):
 		return rotation_x(self.pitch_degrees) @ rotation_y(self.yaw_degrees)

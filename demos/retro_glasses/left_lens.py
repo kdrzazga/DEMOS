@@ -13,7 +13,11 @@ from lib.amiga.amos import Amos
 from lib.animated_sprite import PygameAnimatedSprite
 from lib.tunnel import OpenGlTunnel, SurfaceTunnelEffect
 from demos.retro_glasses.actors import BorderColoredLens
-from demos.retro_glasses.stages import Stage, smooth
+from demos.retro_glasses.stages import Stage
+from lib.display_list import new_display_list
+from lib.texture import create_texture
+from lib.easing import smooth_curve
+from lib.drawing import draw_textured_rectangle
 
 
 class FillingBlackBars:
@@ -153,14 +157,14 @@ class AmigaBallTunnel(OpenGlTunnel):
         return next(button for button in self.amos.screen.top_menu.buttons if button.label == label)
 
     def wall_brightness(self):
-        fade_out = smooth(self.share_of(self.since_amos_arrival(), 0.0, self.amos_wall_fade_duration))
+        fade_out = smooth_curve(self.share_of(self.since_amos_arrival(), 0.0, self.amos_wall_fade_duration))
         return super().wall_brightness() * (1.0 - fade_out)
 
     def sway_share(self):
-        return 1.0 - smooth(self.share_of(self.since_amos_arrival(), 0.0, self.amos_sway_settle_duration))
+        return 1.0 - smooth_curve(self.share_of(self.since_amos_arrival(), 0.0, self.amos_sway_settle_duration))
 
     def amos_zoom_share(self):
-        return smooth(self.share_of(self.since_amos_arrival(), self.amos_sway_settle_duration,
+        return smooth_curve(self.share_of(self.since_amos_arrival(), self.amos_sway_settle_duration,
                                     self.amos_zoom_duration))
 
     def look(self):
@@ -201,9 +205,9 @@ class AmigaBallTunnel(OpenGlTunnel):
         zoom_start = self.boot_screen_approach_duration
         spin_start = zoom_start + self.boot_screen_zoom_duration
         exit_start = spin_start + self.boot_screen_spin_duration
-        approach = smooth(self.share_of(elapsed, 0.0, self.boot_screen_approach_duration))
+        approach = smooth_curve(self.share_of(elapsed, 0.0, self.boot_screen_approach_duration))
         zoom = self.share_of(elapsed, zoom_start, self.boot_screen_zoom_duration)
-        spin = smooth(self.share_of(elapsed, spin_start, self.boot_screen_spin_duration))
+        spin = smooth_curve(self.share_of(elapsed, spin_start, self.boot_screen_spin_duration))
         leaving = self.share_of(elapsed, exit_start, self.boot_screen_exit_duration)
         depth = (self.boot_screen_far_depth
                  + (self.boot_screen_hover_depth - self.boot_screen_far_depth) * approach
@@ -239,12 +243,7 @@ class AmigaBallTunnel(OpenGlTunnel):
         return min(max((elapsed - start) / duration, 0.0), 1.0)
 
     def picture_texture(self, surface):
-        texture = glGenTextures(1)
-        glBindTexture(GL_TEXTURE_2D, texture)
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR)
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR)
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE)
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE)
+        texture = create_texture(wrap=GL_CLAMP_TO_EDGE)
         width, height = surface.get_size()
         glPixelStorei(GL_UNPACK_ALIGNMENT, 1)
         glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE,
@@ -264,16 +263,7 @@ class AmigaBallTunnel(OpenGlTunnel):
         glEnable(GL_TEXTURE_2D)
         glColor4f(1.0, 1.0, 1.0, 1.0)
         glBindTexture(GL_TEXTURE_2D, texture)
-        glBegin(GL_QUADS)
-        glTexCoord2f(0.0, 1.0)
-        glVertex3f(-half_width, -half_height, 0.0)
-        glTexCoord2f(1.0, 1.0)
-        glVertex3f(half_width, -half_height, 0.0)
-        glTexCoord2f(1.0, 0.0)
-        glVertex3f(half_width, half_height, 0.0)
-        glTexCoord2f(0.0, 0.0)
-        glVertex3f(-half_width, half_height, 0.0)
-        glEnd()
+        draw_textured_rectangle(-half_width, -half_height, half_width, half_height, texture_area=(0.0, 1.0, 1.0, 0.0))
         glBindTexture(GL_TEXTURE_2D, 0)
 
     def draw_ball(self):
@@ -298,12 +288,7 @@ class TunnelSnapshot:
         self.width = width
         self.height = height
         self.tunnel = AmigaBallTunnel()
-        self.texture_id = glGenTextures(1)
-        glBindTexture(GL_TEXTURE_2D, self.texture_id)
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR)
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR)
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE)
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE)
+        self.texture_id = create_texture(wrap=GL_CLAMP_TO_EDGE)
         glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, width, height, 0, GL_RGB, GL_UNSIGNED_BYTE, None)
         glBindTexture(GL_TEXTURE_2D, 0)
 
@@ -340,12 +325,7 @@ class LensPicture:
         self.iff_textures = []
         self.showing_iff = False
         self.visible = False
-        self.texture_id = glGenTextures(1)
-        glBindTexture(GL_TEXTURE_2D, self.texture_id)
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR)
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR)
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE)
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE)
+        self.texture_id = create_texture(wrap=GL_CLAMP_TO_EDGE)
         glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, None)
         glBindTexture(GL_TEXTURE_2D, 0)
 
@@ -379,12 +359,7 @@ class LensPicture:
 
     def iff_frame_texture(self, frame):
         width, height = frame.get_size()
-        texture = glGenTextures(1)
-        glBindTexture(GL_TEXTURE_2D, texture)
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR)
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST)
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_BORDER)
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_BORDER)
+        texture = create_texture(GL_LINEAR, GL_NEAREST, GL_CLAMP_TO_BORDER)
         glTexParameterfv(GL_TEXTURE_2D, GL_TEXTURE_BORDER_COLOR, (0.0, 0.0, 0.0, 1.0))
         glPixelStorei(GL_UNPACK_ALIGNMENT, 1)
         glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE,
@@ -495,15 +470,13 @@ class LeftLens(BorderColoredLens):
         glVertex3f(position[0], position[1] + self.picture_lift, position[2])
 
     def compile_picture(self):
-        self.picture_list = glGenLists(1)
-        glNewList(self.picture_list, GL_COMPILE)
-        for ring in range(self.rings):
-            glBegin(GL_TRIANGLE_STRIP)
-            for slice_index in range(self.slices + 1):
-                self.emit_picture_vertex(ring + 1, slice_index)
-                self.emit_picture_vertex(ring, slice_index)
-            glEnd()
-        glEndList()
+        with new_display_list() as self.picture_list:
+            for ring in range(self.rings):
+                glBegin(GL_TRIANGLE_STRIP)
+                for slice_index in range(self.slices + 1):
+                    self.emit_picture_vertex(ring + 1, slice_index)
+                    self.emit_picture_vertex(ring, slice_index)
+                glEnd()
 
     def draw(self):
         super().draw()

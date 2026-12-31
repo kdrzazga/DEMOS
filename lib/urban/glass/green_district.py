@@ -3,7 +3,7 @@ import math
 from lib.urban.glass.glass_street import GlassStreet, TowerPlan
 from lib.urban.glass.glass_tower import TowerTier
 from lib.urban.glass.night_lights import GreenFloodLight, GreenLight
-from lib.urban.glass.night_scene import GlassPalette, NightGround, NightScene, OrbitCamera
+from lib.urban.glass.night_scene import GlassPalette, NightGround, NightScene, CirclingCamera
 from lib.vector3 import Vector3
 
 
@@ -62,7 +62,7 @@ class GreenDistrict:
         right = Vector3(0.0, 1.0, 0.0).cross(self.facing)
         front_start = self._place(-GlassStreet.length_of(plans, self.tower_gap) / 2.0, 0.0, 0.0)
         street = GlassStreet(plans, self.tower_gap, front_start, right, self.facing)
-        camera = OrbitCamera(self._place(0.0, 18.0, -4.0), 64.0, 4.0, 30.0)
+        camera = CirclingCamera(self._place(0.0, 18.0, -4.0), 64.0, 4.0, 30.0)
         ground = NightGround(self.ground_half_extent)
         ground.center = self.origin
         scene = NightScene("Green District", [street], ground, camera, fog_density=0.009)

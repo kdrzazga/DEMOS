@@ -6,6 +6,7 @@ from demos.forty_five.c64breadbox.dil_socket import DilSocket
 from demos.forty_five.c64breadbox.layout import ControlPortSpec, DinSocketSpec, PowerSwitchSpec
 from demos.forty_five.c64breadbox.photo import BoardPhoto
 from lib.geometry import text_texture, textured_quad
+from lib.display_list import compile_display_list
 
 CONNECTOR_TYPES = {DinSocketSpec: DinSocket, ControlPortSpec: ControlPort, PowerSwitchSpec: PowerSwitch}
 
@@ -71,11 +72,7 @@ class C64Board:
 
 	@staticmethod
 	def _compile(draw):
-		display_list = glGenLists(1)
-		glNewList(display_list, GL_COMPILE)
-		draw()
-		glEndList()
-		return display_list
+		return compile_display_list(draw)
 
 	@staticmethod
 	def _draw_blended(display_list):

@@ -2,6 +2,7 @@ from OpenGL.GL import *
 
 from lib.urban.residential import BuildingProportions, BuildingStyle, Footprint, PlainBuilding
 from lib.urban.shapes import Shapes
+from lib.display_list import compile_display_list
 
 
 class Chimney:
@@ -135,11 +136,7 @@ class DetailedHouse:
                              self.proportions, self.windows_per_floor // 2, self.door_size, self.door_color, chimney)
 
     def _compile(self):
-        display_list = glGenLists(1)
-        glNewList(display_list, GL_COMPILE)
-        self.building.draw(self.shapes)
-        glEndList()
-        return display_list
+        return compile_display_list(self.building.draw, self.shapes)
 
     def release(self):
         if self.display_list:

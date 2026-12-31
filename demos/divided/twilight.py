@@ -5,11 +5,11 @@ from OpenGL.GL import *
 
 from demos.divided.dead_land import NightSky, flat_arrays, grid_triangles
 from lib.animals.dragon import StatueMesh, mottling, normalized, surface_normals, unit_or_fallback
-from lib.fantasy.anatomy import smoothstep
-from lib.fantasy.fireballs import glow_disc
 from lib.fantasy.human_head import mixed
 from lib.fantasy.scenes.bridge import SineNoise
 from lib.fantasy.sculpting import tuft_cloud
+from lib.array_easing import ease
+from lib.drawing import glow_disc
 
 
 def begin_glow():
@@ -68,14 +68,14 @@ class TwilightSky:
                                   numpy.cos(elevation) * numpy.sin(azimuth)), axis=-1)
         height = numpy.clip(directions[..., 1], 0.0, 1.0)
         toward_sun = numpy.clip(directions @ self.sun_direction, 0.0, 1.0)
-        colors = mixed(numpy.broadcast_to(self.horizon, directions.shape), self.middle, smoothstep(height / 0.28))
-        colors = mixed(colors, self.zenith, smoothstep((height - 0.12) / 0.6))
+        colors = mixed(numpy.broadcast_to(self.horizon, directions.shape), self.middle, ease(height / 0.28))
+        colors = mixed(colors, self.zenith, ease((height - 0.12) / 0.6))
         warmth = toward_sun ** 3 * numpy.exp(-(height / 0.30) ** 2)
         colors = mixed(colors, self.sunset, 0.85 * warmth)
         overhead = height + 0.16
         streaks = self.cloud_noise(directions[..., 0] / overhead * 0.8, directions[..., 2] / overhead * 1.9)
-        clouds = smoothstep((streaks - 0.02) / 0.35) * smoothstep((height - 0.03) / 0.08) * (
-                1.0 - smoothstep((height - 0.55) / 0.35))
+        clouds = ease((streaks - 0.02) / 0.35) * ease((height - 0.03) / 0.08) * (
+                1.0 - ease((height - 0.55) / 0.35))
         lit = mixed(numpy.broadcast_to(self.cloud_dark, directions.shape), self.cloud_lit, toward_sun ** 2)
         colors = mixed(colors, lit, 0.62 * clouds)
         positions, colors = flat_arrays(directions * self.radius, numpy.clip(colors, 0.0, 1.0))
@@ -114,13 +114,7 @@ class TwilightSky:
         glPopAttrib()
 
     def render_sun(self, center, across, upward, dusk):
-        glBegin(GL_TRIANGLE_FAN)
-        glColor4f(*self.sun_core, dusk)
-        glVertex3f(*center)
-        glColor4f(*self.sun_rim, dusk)
-        for angle in numpy.linspace(0.0, 2.0 * math.pi, 49):
-            glVertex3f(*(center + (across * math.cos(angle) + upward * math.sin(angle)) * self.sun_radius))
-        glEnd()
+        glow_disc(center, self.sun_radius, self.sun_core, dusk, self.sun_rim, across, upward, 48, rim_alpha=dusk)
 
     def render_rays(self, center, across, upward, dusk, seconds):
         glBegin(GL_TRIANGLES)
@@ -194,7 +188,7 @@ class RockShadows:
         direction = self.directions[number]
         ahead = numpy.clip(-(start @ direction) / self.direction_squares[number], 0.0, None)
         nearest = numpy.linalg.norm(start + ahead[:, None] * direction, axis=1)
-        return smoothstep((1.0 - nearest) / self.softness + 0.5) * (ahead > 0.0)
+        return ease((1.0 - nearest) / self.softness + 0.5) * (ahead > 0.0)
 
     def sunlight(self, points, ignored=None):
         points = numpy.asarray(points, dtype=numpy.float64)
@@ -210,7 +204,7 @@ class RockShadows:
         start = numpy.einsum("rij,prj->pri", self.unturning, offsets) / self.extents
         ahead = numpy.clip(-(start * self.directions).sum(axis=-1) / self.direction_squares, 0.0, None)
         nearest = numpy.linalg.norm(start + ahead[..., None] * self.directions, axis=-1)
-        shade = smoothstep((1.0 - nearest) / self.softness + 0.5) * (ahead > 0.0)
+        shade = ease((1.0 - nearest) / self.softness + 0.5) * (ahead > 0.0)
         return (1.0 - shade).prod(axis=1)
 
 
@@ -290,8 +284,8 @@ class SunShafts:
         toward = eye - self.feet
         nearest = numpy.clip(toward @ self.sun_direction, 0.0, self.length)
         distance = numpy.linalg.norm(toward - self.sun_direction * nearest[:, None], axis=1)
-        strength = self.strength * self.shimmer(seconds) * smoothstep((distance - 0.3) / self.near_fade)
-        fade = smoothstep(along / 0.10) * (1.0 - smoothstep((along - 0.35) / 0.65)) * (1.0 - across ** 2) ** 1.5
+        strength = self.strength * self.shimmer(seconds) * ease((distance - 0.3) / self.near_fade)
+        fade = ease(along / 0.10) * (1.0 - ease((along - 0.35) / 0.65)) * (1.0 - across ** 2) ** 1.5
         colors = numpy.empty((*positions.shape[:3], 4), dtype=numpy.float32)
         colors[..., :3] = self.color
         colors[..., 3] = strength[:, None, None] * fade
@@ -356,7 +350,7 @@ class LongShadows:
         x = start[0] + self.away[0] * length * self.along + self.across[0] * width * self.sideways
         z = start[2] + self.away[2] * length * self.along + self.across[2] * width * self.sideways
         positions = numpy.stack((x, self.land.ground_height(x, z) + 0.025, z), axis=-1)
-        fade = (smoothstep((self.along + 0.08) / 0.10) * (1.0 - smoothstep((self.along - 0.25) / 0.75))
+        fade = (ease((self.along + 0.08) / 0.10) * (1.0 - ease((self.along - 0.25) / 0.75))
                 * (1.0 - self.sideways ** 2))
         colors = numpy.empty((*x.shape, 4), dtype=numpy.float32)
         colors[..., :3] = self.color
@@ -478,7 +472,7 @@ class TwilightLand:
         z, x = numpy.meshgrid(zs, xs, indexing="ij")
         grid = numpy.stack((x, self.ground_height(x, z), z), axis=-1)
         normals = unit_or_fallback(surface_normals(grid, grid - (0.0, 1.0, 0.0), False), numpy.array((0.0, 1.0, 0.0)))
-        dust = smoothstep((self.detail_noise(x * 0.5 + 3.0, z * 0.5) + 0.1) / 0.6)
+        dust = ease((self.detail_noise(x * 0.5 + 3.0, z * 0.5) + 0.1) / 0.6)
         colors = mixed(numpy.broadcast_to(self.ground_color, grid.shape), self.dust_color, dust)
         cracks = numpy.abs(self.detail_noise(x * 2.3, z * 2.3)) < 0.045
         colors = colors * mottling(grid * 0.8, 0.22)[..., None] * numpy.where(cracks, 0.72, 1.0)[..., None]
@@ -518,18 +512,18 @@ class TwilightLand:
         coarse = self.rock_noise(place[..., 0] + phase, place[..., 1], place[..., 2])
         fissures = numpy.exp(-(self.rock_noise(place[..., 0] * 0.8, place[..., 1] * 0.5 + phase,
                                                place[..., 2] * 0.8) / 0.06) ** 2)
-        flatness = 1.0 - smoothstep((directions[..., 1] - 0.75) / 0.2)
+        flatness = 1.0 - ease((directions[..., 1] - 0.75) / 0.2)
         shape = shape * (1.0 + flatness * (0.055 * coarse - 0.045 * fissures))[..., None]
         grid = rock.center + rock.turned(shape * rock.extents)
         normals = unit_or_fallback(surface_normals(grid, numpy.broadcast_to(rock.center, grid.shape), True),
                                    numpy.array((0.0, 1.0, 0.0)))
         strata = 0.5 + 0.5 * numpy.sin(grid[..., 1] * 11.0 + 2.5 * coarse + phase)
         colors = mixed(numpy.broadcast_to(self.rock_color, grid.shape), self.rock_dark, 0.45 * strata)
-        colors = mixed(colors, self.rock_pale, 0.55 * smoothstep((normals[..., 1] - 0.5) / 0.4))
-        growth = smoothstep((self.rock_noise(place[..., 0] * 1.7 + 5.0, place[..., 1] * 1.7, place[..., 2] * 1.7
+        colors = mixed(colors, self.rock_pale, 0.55 * ease((normals[..., 1] - 0.5) / 0.4))
+        growth = ease((self.rock_noise(place[..., 0] * 1.7 + 5.0, place[..., 1] * 1.7, place[..., 2] * 1.7
                                              + phase) - 0.25) / 0.2)
         colors = mixed(colors, self.lichen, 0.40 * growth)
-        foot = smoothstep((grid[..., 1] - self.ground_height(grid[..., 0], grid[..., 2])) / 0.5)
+        foot = ease((grid[..., 1] - self.ground_height(grid[..., 0], grid[..., 2])) / 0.5)
         shade = (1.0 - 0.45 * fissures) * (0.62 + 0.38 * foot) * self.sunlit(grid + normals * 0.02, rock)
         mesh.add_grid(grid, normals, colors * (shade * mottling(grid * 2.5, 0.16))[..., None])
 

@@ -3,8 +3,8 @@ import math
 import numpy
 
 from lib.animals.dragon import catmull_rom, normalized, unit_or_fallback
-from lib.fantasy.anatomy import smoothstep
 from lib.fantasy.human_head import HumanHead, bell, groove_along, mixed
+from lib.array_easing import ease
 
 
 def angular_lobe(angle, center, width):
@@ -92,7 +92,7 @@ class TorsoDetail:
     def displace(self, grid, centers, widths, heights, around):
         across, height = numpy.abs(grid[..., 0]), grid[..., 1]
         facing = numpy.cos(around)[None, :]
-        front, back = smoothstep(facing / 0.35), smoothstep(-facing / 0.35)
+        front, back = ease(facing / 0.35), ease(-facing / 0.35)
         clavicle = groove_along(across, height, self.clavicle, 0.0080)
         above_clavicle = groove_along(across, height - 0.018, self.clavicle, 0.0090)
         notch = bell(across, height, (0.0, 1.476), (0.012, 0.012))
@@ -100,8 +100,8 @@ class TorsoDetail:
         belly_line = groove_along(across, height, ((0.0, 1.30), (0.0, 1.11)), 0.0060)
         ribs = sum(groove_along(across, height, ((0.105, rib), (0.160, rib - 0.022)), 0.0065)
                    for rib in self.rib_heights)
-        spine = numpy.exp(-(across / 0.011) ** 2) * smoothstep((height - 0.98) / 0.06) * (
-                1.0 - smoothstep((height - 1.43) / 0.05))
+        spine = numpy.exp(-(across / 0.011) ** 2) * ease((height - 0.98) / 0.06) * (
+                1.0 - ease((height - 1.43) / 0.05))
         erectors = bell(across, height, (0.034, 1.13), (0.018, 0.14))
         blades = bell(across, height, self.blade_center, (0.036, 0.055))
         blade_edges = groove_along(across, height, self.blade_edge, 0.0060)
@@ -133,7 +133,7 @@ class ArmRelief:
         ridges = numpy.zeros(numpy.broadcast(along, angle).shape)
         for start, swing, waves, phase, (first, last) in self.veins:
             path = start + swing * numpy.sin(along * waves + phase)
-            window = smoothstep((along - first) / 0.05) * smoothstep((last - along) / 0.05)
+            window = ease((along - first) / 0.05) * ease((last - along) / 0.05)
             ridges = numpy.maximum(ridges, angular_lobe(angle, path, 0.060) * window)
         return ridges
 
@@ -183,7 +183,7 @@ class BaggyFolds:
             strength = ripple(along, center, width)
             relief = relief + depth * strength * wave
             shadow = shadow + strength * (0.5 - 0.5 * wave)
-        relief = relief + self.gathers * numpy.sin(24.0 * angle) * smoothstep((along - 0.94) / 0.05)
+        relief = relief + self.gathers * numpy.sin(24.0 * angle) * ease((along - 0.94) / 0.05)
         seam = angular_lobe(angle, math.pi / 2.0, 0.030) + angular_lobe(angle, -math.pi / 2.0, 0.030)
         relief = relief - self.seam_depth * seam
         shade = 1.0 - self.darkening * numpy.clip(shadow + 0.8 * seam, 0.0, 1.2)
@@ -248,17 +248,17 @@ class PazureHead(HumanHead):
     def beard_mask(self, across, height, azimuth):
         reach = numpy.abs(azimuth)
         line = numpy.interp(reach, *zip(*self.beard_line))
-        beard = (smoothstep((line - height) / 0.007 + 0.5) * smoothstep((height - self.beard_bottom) / 0.010)
-                 * smoothstep((self.beard_reach - reach) / 0.10))
+        beard = (ease((line - height) / 0.007 + 0.5) * ease((height - self.beard_bottom) / 0.010)
+                 * ease((self.beard_reach - reach) / 0.10))
         mustache = self.mustache_mask(across, height) * (reach < 1.0)
         mouth = bell(numpy.abs(across), height, (0.0, self.mouth_height), (0.030, 0.0105))
-        return numpy.maximum(beard * (1.0 - smoothstep((mouth - 0.35) / 0.2)), mustache)
+        return numpy.maximum(beard * (1.0 - ease((mouth - 0.35) / 0.2)), mustache)
 
     def mustache_mask(self, across, height):
         distance = numpy.abs(across)
         middle = 0.0625 - 7.0 * numpy.clip(distance - 0.010, 0.0, None) ** 2
-        return (smoothstep((0.0048 - numpy.abs(height - middle)) / 0.0022) * smoothstep((0.033 - distance) / 0.005)
-                * smoothstep((distance - 0.0015) / 0.002))
+        return (ease((0.0048 - numpy.abs(height - middle)) / 0.0022) * ease((0.033 - distance) / 0.005)
+                * ease((distance - 0.0015) / 0.002))
 
     def painted(self):
         colors = super().painted()
@@ -270,6 +270,6 @@ class PazureHead(HumanHead):
 
     def jaw_share(self, points):
         _, height, depth = ((points - self.origin) / self.scale).T
-        cheek = smoothstep((self.mouth_height - height) / 0.03 + 0.5)
-        throat = smoothstep((height - self.neck_top) / 0.035)
-        return cheek * smoothstep((depth - 0.005) / 0.045) * throat
+        cheek = ease((self.mouth_height - height) / 0.03 + 0.5)
+        throat = ease((height - self.neck_top) / 0.035)
+        return cheek * ease((depth - 0.005) / 0.045) * throat

@@ -16,6 +16,7 @@ import pygame
 from OpenGL.GL import *
 
 from demos.forty_five.sound import load_sound
+from lib.easing import smooth_curve
 
 
 class FlyingKey:
@@ -193,14 +194,10 @@ class CaptionKey:
 	def update(self, seconds, gravity=None):
 		self.time += seconds
 
-	@staticmethod
-	def _ease(t):
-		return t * t * (3 - 2 * t)
-
 	def _position(self, progress):
 		along = progress * len(self.segments)
 		index = min(int(along), len(self.segments) - 1)
-		t = self._ease(along - index)
+		t = smooth_curve(along - index)
 		weights = ((1 - t) ** 3, 3 * (1 - t) ** 2 * t, 3 * (1 - t) * t ** 2, t ** 3)
 		return tuple(sum(weight * point[axis] for weight, point in zip(weights, self.segments[index]))
 		             for axis in range(3))
@@ -208,7 +205,7 @@ class CaptionKey:
 	def draw(self, slope_degrees):
 		if self.hidden_before_start and self.time < self.delay:
 			return
-		eased = self._ease(self.progress)
+		eased = smooth_curve(self.progress)
 		glPushMatrix()
 		glTranslatef(*self._position(self.progress))
 		glRotatef(self.spin_turns * 360.0 * eased, *self.spin_axis)

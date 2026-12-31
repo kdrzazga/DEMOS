@@ -3,6 +3,9 @@ import os
 import pygame
 from OpenGL.GL import *
 
+from lib.texture import create_texture
+from lib.drawing import draw_textured_quad
+
 
 class TeamCube:
 
@@ -14,12 +17,7 @@ class TeamCube:
 		self.texs = []
 		for image in images:
 			surface = pygame.image.load(os.path.join(res_path, image))
-			tex = glGenTextures(1)
-			glBindTexture(GL_TEXTURE_2D, tex)
-			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR)
-			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR)
-			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE)
-			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE)
+			tex = create_texture(wrap=GL_CLAMP_TO_EDGE)
 			glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, surface.get_width(), surface.get_height(), 0,
 			             GL_RGBA, GL_UNSIGNED_BYTE, pygame.image.tostring(surface, "RGBA", True))
 			self.texs.append(tex)
@@ -41,12 +39,7 @@ class TeamCube:
 		)
 		for tex, a, b, c, d in faces:
 			glBindTexture(GL_TEXTURE_2D, tex)
-			glBegin(GL_QUADS)
-			glTexCoord2f(0.0, 0.0); glVertex3f(*a)
-			glTexCoord2f(1.0, 0.0); glVertex3f(*b)
-			glTexCoord2f(1.0, 1.0); glVertex3f(*c)
-			glTexCoord2f(0.0, 1.0); glVertex3f(*d)
-			glEnd()
+			draw_textured_quad(a, b, c, d)
 		glDisable(GL_TEXTURE_2D)
 		glColor3f(*self.side_color)
 		glBegin(GL_QUADS)

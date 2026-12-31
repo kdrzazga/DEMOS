@@ -5,6 +5,7 @@ from OpenGL.GL import *
 
 from demos.forty_five.c64breadbox.opening_face import OpeningFace
 from lib.geometry import color, quad, upload_texture
+from lib.display_list import new_display_list
 
 
 class KeyboardFace:
@@ -129,14 +130,12 @@ class BreadbinTop:
 		self._badge_aspect = badge_picture.get_width() / badge_picture.get_height()
 		self._badge_texture = upload_texture(badge_picture)
 		self._power_label_texture = upload_texture(self._power_label_letters())
-		self._display_list = glGenLists(1)
-		glNewList(self._display_list, GL_COMPILE)
-		self._draw_shell()
-		glPushMatrix()
-		self.enter_keyboard_face_frame()
-		self.keyboard_face.draw(self.layout.case_rgb, self.hole_wall_shade)
-		glPopMatrix()
-		glEndList()
+		with new_display_list() as self._display_list:
+			self._draw_shell()
+			glPushMatrix()
+			self.enter_keyboard_face_frame()
+			self.keyboard_face.draw(self.layout.case_rgb, self.hole_wall_shade)
+			glPopMatrix()
 
 	def _draw_shell(self):
 		case_rgb = self.layout.case_rgb

@@ -10,8 +10,6 @@ ESC / window-close quits.
 import os
 import sys
 
-import pygame
-from pygame.locals import DOUBLEBUF, OPENGL, QUIT, KEYDOWN, K_ESCAPE
 from OpenGL.GL import *
 from OpenGL.GLU import gluPerspective
 
@@ -19,56 +17,48 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(
 	os.path.dirname(os.path.abspath(__file__))))))
 
 from demos.pc45.team_cube import TeamCube
-
-WIN_W, WIN_H = 1000, 800
-RES_PATH = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "resources")
-IMAGES = (
-	"team/DonEstridge.png",
-	"team/mark-dean.png",
-	"team/DennisL.Moeller.png",
-	"team/wiliamLowe.png",
-)
-CUBE_FRACTION = 0.15
-MARGIN = 20
+from lib.demo_viewer import DemoViewer
 
 
-def run():
-	pygame.init()
-	pygame.display.set_mode((WIN_W, WIN_H), DOUBLEBUF | OPENGL)
-	pygame.display.set_caption("Team cube test")
+class TeamCubeTest(DemoViewer):
 
-	cube = TeamCube(RES_PATH, IMAGES)
-	clock = pygame.time.Clock()
-	running = True
-	while running:
-		for event in pygame.event.get():
-			if event.type == QUIT or (event.type == KEYDOWN and event.key == K_ESCAPE):
-				running = False
+	def __init__(self):
+		super().__init__(1000, 800, "Team cube test")
 
-		glViewport(0, 0, WIN_W, WIN_H)
+	def setup(self):
+		self.resources = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "resources")
+		self.images = (
+			"team/DonEstridge.png",
+			"team/mark-dean.png",
+			"team/DennisL.Moeller.png",
+			"team/wiliamLowe.png",
+		)
+		self.cube_fraction = 0.15
+		self.margin = 20
+		self.cube = TeamCube(self.resources, self.images)
+
+	def step(self):
+		glViewport(0, 0, self.width, self.height)
 		glClearColor(0.08, 0.09, 0.11, 1.0)
 		glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT)
 
-		rw = int(WIN_W * CUBE_FRACTION)
-		rh = int(WIN_H * CUBE_FRACTION)
-		glViewport(MARGIN, MARGIN, rw, rh)
+		cube_width = int(self.width * self.cube_fraction)
+		cube_height = int(self.height * self.cube_fraction)
+		glViewport(self.margin, self.margin, cube_width, cube_height)
 		glMatrixMode(GL_PROJECTION)
 		glLoadIdentity()
-		gluPerspective(45.0, rw / rh, 0.1, 100.0)
+		gluPerspective(45.0, cube_width / cube_height, 0.1, 100.0)
 		glMatrixMode(GL_MODELVIEW)
 		glLoadIdentity()
 		glEnable(GL_DEPTH_TEST)
 		glTranslatef(0.0, 0.0, -4.5)
 		glRotatef(18.0, 1.0, 0.0, 0.0)
-		cube.update()
-		cube.draw()
+		self.cube.update()
+		self.cube.draw()
 
-		pygame.display.flip()
-		clock.tick(60)
-
-	cube.destroy()
-	pygame.quit()
+	def finish(self):
+		self.cube.destroy()
 
 
 if __name__ == "__main__":
-	run()
+	TeamCubeTest().run()

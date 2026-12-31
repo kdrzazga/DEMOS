@@ -6,6 +6,8 @@ import numpy as np
 import pygame
 from OpenGL.GL import *
 
+from lib.display_list import new_display_list
+
 WHITE = (1.0, 1.0, 1.0)
 SILHOUETTE_SHEET = os.path.join(os.path.dirname(os.path.abspath(__file__)), "silhouettes.png")
 FIGURES_IN_ROW = 14
@@ -152,18 +154,16 @@ class Silhouette:
                 glVertex3f(left, bottom, front)
 
     def _compile(self, mask, drop=0):
-        display_list = glGenLists(1)
-        glNewList(display_list, GL_COMPILE)
-        glPushMatrix()
-        glScalef(self.unit_scale, self.unit_scale, self.unit_scale)
-        glTranslatef(0.0, -drop, 0.0)
-        glColor3f(*self.color)
-        glBegin(GL_QUADS)
-        self._draw_caps(mask, self.thick)
-        self._draw_side_walls(mask, self.thick)
-        glEnd()
-        glPopMatrix()
-        glEndList()
+        with new_display_list() as display_list:
+            glPushMatrix()
+            glScalef(self.unit_scale, self.unit_scale, self.unit_scale)
+            glTranslatef(0.0, -drop, 0.0)
+            glColor3f(*self.color)
+            glBegin(GL_QUADS)
+            self._draw_caps(mask, self.thick)
+            self._draw_side_walls(mask, self.thick)
+            glEnd()
+            glPopMatrix()
         return display_list
 
     def update(self, delta_seconds):

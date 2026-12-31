@@ -14,11 +14,7 @@ from lib.animals.shark import Shark, SharkModel
 from lib.sea import Sea
 from lib.urban.ruin.ruined_building import Ruin1, Ruin2
 from lib.urban.textures import TextureFactory
-
-
-def smoothstep(edge_start, edge_end, value):
-    fraction = min(1.0, max(0.0, (value - edge_start) / (edge_end - edge_start)))
-    return fraction * fraction * (3.0 - 2.0 * fraction)
+from lib.easing import smoothstep
 
 
 class Flight:

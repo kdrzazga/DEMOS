@@ -1,15 +1,11 @@
 import random
 
 from OpenGL.GL import (
-    GL_COMPILE,
     GL_ENABLE_BIT,
     GL_LIGHTING,
     glCallList,
     glColor3f,
     glDisable,
-    glEndList,
-    glGenLists,
-    glNewList,
     glPopAttrib,
     glPopMatrix,
     glPushAttrib,
@@ -21,6 +17,7 @@ from OpenGL.GLU import gluSphere
 from lib.urban.glass.glass_facade import GlassFacade
 from lib.urban.shapes import Shapes
 from lib.vector3 import Vector3
+from lib.display_list import compile_display_list, new_display_list
 
 
 class TowerTier:
@@ -90,16 +87,14 @@ class RoofBeacon:
     def prepare(self, shapes):
         if self.display_list is not None:
             return
-        self.display_list = glGenLists(1)
-        glNewList(self.display_list, GL_COMPILE)
-        glPushAttrib(GL_ENABLE_BIT)
-        glDisable(GL_LIGHTING)
-        glPushMatrix()
-        glTranslatef(*self.position)
-        gluSphere(shapes.quadric, self.radius, 10, 8)
-        glPopMatrix()
-        glPopAttrib()
-        glEndList()
+        with new_display_list() as self.display_list:
+            glPushAttrib(GL_ENABLE_BIT)
+            glDisable(GL_LIGHTING)
+            glPushMatrix()
+            glTranslatef(*self.position)
+            gluSphere(shapes.quadric, self.radius, 10, 8)
+            glPopMatrix()
+            glPopAttrib()
 
     def draw(self):
         glColor3f(*(self.flash_color if self.is_flashing() else self.idle_color))
@@ -143,10 +138,7 @@ class GlassSkyscraper:
         if self.structure_list is not None:
             return
         self.shapes = Shapes()
-        self.structure_list = glGenLists(1)
-        glNewList(self.structure_list, GL_COMPILE)
-        self._draw_structure()
-        glEndList()
+        self.structure_list = compile_display_list(self._draw_structure)
         self.beacon.prepare(self.shapes)
         for facade in self.reflectors():
             facade.prepare()

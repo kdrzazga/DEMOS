@@ -10,6 +10,7 @@ from sine_roots import SineRootGrowth
 
 from lib.texture import create_texture
 from lib.easing import mix
+from lib.drawing import draw_textured_quad
 
 
 def to_unit_color(color):
@@ -176,16 +177,8 @@ class ScatteredField:
 
     @staticmethod
     def draw_square(half_size):
-        glBegin(GL_QUADS)
-        glTexCoord2f(0.0, 0.0)
-        glVertex3f(-half_size, 0.0, -half_size)
-        glTexCoord2f(1.0, 0.0)
-        glVertex3f(half_size, 0.0, -half_size)
-        glTexCoord2f(1.0, 1.0)
-        glVertex3f(half_size, 0.0, half_size)
-        glTexCoord2f(0.0, 1.0)
-        glVertex3f(-half_size, 0.0, half_size)
-        glEnd()
+        draw_textured_quad((-half_size, 0.0, -half_size), (half_size, 0.0, -half_size),
+                           (half_size, 0.0, half_size), (-half_size, 0.0, half_size))
 
     def draw_patch(self, patch, root_texture, disc_texture, surface_color, root_color):
         glPushMatrix()

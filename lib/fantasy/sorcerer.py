@@ -9,6 +9,7 @@ from lib.fantasy.anatomy import HairGrower, Jaw, Speech
 from lib.fantasy.rig import Bone, Choreography, LabeledMesh, Skeleton, Skin, jaw_bone, mirrored, sided, translation, \
     mirrored_all, side_name
 from lib.array_easing import ease
+from lib.fantasy.figure import Figure, FigureModel
 
 
 class RobeFolds:
@@ -159,7 +160,7 @@ class LightningBolts:
         glPopAttrib()
 
 
-class SorcererModel:
+class SorcererModel(FigureModel):
 
     def __init__(self, seed=21):
         self.generator = numpy.random.default_rng(seed)
@@ -256,12 +257,9 @@ class SorcererModel:
         self.crystal, self.crystal_bones = self.built(self.build_crystal, ("staff",))
         self.orb, self.orb_bones = self.built(self.build_orb, ("hand_l",))
         self.hair, self.hair_bones = self.built(self.build_hair)
-        self.hair_along = numpy.concatenate(self.hair_along).astype(numpy.float32)
-        self.hair_phases = numpy.concatenate(self.hair_phases).astype(numpy.float32)
+        self.join_hair()
         self.cloth_looseness = self.looseness(self.cloth[0])
-        heights = numpy.concatenate([part[0][:, 1] for part in (self.cloth, self.body, self.staff, self.crystal)])
-        self.bottom = float(heights.min())
-        self.total_height = float(heights.max()) - self.bottom
+        self.measure(self.cloth, self.body, self.staff, self.crystal)
 
     def build_skeleton(self):
         bones = [Bone("pelvis", None, ((0.0, 1.10, 0.0), (0.0, 0.5, 0.0)), 0.25, 0.0),
@@ -291,14 +289,6 @@ class SorcererModel:
 
     def use_bones(self, *names):
         self.mesh.bone_group = names
-
-    def built(self, builder, group=("pelvis",)):
-        self.mesh = LabeledMesh()
-        self.mesh.bone_group = group
-        self.sculptor.mesh = self.mesh
-        builder()
-        arrays = self.mesh.arrays()
-        return arrays, self.mesh.bone_labels(self.skeleton, arrays[0])
 
     @staticmethod
     def looseness(positions):
@@ -573,7 +563,7 @@ class SorcererModel:
                                          0.25), 0.007, self.hair_stiffness, "chest")
 
 
-class Sorcerer:
+class Sorcerer(Figure):
 
     def __init__(self, height, model=None):
         self.model = model or SorcererModel()
@@ -627,9 +617,7 @@ class Sorcerer:
         self.pose()
 
     def update(self, seconds):
-        self.seconds += seconds
-        if self.acting:
-            self.act_seconds += seconds
+        self.advance_clock(seconds)
         self.pose()
         origin = self.bone_point("staff", self.model.crystal_tip)
         direction = self.bone_direction("staff", self.model.staff_axis)
@@ -693,23 +681,6 @@ class Sorcerer:
         self.cloth_positions[:, 2] = rest[:, 2] + 0.6 * amount * numpy.cos(1.3 * phase + rest[:, 1] * 5.0
                                                                           + rest[:, 2] * 3.0)
 
-    def pose_hair(self):
-        model = self.model
-        along = model.hair_along
-        wave = (self.seconds * self.breeze_per_second * 2.0 * math.pi + model.hair_phases
-                - 2.0 * math.pi * self.hair_waves_along * along)
-        amount = self.hair_sway * along ** 1.5
-        rest = model.hair[0]
-        self.hair_positions[:, 0] = rest[:, 0] + amount * numpy.sin(wave)
-        self.hair_positions[:, 2] = rest[:, 2] + 0.6 * amount * numpy.cos(wave)
-
-    def scale(self):
-        return self.height / self.model.total_height
-
-    def focus(self):
-        forward = self.advance * self.scale()
-        return self.position[0] + forward * math.sin(self.yaw), self.position[2] + forward * math.cos(self.yaw)
-
     def pulse(self):
         return 0.85 + 0.15 * math.sin(self.seconds * self.crystal_pulses_per_second * 2.0 * math.pi)
 
@@ -731,48 +702,11 @@ class Sorcerer:
         glLightf(light, GL_LINEAR_ATTENUATION, linear)
         glLightf(light, GL_QUADRATIC_ATTENUATION, quadratic)
 
-    @staticmethod
-    def draw(positions, normals, colors, indices):
-        glVertexPointer(3, GL_FLOAT, 0, positions)
-        glNormalPointer(GL_FLOAT, 0, normals)
-        glColorPointer(3, GL_FLOAT, 0, colors)
-        glDrawElements(GL_TRIANGLES, len(indices), GL_UNSIGNED_INT, indices)
-
-    def draw_glowing(self, skin, color, strength):
-        glMaterialfv(GL_FRONT_AND_BACK, GL_EMISSION, (*(numpy.asarray(color) * strength), 1.0))
-        self.draw(*skin.arrays())
-        glMaterialfv(GL_FRONT_AND_BACK, GL_EMISSION, (0.0, 0.0, 0.0, 1.0))
-
-    def begin(self):
-        scale = self.scale()
-        glPushMatrix()
-        glTranslatef(*self.position)
-        glRotatef(math.degrees(self.yaw), 0.0, 1.0, 0.0)
-        glScalef(scale, scale, scale)
-        glTranslatef(0.0, -self.ground, 0.0)
-        glPushAttrib(GL_LIGHTING_BIT | GL_ENABLE_BIT)
-        glEnable(GL_NORMALIZE)
-        glDisable(GL_CULL_FACE)
-        glEnable(GL_COLOR_MATERIAL)
-        glColorMaterial(GL_FRONT_AND_BACK, GL_AMBIENT_AND_DIFFUSE)
-        glLightModeli(GL_LIGHT_MODEL_COLOR_CONTROL, GL_SEPARATE_SPECULAR_COLOR)
-        glMaterialfv(GL_FRONT_AND_BACK, GL_SPECULAR, self.skin_specular)
-        glMaterialf(GL_FRONT_AND_BACK, GL_SHININESS, self.skin_shininess)
+    def place_lights(self):
         strength = self.pulse() * (0.5 + self.power) * (1.0 + 3.0 * self.bolts.flash())
         self.place_light(GL_LIGHT3, self.bone_point("staff", self.model.crystal_center), self.crystal_light, strength)
         self.place_light(GL_LIGHT4, self.bone_point("hand_l", self.model.orb_center()), self.hand_light,
                          0.3 + 1.2 * self.power)
-        glEnableClientState(GL_VERTEX_ARRAY)
-        glEnableClientState(GL_NORMAL_ARRAY)
-        glEnableClientState(GL_COLOR_ARRAY)
-
-    @staticmethod
-    def end():
-        glDisableClientState(GL_COLOR_ARRAY)
-        glDisableClientState(GL_NORMAL_ARRAY)
-        glDisableClientState(GL_VERTEX_ARRAY)
-        glPopAttrib()
-        glPopMatrix()
 
     def render(self):
         model = self.model

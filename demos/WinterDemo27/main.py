@@ -47,6 +47,7 @@ from demos.WinterDemo27.present_gathering import PresentGathering
 from demos.WinterDemo27.present_finale import PresentFinale
 from lib.winter_demo.santa_ride import SantaRide
 from lib.winter_demo.winter_kids import winter_kid_looks
+from lib.drawing import draw_rectangle
 
 
 class WinterDemo27(PygameDemo):
@@ -456,12 +457,7 @@ class WinterDemo27(PygameDemo):
         glEnable(GL_BLEND)
         glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)
         glColor4f(0.0, 0.0, 0.0, opacity)
-        glBegin(GL_QUADS)
-        glVertex2f(0.0, 0.0)
-        glVertex2f(1.0, 0.0)
-        glVertex2f(1.0, 1.0)
-        glVertex2f(0.0, 1.0)
-        glEnd()
+        draw_rectangle(0.0, 0.0, 1.0, 1.0)
         glPopAttrib()
         glPopMatrix()
         glMatrixMode(GL_PROJECTION)

@@ -6,6 +6,7 @@ from lib.plasma import PlasmaField
 from lib.specialFX.stripes import StripeEffects
 from lib.display_list import new_display_list
 from lib.texture import create_texture
+from lib.drawing import draw_box, draw_rectangle, draw_textured_rectangle
 
 
 class BigScreen:
@@ -65,24 +66,6 @@ class BigScreen:
         self.credit_gap = 24
         self.display_list = self._compile()
 
-    def _box(self, min_corner, max_corner):
-        x0, y0, z0 = min_corner
-        x1, y1, z1 = max_corner
-        faces = (
-            ((0.0, 1.0, 0.0), ((x0, y1, z0), (x0, y1, z1), (x1, y1, z1), (x1, y1, z0))),
-            ((0.0, -1.0, 0.0), ((x0, y0, z0), (x1, y0, z0), (x1, y0, z1), (x0, y0, z1))),
-            ((0.0, 0.0, 1.0), ((x0, y0, z1), (x1, y0, z1), (x1, y1, z1), (x0, y1, z1))),
-            ((0.0, 0.0, -1.0), ((x1, y0, z0), (x0, y0, z0), (x0, y1, z0), (x1, y1, z0))),
-            ((1.0, 0.0, 0.0), ((x1, y0, z1), (x1, y0, z0), (x1, y1, z0), (x1, y1, z1))),
-            ((-1.0, 0.0, 0.0), ((x0, y0, z0), (x0, y0, z1), (x0, y1, z1), (x0, y1, z0))),
-        )
-        glBegin(GL_QUADS)
-        for normal, corners in faces:
-            glNormal3f(*normal)
-            for corner in corners:
-                glVertex3f(*corner)
-        glEnd()
-
     def _compile(self):
         half_width = self.width / 2.0 + self.frame_border
         bottom = self.lift - self.frame_border
@@ -90,11 +73,11 @@ class BigScreen:
         half_depth = self.frame_depth / 2.0
         with new_display_list() as display_list:
             glColor3f(*self.frame_color)
-            self._box((-half_width, bottom, -half_depth), (half_width, top, half_depth))
+            draw_box((-half_width, bottom, -half_depth), (half_width, top, half_depth))
             for side in (-1.0, 1.0):
                 stand_x = side * (half_width - self.stand_inset)
-                self._box((stand_x - self.stand_width / 2.0, 0.0, -half_depth * 1.5),
-                          (stand_x + self.stand_width / 2.0, bottom, half_depth * 1.5))
+                draw_box((stand_x - self.stand_width / 2.0, 0.0, -half_depth * 1.5),
+                         (stand_x + self.stand_width / 2.0, bottom, half_depth * 1.5))
         return display_list
 
     def update(self, delta_seconds):
@@ -121,12 +104,7 @@ class BigScreen:
         front = self.frame_depth / 2.0 + 0.005
         glDisable(GL_LIGHTING)
         glColor3f(*(channel * brightness for channel in self.picture_color))
-        glBegin(GL_QUADS)
-        glVertex3f(left, self.lift, front)
-        glVertex3f(right, self.lift, front)
-        glVertex3f(right, self.lift + self.height, front)
-        glVertex3f(left, self.lift + self.height, front)
-        glEnd()
+        draw_rectangle(left, self.lift, right, self.lift + self.height, front)
         glEnable(GL_LIGHTING)
 
     def _draw_picture(self, brightness):
@@ -358,16 +336,7 @@ class BigScreen:
         glBindTexture(GL_TEXTURE_2D, self.text_texture)
         glColor4f(brightness, brightness, brightness, 1.0)
         glNormal3f(0.0, 0.0, 1.0)
-        glBegin(GL_QUADS)
-        glTexCoord2f(0.0, 0.0)
-        glVertex3f(left, bottom, front)
-        glTexCoord2f(1.0, 0.0)
-        glVertex3f(right, bottom, front)
-        glTexCoord2f(1.0, 1.0)
-        glVertex3f(right, top, front)
-        glTexCoord2f(0.0, 1.0)
-        glVertex3f(left, top, front)
-        glEnd()
+        draw_textured_rectangle(left, bottom, right, top, front)
         glBindTexture(GL_TEXTURE_2D, 0)
         glDisable(GL_BLEND)
         glDisable(GL_TEXTURE_2D)

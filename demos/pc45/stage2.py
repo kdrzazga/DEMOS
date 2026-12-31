@@ -5,6 +5,8 @@ import pygame
 from OpenGL.GL import *
 from OpenGL.GLU import gluPerspective
 
+from lib.drawing import draw_textured_rectangle
+
 try:
 	from audio import AudioController
 except ModuleNotFoundError:
@@ -157,12 +159,7 @@ class Stage2(BaseStage):
 		glEnable(GL_TEXTURE_2D)
 		glColor4f(1.0, 1.0, 1.0, 1.0)
 		glBindTexture(GL_TEXTURE_2D, tex)
-		glBegin(GL_QUADS)
-		glTexCoord2f(0.0, 0.0); glVertex2f(x, y)
-		glTexCoord2f(1.0, 0.0); glVertex2f(x + w, y)
-		glTexCoord2f(1.0, 1.0); glVertex2f(x + w, y + h)
-		glTexCoord2f(0.0, 1.0); glVertex2f(x, y + h)
-		glEnd()
+		draw_textured_rectangle(x, y, x + w, y + h)
 		glMatrixMode(GL_MODELVIEW)
 		glPopMatrix()
 		glMatrixMode(GL_PROJECTION)

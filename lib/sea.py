@@ -5,6 +5,7 @@ from OpenGL.GLU import gluLookAt, gluPerspective
 
 from lib.texture import create_texture
 from lib.shader import ShaderProgram
+from lib.drawing import draw_rectangle
 
 VERTEX_SOURCE = """
 #version 120
@@ -493,11 +494,6 @@ class Sea:
         self.program.use()
         self.set_uniforms(eye, axes)
         self.bind_scene_textures()
-        glBegin(GL_QUADS)
-        glVertex2f(-1.0, -1.0)
-        glVertex2f(1.0, -1.0)
-        glVertex2f(1.0, 1.0)
-        glVertex2f(-1.0, 1.0)
-        glEnd()
+        draw_rectangle(-1.0, -1.0, 1.0, 1.0)
         self.unbind_scene_textures()
         self.program.release()

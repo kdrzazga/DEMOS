@@ -9,6 +9,7 @@ from OpenGL.GLU import gluLookAt, gluPerspective
 
 from demos.morph.pieces import Tower
 from lib.texture import create_texture
+from lib.drawing import draw_textured_rectangle
 
 
 def upload_texture(pixels):
@@ -275,11 +276,6 @@ class Scene:
             top -= height
             glBindTexture(GL_TEXTURE_2D, texture)
             glColor4f(1.0, 1.0, 1.0, alpha)
-            glBegin(GL_QUADS)
-            glTexCoord2f(0, 0); glVertex2f(margin, top)
-            glTexCoord2f(1, 0); glVertex2f(margin + width, top)
-            glTexCoord2f(1, 1); glVertex2f(margin + width, top + height)
-            glTexCoord2f(0, 1); glVertex2f(margin, top + height)
-            glEnd()
+            draw_textured_rectangle(margin, top, margin + width, top + height)
             top -= height // 3
         glDisable(GL_TEXTURE_2D)

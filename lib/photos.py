@@ -8,6 +8,7 @@ from OpenGL.GL import *
 from OpenGL.GLU import gluPerspective
 
 from lib.particles import Texture2D
+from lib.drawing import draw_textured_rectangle
 
 
 class Picture:
@@ -156,16 +157,7 @@ class SwayingPhoto(StillPhoto):
         glBindTexture(GL_TEXTURE_2D, self.picture.texture.id)
         glColor4f(1.0, 1.0, 1.0, strength)
         half_width, half_height = width / 2.0, height / 2.0
-        glBegin(GL_QUADS)
-        glTexCoord2f(0.0, 0.0)
-        glVertex3f(-half_width, half_height, 0.0)
-        glTexCoord2f(1.0, 0.0)
-        glVertex3f(half_width, half_height, 0.0)
-        glTexCoord2f(1.0, 1.0)
-        glVertex3f(half_width, -half_height, 0.0)
-        glTexCoord2f(0.0, 1.0)
-        glVertex3f(-half_width, -half_height, 0.0)
-        glEnd()
+        draw_textured_rectangle(-half_width, half_height, half_width, -half_height)
         overlay.apply()
 
 

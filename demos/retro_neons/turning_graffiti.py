@@ -6,6 +6,7 @@ from demos.retro_neons.scene_mirror import SceneMirror
 from lib.graffitti.kna.komoda_amiga_graffiti import KomodaAmigaGraffiti
 from lib.graffitti.swaying_surface import SwayingSurface
 from lib.rotator import AngleRotator, Edge
+from lib.drawing import draw_textured_quad
 
 
 class LettersOnlyGraffiti(KomodaAmigaGraffiti):
@@ -137,13 +138,5 @@ class TurningGraffiti:
         glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA)
         glDepthMask(GL_FALSE)
         glColor4f(self.flat_shade, self.flat_shade, self.flat_shade, 1.0)
-        glBegin(GL_QUADS)
-        glTexCoord2f(0.0, 1.0)
-        glVertex3f(*corners.top_left)
-        glTexCoord2f(1.0, 1.0)
-        glVertex3f(*corners.top_right)
-        glTexCoord2f(1.0, 0.0)
-        glVertex3f(*corners.bottom_right)
-        glTexCoord2f(0.0, 0.0)
-        glVertex3f(*corners.bottom_left)
-        glEnd()
+        draw_textured_quad(corners.top_left, corners.top_right, corners.bottom_right, corners.bottom_left,
+                           texture_area=(0.0, 1.0, 1.0, 0.0))

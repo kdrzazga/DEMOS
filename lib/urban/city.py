@@ -5,6 +5,7 @@ from OpenGL.GL import *
 
 from lib.display_list import new_display_list
 from lib.texture import create_texture
+from lib.drawing import draw_textured_rectangle
 
 
 class City:
@@ -207,16 +208,7 @@ class CityEntranceSign:
         glAlphaFunc(GL_GREATER, 0.5)
         glBindTexture(GL_TEXTURE_2D, self.texture_id)
         glTexEnvf(GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, GL_REPLACE)
-        glBegin(GL_QUADS)
-        glTexCoord2f(0.0, 0.0)
-        glVertex3f(-half_width, bottom, 0.01)
-        glTexCoord2f(1.0, 0.0)
-        glVertex3f(half_width, bottom, 0.01)
-        glTexCoord2f(1.0, 1.0)
-        glVertex3f(half_width, top, 0.01)
-        glTexCoord2f(0.0, 1.0)
-        glVertex3f(-half_width, top, 0.01)
-        glEnd()
+        draw_textured_rectangle(-half_width, bottom, half_width, top, 0.01)
         glTexEnvf(GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, GL_MODULATE)
         glDisable(GL_ALPHA_TEST)
         glDisable(GL_TEXTURE_2D)

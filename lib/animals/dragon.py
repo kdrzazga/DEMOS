@@ -98,7 +98,16 @@ class StatueMesh:
                 numpy.ascontiguousarray(numpy.concatenate(self.indices)))
 
 
-class Scales:
+class PatchedSurface:
+
+    def count_around(self, widths, heights):
+        radii = (numpy.asarray(widths) + numpy.asarray(heights)) / 2.0
+        radii = radii[radii > 0.0]
+        median_radius = float(numpy.median(radii)) if len(radii) else self.size
+        return max(4, round(2.0 * math.pi * median_radius / self.size))
+
+
+class Scales(PatchedSurface):
 
     def __init__(self, size, flow):
         self.size = size
@@ -108,12 +117,6 @@ class Scales:
         self.edge_scallop = 0.45
         self.vertices_per_scale = 4
         self.shingle_power = 0.75
-
-    def count_around(self, widths, heights):
-        radii = (numpy.asarray(widths) + numpy.asarray(heights)) / 2.0
-        radii = radii[radii > 0.0]
-        median_radius = float(numpy.median(radii)) if len(radii) else self.size
-        return max(4, round(2.0 * math.pi * median_radius / self.size))
 
     def segments(self, widths, heights):
         return self.count_around(widths, heights) * self.vertices_per_scale
@@ -385,7 +388,27 @@ class DrumInscription:
         self.mesh.add_quad(corners, numpy.tile(normal, (4, 1)), self.color * 0.82)
 
 
-class DragonModel:
+class WingMembrane:
+
+    @staticmethod
+    def edge_at(edge, along):
+        samples = numpy.linspace(0.0, 1.0, len(edge))
+        flat = along.ravel()
+        points = numpy.stack([numpy.interp(flat, samples, edge[:, axis]) for axis in range(3)], axis=-1)
+        return points.reshape(along.shape + (3,))
+
+    def membrane_surface(self, wrist, leading, trailing, along, across):
+        points = (self.edge_at(leading, along) * (1.0 - across)[..., None]
+                  + self.edge_at(trailing, along) * across[..., None])
+        belly = numpy.sin(math.pi * across)
+        scallop = 1.0 - self.membrane_sag * belly * along ** 2
+        points = wrist + (points - wrist) * scallop[..., None]
+        span = numpy.linalg.norm(leading[-1] - trailing[-1])
+        billow = self.membrane_billow * span * belly * numpy.sin(math.pi * along * 0.85)
+        return points + numpy.array((0.0, 0.0, -1.0)) * billow[..., None]
+
+
+class DragonModel(WingMembrane):
 
     def __init__(self, seed=14):
         self.generator = numpy.random.default_rng(seed)
@@ -722,23 +745,6 @@ class DragonModel:
                            curl=(0.0, 0.0, 0.15))
         spur_index = int(self.membrane_rows * 0.35)
         sculptor.spike(fingers[0][spur_index], (side * 0.25, 1.0, 0.0), 0.04, 0.008, self.bone_clay)
-
-    @staticmethod
-    def edge_at(edge, along):
-        samples = numpy.linspace(0.0, 1.0, len(edge))
-        flat = along.ravel()
-        points = numpy.stack([numpy.interp(flat, samples, edge[:, axis]) for axis in range(3)], axis=-1)
-        return points.reshape(along.shape + (3,))
-
-    def membrane_surface(self, wrist, leading, trailing, along, across):
-        points = (self.edge_at(leading, along) * (1.0 - across)[..., None]
-                  + self.edge_at(trailing, along) * across[..., None])
-        belly = numpy.sin(math.pi * across)
-        scallop = 1.0 - self.membrane_sag * belly * along ** 2
-        points = wrist + (points - wrist) * scallop[..., None]
-        span = numpy.linalg.norm(leading[-1] - trailing[-1])
-        billow = self.membrane_billow * span * belly * numpy.sin(math.pi * along * 0.85)
-        return points + numpy.array((0.0, 0.0, -1.0)) * billow[..., None]
 
     def add_membrane(self, wrist, leading, trailing):
         along, across = numpy.meshgrid(numpy.linspace(0.0, 1.0, len(leading)),

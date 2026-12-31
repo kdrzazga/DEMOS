@@ -150,9 +150,7 @@ class VampireModel(PointedEars, SorcererModel):
         self.body, self.body_bones = self.built(self.build_body)
         self.eyes, self.eye_bones = self.built(self.build_eyes, ("head",))
         self.cloth_looseness = self.looseness(self.cloth[0])
-        heights = numpy.concatenate([part[0][:, 1] for part in (self.cloth, self.body)])
-        self.bottom = float(heights.min())
-        self.total_height = float(heights.max()) - self.bottom
+        self.measure(self.cloth, self.body)
 
     def choose_colors(self):
         self.skin = (0.70, 0.74, 0.84)
@@ -568,9 +566,7 @@ class Vampire(Sorcerer):
         self.pose()
 
     def update(self, seconds):
-        self.seconds += seconds
-        if self.acting:
-            self.act_seconds += seconds
+        self.advance_clock(seconds)
         self.pose()
 
     def jaw_degrees(self, bite):
@@ -602,24 +598,8 @@ class Vampire(Sorcerer):
         cape = self.cloth_skin.positions
         numpy.maximum(cape[:, 1], self.ground + self.hem_rest_height, out=cape[:, 1])
 
-    def begin(self):
-        scale = self.scale()
-        glPushMatrix()
-        glTranslatef(*self.position)
-        glRotatef(math.degrees(self.yaw), 0.0, 1.0, 0.0)
-        glScalef(scale, scale, scale)
-        glTranslatef(0.0, -self.ground, 0.0)
-        glPushAttrib(GL_LIGHTING_BIT | GL_ENABLE_BIT)
-        glEnable(GL_NORMALIZE)
-        glDisable(GL_CULL_FACE)
-        glEnable(GL_COLOR_MATERIAL)
-        glColorMaterial(GL_FRONT_AND_BACK, GL_AMBIENT_AND_DIFFUSE)
-        glLightModeli(GL_LIGHT_MODEL_COLOR_CONTROL, GL_SEPARATE_SPECULAR_COLOR)
-        glMaterialfv(GL_FRONT_AND_BACK, GL_SPECULAR, self.skin_specular)
-        glMaterialf(GL_FRONT_AND_BACK, GL_SHININESS, self.skin_shininess)
-        glEnableClientState(GL_VERTEX_ARRAY)
-        glEnableClientState(GL_NORMAL_ARRAY)
-        glEnableClientState(GL_COLOR_ARRAY)
+    def place_lights(self):
+        pass
 
     def render(self):
         self.begin()

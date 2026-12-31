@@ -6,6 +6,7 @@ from OpenGL.GL import *
 
 from lib.particles import Texture2D
 from lib.typing_effect.typer import FONT_PATH
+from lib.drawing import draw_rectangle, draw_textured_rectangle
 
 RESOURCES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "res")
 COMMODORE_PICTURES = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "common", "commodore")
@@ -67,27 +68,13 @@ class ScreenOverlay:
         x, y, width, height = rectangle
         glBindTexture(GL_TEXTURE_2D, texture_id)
         glColor4f(*tint, alpha)
-        glBegin(GL_QUADS)
-        glTexCoord2f(0.0, 0.0)
-        glVertex2f(x, y)
-        glTexCoord2f(1.0, 0.0)
-        glVertex2f(x + width, y)
-        glTexCoord2f(1.0, 1.0)
-        glVertex2f(x + width, y + height)
-        glTexCoord2f(0.0, 1.0)
-        glVertex2f(x, y + height)
-        glEnd()
+        draw_textured_rectangle(x, y, x + width, y + height)
 
     def draw_rectangle(self, rectangle, color, alpha):
         x, y, width, height = rectangle
         glDisable(GL_TEXTURE_2D)
         glColor4f(*color, alpha)
-        glBegin(GL_QUADS)
-        glVertex2f(x, y)
-        glVertex2f(x + width, y)
-        glVertex2f(x + width, y + height)
-        glVertex2f(x, y + height)
-        glEnd()
+        draw_rectangle(x, y, x + width, y + height)
         glEnable(GL_TEXTURE_2D)
 
     def darken(self, opacity):

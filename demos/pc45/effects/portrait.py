@@ -10,6 +10,7 @@ import pygame
 from OpenGL.GL import *
 
 from lib.texture import create_texture
+from lib.drawing import draw_textured_rectangle
 
 
 class ExtrudedPhoto:
@@ -32,12 +33,7 @@ class ExtrudedPhoto:
 		glColor3f(1.0, 1.0, 1.0)
 		glEnable(GL_TEXTURE_2D)
 		glBindTexture(GL_TEXTURE_2D, self.tex)
-		glBegin(GL_QUADS)
-		glTexCoord2f(0.0, 0.0); glVertex3f(-hw, -hh, hd)
-		glTexCoord2f(1.0, 0.0); glVertex3f(hw, -hh, hd)
-		glTexCoord2f(1.0, 1.0); glVertex3f(hw, hh, hd)
-		glTexCoord2f(0.0, 1.0); glVertex3f(-hw, hh, hd)
-		glEnd()
+		draw_textured_rectangle(-hw, -hh, hw, hh, hd)
 		glDisable(GL_TEXTURE_2D)
 		glColor3f(*self.SIDE_COLOR)
 		glBegin(GL_QUADS)
@@ -70,12 +66,7 @@ class FlatImage:
 		glColor3f(1.0, 1.0, 1.0)
 		glEnable(GL_TEXTURE_2D)
 		glBindTexture(GL_TEXTURE_2D, self.tex)
-		glBegin(GL_QUADS)
-		glTexCoord2f(0.0, 0.0); glVertex3f(-hw, -hh, 0.0)
-		glTexCoord2f(1.0, 0.0); glVertex3f(hw, -hh, 0.0)
-		glTexCoord2f(1.0, 1.0); glVertex3f(hw, hh, 0.0)
-		glTexCoord2f(0.0, 1.0); glVertex3f(-hw, hh, 0.0)
-		glEnd()
+		draw_textured_rectangle(-hw, -hh, hw, hh)
 
 	def destroy(self):
 		glDeleteTextures([self.tex])

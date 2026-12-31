@@ -1,6 +1,8 @@
 import numpy
 from OpenGL.GL import *
 
+from lib.drawing import draw_textured_quad
+
 
 class ScreenFront:
 
@@ -72,8 +74,4 @@ class WallScreen:
 
     @staticmethod
     def _quad(corners):
-        glBegin(GL_QUADS)
-        for corner, (u, v) in zip(corners, ((0.0, 1.0), (1.0, 1.0), (1.0, 0.0), (0.0, 0.0))):
-            glTexCoord2f(u, v)
-            glVertex3f(*corner)
-        glEnd()
+        draw_textured_quad(*corners, texture_area=(0.0, 1.0, 1.0, 0.0))

@@ -5,6 +5,7 @@ from OpenGL.GL import *
 from demos.WinterDemo26.ceiling_neon import CeilingNeon
 from lib.winter_demo.vector_math import ease
 from lib.display_list import new_display_list
+from lib.drawing import draw_rectangle
 
 
 class Hall:
@@ -536,12 +537,7 @@ class Hall:
         spring = self.opening_height - half
         glDisable(GL_LIGHTING)
         glColor3f(*self.opening_color)
-        glBegin(GL_QUADS)
-        glVertex3f(-half, 0.0, front)
-        glVertex3f(half, 0.0, front)
-        glVertex3f(half, spring, front)
-        glVertex3f(-half, spring, front)
-        glEnd()
+        draw_rectangle(-half, 0.0, half, spring, front)
         glBegin(GL_TRIANGLE_FAN)
         glVertex3f(0.0, spring, front)
         for step in range(17):

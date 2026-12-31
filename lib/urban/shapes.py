@@ -4,6 +4,8 @@ from contextlib import contextmanager
 from OpenGL.GL import *
 from OpenGL.GLU import *
 
+from lib.drawing import draw_box
+
 
 class Shapes:
     def __init__(self):
@@ -37,21 +39,8 @@ class Shapes:
         left, right = min(x0, x1), max(x0, x1)
         bottom, top = min(y0, y1), max(y0, y1)
         back, front = min(z0, z1), max(z0, z1)
-        faces = (
-            ((0.0, 0.0, 1.0), ((left, bottom, front), (right, bottom, front), (right, top, front), (left, top, front))),
-            ((0.0, 0.0, -1.0), ((right, bottom, back), (left, bottom, back), (left, top, back), (right, top, back))),
-            ((1.0, 0.0, 0.0), ((right, bottom, front), (right, bottom, back), (right, top, back), (right, top, front))),
-            ((-1.0, 0.0, 0.0), ((left, bottom, back), (left, bottom, front), (left, top, front), (left, top, back))),
-            ((0.0, 1.0, 0.0), ((left, top, front), (right, top, front), (right, top, back), (left, top, back))),
-            ((0.0, -1.0, 0.0), ((left, bottom, back), (right, bottom, back), (right, bottom, front), (left, bottom, front))),
-        )
         glColor3f(*color)
-        glBegin(GL_QUADS)
-        for normal, corners in faces:
-            glNormal3f(*normal)
-            for corner in corners:
-                glVertex3f(*corner)
-        glEnd()
+        draw_box((left, bottom, back), (right, top, front))
 
     def normal_of(self, first, second, third):
         ux, uy, uz = second[0] - first[0], second[1] - first[1], second[2] - first[2]

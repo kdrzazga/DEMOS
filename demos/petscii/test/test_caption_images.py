@@ -36,25 +36,8 @@ from pygame.locals import (
     QUIT,
 )
 from OpenGL.GL import (
-    GL_COLOR_BUFFER_BIT,
-    GL_MODELVIEW,
-    GL_NEAREST,
-    GL_PROJECTION,
-    GL_QUADS,
-    GL_TEXTURE_2D,
-    glBegin,
-    glBindTexture,
-    glClear,
-    glClearColor,
-    glColor3f,
-    glDeleteTextures,
-    glEnable,
-    glEnd,
-    glLoadIdentity,
-    glMatrixMode,
-    glOrtho,
-    glTexCoord2f,
-    glVertex2f,
+    GL_COLOR_BUFFER_BIT, GL_MODELVIEW, GL_NEAREST, GL_PROJECTION, GL_TEXTURE_2D, glBindTexture, glClear,
+    glClearColor, glColor3f, glDeleteTextures, glEnable, glLoadIdentity, glMatrixMode, glOrtho,
 )
 
 _ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
@@ -63,6 +46,7 @@ sys.path.insert(0, _ROOT)
 from lib.multi_petscii_image import MultiPetsciiImage
 from lib.petscii_image import PetsciiImage
 from lib.texture import upload_surface
+from lib.drawing import draw_textured_rectangle
 
 CHAR_SIZE = 24
 DISPLAY_MS = 1000     # hold each image for one second
@@ -116,12 +100,7 @@ def draw_centered(texture, width, height, window_width, window_height):
     top = (window_height - height) / 2
     glColor3f(1.0, 1.0, 1.0)
     glBindTexture(GL_TEXTURE_2D, texture)
-    glBegin(GL_QUADS)
-    glTexCoord2f(0, 0); glVertex2f(left, top)
-    glTexCoord2f(1, 0); glVertex2f(left + width, top)
-    glTexCoord2f(1, 1); glVertex2f(left + width, top + height)
-    glTexCoord2f(0, 1); glVertex2f(left, top + height)
-    glEnd()
+    draw_textured_rectangle(left, top, left + width, top + height)
 
 
 def main():

@@ -6,6 +6,7 @@ from OpenGL.GL import *
 from OpenGL.GLU import gluLookAt, gluPerspective
 
 from lib.orbit_camera import orbit_point
+from lib.drawing import draw_quad
 
 
 class ModelViewer:
@@ -120,9 +121,4 @@ class ModelViewer:
     def _draw_ground(self, size):
         glColor3f(*self.ground_color)
         glNormal3f(0.0, 1.0, 0.0)
-        glBegin(GL_QUADS)
-        glVertex3f(-size, 0.0, -size)
-        glVertex3f(-size, 0.0, size)
-        glVertex3f(size, 0.0, size)
-        glVertex3f(size, 0.0, -size)
-        glEnd()
+        draw_quad((-size, 0.0, -size), (-size, 0.0, size), (size, 0.0, size), (size, 0.0, -size))

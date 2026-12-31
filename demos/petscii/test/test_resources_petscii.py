@@ -13,20 +13,8 @@ import sys
 import pygame
 from pygame.locals import DOUBLEBUF, KEYDOWN, K_ESCAPE, OPENGL, QUIT
 from OpenGL.GL import (
-    GL_COLOR_BUFFER_BIT,
-    GL_NEAREST,
-    GL_QUADS,
-    GL_TEXTURE_2D,
-    glBegin,
-    glBindTexture,
-    glClear,
-    glClearColor,
-    glColor3f,
-    glDeleteTextures,
-    glEnable,
-    glEnd,
-    glTexCoord2f,
-    glVertex3f,
+    GL_COLOR_BUFFER_BIT, GL_NEAREST, GL_TEXTURE_2D, glBindTexture, glClear, glClearColor, glColor3f,
+    glDeleteTextures, glEnable,
 )
 
 _ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
@@ -35,6 +23,7 @@ sys.path.insert(0, _ROOT)
 from lib.petscii_image import PetsciiImage
 from lib.petscii_screen import PetsciiScreen
 from lib.texture import upload_surface
+from lib.drawing import draw_textured_rectangle
 
 PETSCII_DIR = os.path.join(os.path.dirname(__file__), "..", "files", "resources", "petscii")
 CHAR_SIZE = 24
@@ -62,12 +51,7 @@ def upload(surface):
 
 def draw_full_quad():
     """Draw the bound texture over the whole viewport (identity NDC quad)."""
-    glBegin(GL_QUADS)
-    glTexCoord2f(0, 0); glVertex3f(-1, 1, 0)
-    glTexCoord2f(1, 0); glVertex3f(1, 1, 0)
-    glTexCoord2f(1, 1); glVertex3f(1, -1, 0)
-    glTexCoord2f(0, 1); glVertex3f(-1, -1, 0)
-    glEnd()
+    draw_textured_rectangle(-1, 1, 1, -1)
 
 
 def show_for(texture, seconds, clock):

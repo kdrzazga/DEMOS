@@ -4,41 +4,16 @@ import random
 import pygame
 from pygame.locals import KEYDOWN, K_ESCAPE, QUIT
 from OpenGL.GL import (
-    GL_BLEND,
-    GL_COLOR_BUFFER_BIT,
-    GL_DEPTH_BUFFER_BIT,
-    GL_DEPTH_TEST,
-    GL_MODELVIEW,
-    GL_ONE_MINUS_SRC_ALPHA,
-    GL_PROJECTION,
-    GL_QUADS,
-    GL_RGBA,
-    GL_SRC_ALPHA,
-    GL_TEXTURE_2D,
-    GL_UNSIGNED_BYTE,
-    glBegin,
-    glBindTexture,
-    glBlendFunc,
-    glClear,
-    glColor4f,
-    glDisable,
-    glEnable,
-    glEnd,
-    glLoadIdentity,
-    glMatrixMode,
-    glOrtho,
-    glPopMatrix,
-    glPushMatrix,
-    glRotatef,
-    glTexCoord2f,
-    glTexImage2D,
-    glTranslatef,
-    glVertex2f,
+    GL_BLEND, GL_COLOR_BUFFER_BIT, GL_DEPTH_BUFFER_BIT, GL_DEPTH_TEST, GL_MODELVIEW, GL_ONE_MINUS_SRC_ALPHA,
+    GL_PROJECTION, GL_RGBA, GL_SRC_ALPHA, GL_TEXTURE_2D, GL_UNSIGNED_BYTE, glBindTexture, glBlendFunc, glClear,
+    glColor4f, glDisable, glEnable, glLoadIdentity, glMatrixMode, glOrtho, glPopMatrix, glPushMatrix,
+    glRotatef, glTexImage2D, glTranslatef,
 )
 
 from lib.globals import Constants
 from lib.texture import create_texture
 from lib.easing import ease_in_cubic, ease_out_cubic, smooth_curve
+from lib.drawing import draw_textured_rectangle
 
 
 class _Speck:
@@ -325,12 +300,7 @@ class AsteriskAnimation:
         if angle:
             glRotatef(angle, 0.0, 0.0, 1.0)
         glColor4f(1.0, 1.0, 1.0, alpha)
-        glBegin(GL_QUADS)
-        glTexCoord2f(0, 0); glVertex2f(-half_w, -half_h)
-        glTexCoord2f(1, 0); glVertex2f(half_w, -half_h)
-        glTexCoord2f(1, 1); glVertex2f(half_w, half_h)
-        glTexCoord2f(0, 1); glVertex2f(-half_w, half_h)
-        glEnd()
+        draw_textured_rectangle(-half_w, -half_h, half_w, half_h)
         glPopMatrix()
 
     def _build_glyph_texture(self, glyph_pixels):

@@ -1,6 +1,7 @@
 from OpenGL.GL import *
 
 from lib.display_list import new_display_list
+from lib.drawing import draw_quad
 
 
 class Road:
@@ -29,12 +30,7 @@ class Road:
     def _draw_strip(self, left, right, near, far, height, color):
         glColor3f(*color)
         glNormal3f(0.0, 1.0, 0.0)
-        glBegin(GL_QUADS)
-        glVertex3f(left, height, near)
-        glVertex3f(right, height, near)
-        glVertex3f(right, height, far)
-        glVertex3f(left, height, far)
-        glEnd()
+        draw_quad((left, height, near), (right, height, near), (right, height, far), (left, height, far))
 
     def _draw_surface(self):
         half_width = self.width / 2.0

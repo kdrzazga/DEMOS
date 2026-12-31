@@ -5,41 +5,11 @@ import sys
 import pygame
 from pygame.locals import DOUBLEBUF, KEYDOWN, K_ESCAPE, OPENGL, QUIT
 from OpenGL.GL import (
-    GL_BLEND,
-    GL_COLOR_BUFFER_BIT,
-    GL_DEPTH_BUFFER_BIT,
-    GL_DEPTH_TEST,
-    GL_ONE_MINUS_SRC_ALPHA,
-    GL_SRC_ALPHA,
-    GL_MODELVIEW,
-    GL_NEAREST,
-    GL_PROJECTION,
-    GL_QUADS,
-    GL_RGBA,
-    GL_TEXTURE_2D,
-    GL_TEXTURE_MAG_FILTER,
-    GL_TEXTURE_MIN_FILTER,
-    GL_UNSIGNED_BYTE,
-    glBegin,
-    glBindTexture,
-    glBlendFunc,
-    glClear,
-    glClearColor,
-    glColor3f,
-    glDeleteTextures,
-    glDisable,
-    glEnable,
-    glEnd,
-    glGenTextures,
-    glLoadIdentity,
-    glMatrixMode,
-    glOrtho,
-    glRotatef,
-    glTexCoord2f,
-    glTexImage2D,
-    glTexParameteri,
-    glTranslatef,
-    glVertex3f,
+    GL_BLEND, GL_COLOR_BUFFER_BIT, GL_DEPTH_BUFFER_BIT, GL_DEPTH_TEST, GL_ONE_MINUS_SRC_ALPHA, GL_SRC_ALPHA,
+    GL_MODELVIEW, GL_NEAREST, GL_PROJECTION, GL_RGBA, GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER,
+    GL_TEXTURE_MIN_FILTER, GL_UNSIGNED_BYTE, glBindTexture, glBlendFunc, glClear, glClearColor, glColor3f,
+    glDeleteTextures, glDisable, glEnable, glGenTextures, glLoadIdentity, glMatrixMode, glOrtho, glRotatef,
+    glTexImage2D, glTexParameteri, glTranslatef,
 )
 from OpenGL.GLU import gluPerspective
 
@@ -58,6 +28,7 @@ from demos.petscii.files.outro.sound_and_talk import SoundAndTalk
 from demos.petscii.files.petscii.images.caption_groups import CAPTION_GROUPS
 from lib.typing_effect.typer import Typer
 from lib.texture import create_texture
+from lib.drawing import draw_textured_rectangle
 
 
 class Outro:
@@ -334,12 +305,7 @@ class Outro:
             glColor3f(1.0, 1.0, 1.0)
             glBindTexture(GL_TEXTURE_2D, self.texture)
             half_width, half_height = self.fig_w / 2, self.fig_h / 2
-            glBegin(GL_QUADS)
-            glTexCoord2f(0, 0); glVertex3f(-half_width, half_height, 0)
-            glTexCoord2f(1, 0); glVertex3f(half_width, half_height, 0)
-            glTexCoord2f(1, 1); glVertex3f(half_width, -half_height, 0)
-            glTexCoord2f(0, 1); glVertex3f(-half_width, -half_height, 0)
-            glEnd()
+            draw_textured_rectangle(-half_width, half_height, half_width, -half_height)
 
         if self.arrived and self.segments:
             for segment in self.segments[:self.segment_index + 1]:
@@ -371,12 +337,7 @@ class Outro:
         glDisable(GL_DEPTH_TEST)
         glColor3f(1.0, 1.0, 1.0)
         glBindTexture(GL_TEXTURE_2D, self.credits_texture)
-        glBegin(GL_QUADS)
-        glTexCoord2f(0, 0); glVertex3f(0, 0, 0)
-        glTexCoord2f(1, 0); glVertex3f(Constants.WIDTH, 0, 0)
-        glTexCoord2f(1, 1); glVertex3f(Constants.WIDTH, Constants.HEIGHT, 0)
-        glTexCoord2f(0, 1); glVertex3f(0, Constants.HEIGHT, 0)
-        glEnd()
+        draw_textured_rectangle(0, 0, Constants.WIDTH, Constants.HEIGHT)
         glEnable(GL_DEPTH_TEST)
         glDisable(GL_BLEND)
 

@@ -3,6 +3,8 @@ import os
 import pygame
 from OpenGL.GL import *
 
+from lib.drawing import draw_textured_rectangle
+
 
 class SpeechBubble:
 
@@ -172,16 +174,7 @@ class SpeechBubble:
 		glTranslatef(growth_direction * (offset_x + half_width), vertical_growth_direction * (offset_y + half_height),
 		             offset_z)
 		glColor4f(1.0, 1.0, 1.0, 1.0)
-		glBegin(GL_QUADS)
-		glTexCoord2f(0.0, 0.0)
-		glVertex3f(-half_width, -half_height, 0.0)
-		glTexCoord2f(1.0, 0.0)
-		glVertex3f(half_width, -half_height, 0.0)
-		glTexCoord2f(1.0, 1.0)
-		glVertex3f(half_width, half_height, 0.0)
-		glTexCoord2f(0.0, 1.0)
-		glVertex3f(-half_width, half_height, 0.0)
-		glEnd()
+		draw_textured_rectangle(-half_width, -half_height, half_width, half_height)
 		glPopMatrix()
 		glBindTexture(GL_TEXTURE_2D, 0)
 		glPopAttrib()

@@ -9,6 +9,7 @@ from demos.retro_neons.butterfly_model import Mesh
 from lib.urban.neon.textures import GlTexture
 from lib.vector3 import Vector3
 from lib.easing import ease
+from lib.drawing import glow_disc
 
 
 class BalloonSprite:
@@ -285,14 +286,7 @@ class Halo:
         glEnable(GL_BLEND)
         glBlendFunc(GL_SRC_ALPHA, GL_ONE)
         glDepthMask(GL_FALSE)
-        glBegin(GL_TRIANGLE_FAN)
-        glColor4f(*color, self.strength * freedom)
-        glVertex3f(*middle)
-        glColor4f(*color, 0.0)
-        for index in range(self.slice_count + 1):
-            angle = 2.0 * math.pi * index / self.slice_count
-            glVertex3f(*(middle + right * (math.cos(angle) * radius) + up * (math.sin(angle) * radius)))
-        glEnd()
+        glow_disc(middle, radius, color, self.strength * freedom, color, right, up, self.slice_count)
         glDepthMask(GL_TRUE)
         glDisable(GL_BLEND)
 

@@ -1,5 +1,7 @@
 from OpenGL.GL import *
 
+from lib.drawing import draw_textured_rectangle
+
 
 class UnsyncedPicture:
     def __init__(self, shift_left=5, shift_up=5):
@@ -78,16 +80,7 @@ class UnsyncedPicture:
         glColor4f(1.0, 1.0, 1.0, 1.0 - self.transparency)
         paste_right = paste_left + width
         paste_top = paste_bottom + height
-        glBegin(GL_QUADS)
-        glTexCoord2f(0.0, 0.0)
-        glVertex2f(paste_left, paste_bottom)
-        glTexCoord2f(1.0, 0.0)
-        glVertex2f(paste_right, paste_bottom)
-        glTexCoord2f(1.0, 1.0)
-        glVertex2f(paste_right, paste_top)
-        glTexCoord2f(0.0, 1.0)
-        glVertex2f(paste_left, paste_top)
-        glEnd()
+        draw_textured_rectangle(paste_left, paste_bottom, paste_right, paste_top)
         glBindTexture(GL_TEXTURE_2D, 0)
 
         glMatrixMode(GL_PROJECTION)

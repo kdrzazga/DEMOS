@@ -11,6 +11,7 @@ except ModuleNotFoundError:
 
 from lib.vector3 import Vector3
 from lib.easing import clamp01, ease, ease_out_cubic
+from lib.drawing import draw_rectangle, draw_textured_rectangle
 
 try:
     from building3d.scene import Scene
@@ -140,12 +141,7 @@ class Stage3(BaseStage):
         glLoadIdentity()
         glTranslatef(0.0, 0.0, -self.bg_distance)
         glBindTexture(GL_TEXTURE_2D, self.bg)
-        glBegin(GL_QUADS)
-        glTexCoord2f(0.0, 0.0); glVertex3f(-hw, -hh, 0.0)
-        glTexCoord2f(1.0, 0.0); glVertex3f(hw, -hh, 0.0)
-        glTexCoord2f(1.0, 1.0); glVertex3f(hw, hh, 0.0)
-        glTexCoord2f(0.0, 1.0); glVertex3f(-hw, hh, 0.0)
-        glEnd()
+        draw_textured_rectangle(-hw, -hh, hw, hh)
         glMatrixMode(GL_MODELVIEW)
         glPopMatrix()
         glMatrixMode(GL_PROJECTION)
@@ -166,9 +162,7 @@ class Stage3(BaseStage):
         glLoadIdentity()
         glDisable(GL_TEXTURE_2D)
         glColor4f(0.0, 0.0, 0.0, self.panel_alpha)
-        glBegin(GL_QUADS)
-        glVertex2f(x0, y0); glVertex2f(x1, y0); glVertex2f(x1, y1); glVertex2f(x0, y1)
-        glEnd()
+        draw_rectangle(x0, y0, x1, y1)
         glEnable(GL_TEXTURE_2D)
         glColor4f(1.0, 1.0, 1.0, 1.0)
         row_h = (y1 - y0) / len(self.captions)
@@ -178,12 +172,7 @@ class Stage3(BaseStage):
             x = (self.win_w - tw) / 2.0
             y = y1 - (i + 0.5) * row_h - th / 2.0
             glBindTexture(GL_TEXTURE_2D, tex)
-            glBegin(GL_QUADS)
-            glTexCoord2f(0.0, 0.0); glVertex2f(x, y)
-            glTexCoord2f(1.0, 0.0); glVertex2f(x + tw, y)
-            glTexCoord2f(1.0, 1.0); glVertex2f(x + tw, y + th)
-            glTexCoord2f(0.0, 1.0); glVertex2f(x, y + th)
-            glEnd()
+            draw_textured_rectangle(x, y, x + tw, y + th)
         glMatrixMode(GL_MODELVIEW)
         glPopMatrix()
         glMatrixMode(GL_PROJECTION)

@@ -1,17 +1,9 @@
-from OpenGL.GL import (
-    GL_QUADS,
-    GL_TEXTURE_2D,
-    glBegin,
-    glColor3f,
-    glEnable,
-    glEnd,
-    glTexCoord2f,
-    glVertex3f,
-)
+from OpenGL.GL import GL_TEXTURE_2D, glColor3f, glEnable
 
 from demos.petscii.files.c64_base_screen import C64BaseScreen
 from lib.globals import Constants
 from demos.petscii.files.screen_winding_anim import ScreenWindingAnim
+from lib.drawing import draw_textured_rectangle
 
 
 class WindingScreen(C64BaseScreen):
@@ -34,9 +26,4 @@ class WindingScreen(C64BaseScreen):
         self._upload(self.screen_surface)
         glEnable(GL_TEXTURE_2D)
         glColor3f(1.0, 1.0, 1.0)
-        glBegin(GL_QUADS)
-        glTexCoord2f(0, 0); glVertex3f(-self.inset_w, self.inset_h, 0.0)
-        glTexCoord2f(1, 0); glVertex3f(self.inset_w, self.inset_h, 0.0)
-        glTexCoord2f(1, 1); glVertex3f(self.inset_w, -self.inset_h, 0.0)
-        glTexCoord2f(0, 1); glVertex3f(-self.inset_w, -self.inset_h, 0.0)
-        glEnd()
+        draw_textured_rectangle(-self.inset_w, self.inset_h, self.inset_w, -self.inset_h)

@@ -15,6 +15,8 @@ from lib.fantasy.physique import ArmRelief, BaggyFolds, HairLock, PazureHead, To
 from lib.fantasy.rig import Choreography, LabeledMesh, Skin, biped_skeleton, jaw_bone, mirrored, side_name, sided
 from lib.fantasy.sculpting import tuft_cloud
 from lib.array_easing import ease
+from lib.fantasy.figure import Figure, FigureModel
+from lib.mesh_drawing import lit_mesh_arrays
 
 
 class FireballThrow(Choreography):
@@ -69,7 +71,7 @@ class FireballThrow(Choreography):
         self.add(0.5, self.crouch(), position)
 
 
-class PazureModel(HumanLimbs):
+class PazureModel(HumanLimbs, FigureModel):
 
     def __init__(self, seed=13):
         self.generator = numpy.random.default_rng(seed)
@@ -169,11 +171,8 @@ class PazureModel(HumanLimbs):
         self.hair_along = []
         self.hair_phases = []
         self.hair, self.hair_bones = self.built(self.build_hair, ("head",))
-        self.hair_along = numpy.concatenate(self.hair_along).astype(numpy.float32)
-        self.hair_phases = numpy.concatenate(self.hair_phases).astype(numpy.float32)
-        heights = numpy.concatenate([part[0][:, 1] for part in (self.body, self.clothes, self.hair)])
-        self.bottom = float(heights.min())
-        self.total_height = float(heights.max()) - self.bottom
+        self.join_hair()
+        self.measure(self.body, self.clothes, self.hair)
 
     def build_skeleton(self):
         radii = {"pelvis": 0.17, "chest": 0.17, "head": 0.09, "upper_arm": 0.05, "forearm": 0.05, "hand": 0.04,
@@ -191,14 +190,6 @@ class PazureModel(HumanLimbs):
 
     def use_bones(self, *names):
         self.mesh.bone_group = names
-
-    def built(self, builder, group=("pelvis",)):
-        self.mesh = LabeledMesh()
-        self.mesh.bone_group = group
-        self.sculptor.mesh = self.mesh
-        builder()
-        arrays = self.mesh.arrays()
-        return arrays, self.mesh.bone_labels(self.skeleton, arrays[0])
 
     def chest_hair_density(self, positions):
         x, y, z = positions[:, 0], positions[:, 1], positions[:, 2]
@@ -526,7 +517,7 @@ class PazureModel(HumanLimbs):
             self.add_lock(self.mustache_lock, root + (points - root) * 0.55, 0.0011)
 
 
-class Pazure(SwiftFigure):
+class Pazure(SwiftFigure, Figure):
 
     def __init__(self, height, model=None):
         self.model = model or PazureModel()
@@ -623,13 +614,6 @@ class Pazure(SwiftFigure):
         amount = self.hair_sway * along ** 1.5
         return Sway(self.hair_skin, ((0, amount, offset), (2, 0.6 * amount, offset + math.pi / 2.0)))
 
-    def scale(self):
-        return self.height / self.model.total_height
-
-    def focus(self):
-        forward = self.advance * self.scale()
-        return self.position[0] + forward * math.sin(self.yaw), self.position[2] + forward * math.cos(self.yaw)
-
     def render(self):
         scale = self.scale()
         glPushMatrix()
@@ -646,19 +630,14 @@ class Pazure(SwiftFigure):
         glLightModeli(GL_LIGHT_MODEL_COLOR_CONTROL, GL_SEPARATE_SPECULAR_COLOR)
         glMaterialfv(GL_FRONT_AND_BACK, GL_SPECULAR, self.skin_specular)
         glMaterialf(GL_FRONT_AND_BACK, GL_SHININESS, self.skin_shininess)
-        glEnableClientState(GL_VERTEX_ARRAY)
-        glEnableClientState(GL_NORMAL_ARRAY)
-        glEnableClientState(GL_COLOR_ARRAY)
-        glPushMatrix()
-        glTranslatef(0.0, -self.ground, 0.0)
-        self.draw(*self.body_skin.arrays())
-        self.draw(*self.clothes_skin.arrays())
-        self.draw(*self.hair_skin.arrays())
-        glPopMatrix()
-        self.target.render()
-        glDisableClientState(GL_COLOR_ARRAY)
-        glDisableClientState(GL_NORMAL_ARRAY)
-        glDisableClientState(GL_VERTEX_ARRAY)
+        with lit_mesh_arrays():
+            glPushMatrix()
+            glTranslatef(0.0, -self.ground, 0.0)
+            self.draw(*self.body_skin.arrays())
+            self.draw(*self.clothes_skin.arrays())
+            self.draw(*self.hair_skin.arrays())
+            glPopMatrix()
+            self.target.render()
         self.fireballs.render(held)
         glPopAttrib()
         glPopMatrix()

@@ -3,10 +3,9 @@ import math
 import pygame
 from OpenGL.GL import (
 	GL_BLEND, GL_CLAMP_TO_EDGE, GL_COLOR_BUFFER_BIT, GL_DEPTH_BUFFER_BIT, GL_DEPTH_TEST, GL_LIGHTING,
-	GL_MODELVIEW, GL_ONE_MINUS_SRC_ALPHA, GL_PROJECTION, GL_QUADS, GL_RGBA, GL_SRC_ALPHA, GL_TEXTURE_2D,
-	GL_UNSIGNED_BYTE, glBegin, glBindTexture, glBlendFunc, glClear, glClearColor, glColor4f, glDisable,
-	glEnable, glEnd, glLoadIdentity, glMatrixMode, glPopMatrix, glPushMatrix, glTexCoord2f,
-	glTexImage2D, glVertex2f,
+	GL_MODELVIEW, GL_ONE_MINUS_SRC_ALPHA, GL_PROJECTION, GL_RGBA, GL_SRC_ALPHA, GL_TEXTURE_2D, GL_UNSIGNED_BYTE,
+	glBindTexture, glBlendFunc, glClear, glClearColor, glColor4f, glDisable, glEnable, glLoadIdentity,
+	glMatrixMode, glPopMatrix, glPushMatrix, glTexImage2D,
 )
 from OpenGL.GLU import gluOrtho2D
 
@@ -14,6 +13,7 @@ from lib.demo_phases import CameraInterpolationHelper, Light, DemoPhase
 from demos.retrosfera10.models.mainhall import MainHall
 from lib.texture import create_texture
 from lib.vector3 import Vector3
+from lib.drawing import draw_textured_rectangle
 
 
 class MainHallTimeline:
@@ -77,16 +77,7 @@ class LogoCard:
 		glEnable(GL_TEXTURE_2D)
 		glBindTexture(GL_TEXTURE_2D, self.texture_id)
 		glColor4f(1.0, 1.0, 1.0, 1.0)
-		glBegin(GL_QUADS)
-		glTexCoord2f(0.0, 0.0)
-		glVertex2f(0.0, bottom)
-		glTexCoord2f(1.0, 0.0)
-		glVertex2f(screen_width, bottom)
-		glTexCoord2f(1.0, 1.0)
-		glVertex2f(screen_width, top)
-		glTexCoord2f(0.0, 1.0)
-		glVertex2f(0.0, top)
-		glEnd()
+		draw_textured_rectangle(0.0, bottom, screen_width, top)
 		glDisable(GL_TEXTURE_2D)
 		glDisable(GL_BLEND)
 		glEnable(GL_LIGHTING)

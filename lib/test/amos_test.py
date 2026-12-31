@@ -8,6 +8,7 @@ from OpenGL.GL import *
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
 
 from lib.amiga.amos import Amos
+from lib.drawing import draw_textured_rectangle
 
 
 class SurfaceTexture:
@@ -27,16 +28,7 @@ class SurfaceTexture:
         glEnable(GL_TEXTURE_2D)
         glBindTexture(GL_TEXTURE_2D, self.texture_id)
         glColor3f(1.0, 1.0, 1.0)
-        glBegin(GL_QUADS)
-        glTexCoord2f(0.0, 0.0)
-        glVertex2f(-1.0, -1.0)
-        glTexCoord2f(1.0, 0.0)
-        glVertex2f(1.0, -1.0)
-        glTexCoord2f(1.0, 1.0)
-        glVertex2f(1.0, 1.0)
-        glTexCoord2f(0.0, 1.0)
-        glVertex2f(-1.0, 1.0)
-        glEnd()
+        draw_textured_rectangle(-1.0, -1.0, 1.0, 1.0)
         glDisable(GL_TEXTURE_2D)
 
 

@@ -8,6 +8,9 @@ from lib.fantasy.scenes.bridge import Embers, LavaRiver, SineNoise
 from lib.fantasy.tower import DarkTower
 from lib.fantasy.troll import StoneLumps
 from lib.array_easing import ease
+from lib.fantasy.scenes.lava_scene import LavaScene, moon_axes
+from lib.mesh_drawing import draw_colored_mesh, draw_colored_points, draw_lit_mesh, lit_mesh_arrays
+from lib.drawing import glow_disc
 
 
 class CameraFlight:
@@ -37,7 +40,7 @@ class CameraFlight:
         return tuple(self.spline(1, index, local)), tuple(self.spline(2, index, local))
 
 
-class TowerScene:
+class TowerScene(LavaScene):
 
     def __init__(self, seed=8):
         self.generator = numpy.random.default_rng(seed)
@@ -159,20 +162,6 @@ class TowerScene:
                              height, 0.03 * height, 3)
             placed += 1
 
-    def grow_branch(self, base, direction, length, radius, depth):
-        generator = self.generator
-        bend = normalized(direction + generator.normal(0.0, 0.25, 3) * numpy.array((1.0, 0.3, 1.0)))
-        middle = base + direction * length * 0.5 + bend * length * 0.08
-        tip = base + bend * length
-        self.sculptor.tube((base, middle, tip), ((0.0, radius, radius), (1.0, radius * 0.3, radius * 0.3)),
-                           self.tree_color, rings=8, segments=6, cap_start=False, mottle=0.1)
-        if depth == 0:
-            return
-        for _ in range(int(generator.integers(2, 4))):
-            fork = base + (tip - base) * generator.uniform(0.45, 0.9)
-            spread = normalized(bend + generator.normal(0.0, 0.8, 3) * numpy.array((1.0, 0.4, 1.0)))
-            self.grow_branch(fork, spread, length * generator.uniform(0.35, 0.6), radius * 0.5, depth - 1)
-
     def build_stars(self):
         generator = self.generator
         directions = generator.normal(size=(self.star_count, 3))
@@ -183,14 +172,8 @@ class TowerScene:
         return (numpy.ascontiguousarray((directions * 40.0).astype(numpy.float32)),
                 numpy.ascontiguousarray(colors.astype(numpy.float32)))
 
-    def moon_axes(self):
-        toward_viewer = -self.moon_direction
-        across = normalized(numpy.cross((0.0, 1.0, 0.0), toward_viewer))
-        upward = numpy.cross(toward_viewer, across)
-        return self.moon_direction * self.moon_distance, across, upward
-
     def build_moon(self):
-        center, across, upward = self.moon_axes()
+        center, across, upward = moon_axes(self.moon_direction, self.moon_distance)
         rings, segments = 24, 64
         radius = numpy.linspace(0.0, 1.0, rings)[:, None]
         angle = numpy.linspace(0.0, 2.0 * math.pi, segments + 1)[None, :]
@@ -244,14 +227,6 @@ class TowerScene:
         self.lava.paint(self.seconds)
         self.embers.update(seconds)
 
-    def focus(self):
-        return 0.0, 0.0
-
-    def lava_light_strengths(self):
-        flicker = numpy.sin(self.seconds * self.flicker_rates + self.flicker_phases)
-        return self.lava_light_strength * (1.0 + 0.12 * flicker + 0.05 * numpy.sin(self.seconds * 23.0
-                                                                                  + self.flicker_phases))
-
     def setup_lights(self):
         for light in range(8):
             glDisable(GL_LIGHT0 + light)
@@ -261,26 +236,7 @@ class TowerScene:
         glLightfv(GL_LIGHT0, GL_DIFFUSE, self.moonlight_color)
         glLightfv(GL_LIGHT0, GL_SPECULAR, self.moonlight_specular)
         glLightfv(GL_LIGHT0, GL_AMBIENT, (0.0, 0.0, 0.0, 1.0))
-        constant, linear, quadratic = self.lava_light_attenuation
-        for number, (depth, strength) in enumerate(zip(self.lava_light_depths, self.lava_light_strengths())):
-            light = GL_LIGHT1 + number
-            glEnable(light)
-            color = (*(self.lava_light_color * strength), 1.0)
-            glLightfv(light, GL_POSITION, (float(self.river_center(depth)), self.lava_level(depth)
-                                           + self.lava_light_height, depth, 1.0))
-            glLightfv(light, GL_DIFFUSE, color)
-            glLightfv(light, GL_SPECULAR, color)
-            glLightfv(light, GL_AMBIENT, (0.0, 0.0, 0.0, 1.0))
-            glLightf(light, GL_CONSTANT_ATTENUATION, constant)
-            glLightf(light, GL_LINEAR_ATTENUATION, linear)
-            glLightf(light, GL_QUADRATIC_ATTENUATION, quadratic)
-
-    @staticmethod
-    def draw(positions, normals, colors, indices):
-        glVertexPointer(3, GL_FLOAT, 0, positions)
-        glNormalPointer(GL_FLOAT, 0, normals)
-        glColorPointer(3, GL_FLOAT, 0, colors)
-        glDrawElements(GL_TRIANGLES, len(indices), GL_UNSIGNED_INT, indices)
+        self.place_lava_lights()
 
     def render_sky(self):
         glDisable(GL_LIGHTING)
@@ -288,29 +244,13 @@ class TowerScene:
         glDepthMask(GL_FALSE)
         positions, colors = self.stars
         glPointSize(1.5)
-        glEnableClientState(GL_VERTEX_ARRAY)
-        glEnableClientState(GL_COLOR_ARRAY)
-        glVertexPointer(3, GL_FLOAT, 0, positions)
-        glColorPointer(3, GL_FLOAT, 0, colors)
-        glDrawArrays(GL_POINTS, 0, len(positions))
-        center, across, upward = self.moon_axes()
+        draw_colored_points(positions, colors)
+        center, across, upward = moon_axes(self.moon_direction, self.moon_distance)
         glEnable(GL_BLEND)
         glBlendFunc(GL_SRC_ALPHA, GL_ONE)
-        glBegin(GL_TRIANGLE_FAN)
-        glColor4f(*self.moon_halo_color, 0.35)
-        glVertex3f(*center)
-        glColor4f(*self.moon_halo_color, 0.0)
-        for step in range(65):
-            angle = 2.0 * math.pi * step / 64
-            glVertex3f(*(center + (across * math.cos(angle) + upward * math.sin(angle)) * self.moon_halo_radius))
-        glEnd()
+        glow_disc(center, self.moon_halo_radius, self.moon_halo_color, 0.35, self.moon_halo_color, across, upward, 64)
         glDisable(GL_BLEND)
-        moon_positions, moon_colors, moon_indices = self.moon
-        glVertexPointer(3, GL_FLOAT, 0, moon_positions)
-        glColorPointer(3, GL_FLOAT, 0, moon_colors)
-        glDrawElements(GL_TRIANGLES, len(moon_indices), GL_UNSIGNED_INT, moon_indices)
-        glDisableClientState(GL_COLOR_ARRAY)
-        glDisableClientState(GL_VERTEX_ARRAY)
+        draw_colored_mesh(*self.moon)
         glDepthMask(GL_TRUE)
         glEnable(GL_FOG)
         glEnable(GL_LIGHTING)
@@ -332,14 +272,9 @@ class TowerScene:
         glFogf(GL_FOG_DENSITY, self.fog_density)
         glFogfv(GL_FOG_COLOR, self.fog_color)
         self.render_sky()
-        glEnableClientState(GL_VERTEX_ARRAY)
-        glEnableClientState(GL_NORMAL_ARRAY)
-        glEnableClientState(GL_COLOR_ARRAY)
-        self.draw(*self.terrain)
-        self.draw(*self.scenery)
-        glDisableClientState(GL_COLOR_ARRAY)
-        glDisableClientState(GL_NORMAL_ARRAY)
-        glDisableClientState(GL_VERTEX_ARRAY)
+        with lit_mesh_arrays():
+            draw_lit_mesh(*self.terrain)
+            draw_lit_mesh(*self.scenery)
         self.tower.render()
         self.lava.render()
         self.embers.render()

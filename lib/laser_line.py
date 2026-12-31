@@ -6,6 +6,7 @@ from OpenGL.GL import *
 
 from lib.texture import create_texture
 from lib.easing import smooth_curve
+from lib.drawing import draw_textured_rectangle
 
 
 def blend_colors(first_color, second_color, amount):
@@ -210,16 +211,8 @@ class PictureTexture:
 		left_x = (left_edge_fraction - 0.5) * picture_width
 		right_x = (right_edge_fraction - 0.5) * picture_width
 		glBindTexture(GL_TEXTURE_2D, self.texture_id)
-		glBegin(GL_QUADS)
-		glTexCoord2f(left_edge_fraction, 0.0)
-		glVertex3f(left_x, -half_height, 0.0)
-		glTexCoord2f(right_edge_fraction, 0.0)
-		glVertex3f(right_x, -half_height, 0.0)
-		glTexCoord2f(right_edge_fraction, 1.0)
-		glVertex3f(right_x, half_height, 0.0)
-		glTexCoord2f(left_edge_fraction, 1.0)
-		glVertex3f(left_x, half_height, 0.0)
-		glEnd()
+		draw_textured_rectangle(left_x, -half_height, right_x, half_height,
+		                        texture_area=(left_edge_fraction, 0.0, right_edge_fraction, 1.0))
 
 	def destroy(self):
 		glDeleteTextures([self.texture_id])

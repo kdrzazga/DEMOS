@@ -51,6 +51,7 @@ from lib.globals import Constants
 from demos.petscii.files.mesh import PetsciiMesh
 from lib.typing_effect.typer import Typer
 from lib.texture import create_texture
+from lib.drawing import draw_rectangle, draw_textured_rectangle
 
 
 class C64BaseScreen:
@@ -255,12 +256,7 @@ class C64BaseScreen:
 
         glDisable(GL_TEXTURE_2D)
         glColor3f(*self.gl_color())
-        glBegin(GL_QUADS)
-        glVertex3f(-self.half_width, self.half_height, 0.0)
-        glVertex3f(self.half_width, self.half_height, 0.0)
-        glVertex3f(self.half_width, -self.half_height, 0.0)
-        glVertex3f(-self.half_width, -self.half_height, 0.0)
-        glEnd()
+        draw_rectangle(-self.half_width, self.half_height, self.half_width, -self.half_height)
 
         if not self.loading:
             self.draw_background()
@@ -285,12 +281,8 @@ class C64BaseScreen:
             self._draw_rotated_screen_quad()
 
     def _draw_screen_quad(self):
-        glBegin(GL_QUADS)
-        glTexCoord2f(0, 1); glVertex3f(-self.half_width, self.half_height, self.z)
-        glTexCoord2f(1, 1); glVertex3f(self.half_width, self.half_height, self.z)
-        glTexCoord2f(1, 0); glVertex3f(self.half_width, -self.half_height, self.z)
-        glTexCoord2f(0, 0); glVertex3f(-self.half_width, -self.half_height, self.z)
-        glEnd()
+        draw_textured_rectangle(-self.half_width, self.half_height, self.half_width, -self.half_height, self.z,
+                                texture_area=(0.0, 1.0, 1.0, 0.0))
 
     def _draw_rotated_screen_quad(self):
         front_bias = 0.05
@@ -356,12 +348,7 @@ class C64BaseScreen:
     def draw_background(self, color=(0, 0, 0)):
         glColor3f(*color)
         z = 0.0
-        glBegin(GL_QUADS)
-        glVertex3f(-self.inset_w, self.inset_h, z)
-        glVertex3f(self.inset_w, self.inset_h, z)
-        glVertex3f(self.inset_w, -self.inset_h, z)
-        glVertex3f(-self.inset_w, -self.inset_h, z)
-        glEnd()
+        draw_rectangle(-self.inset_w, self.inset_h, self.inset_w, -self.inset_h, z)
 
     def reveal_bruce_stage(self, stage, surface_size):
         """Start growing a Bruce Lee stage up from the bottom of the screen face,
@@ -466,12 +453,7 @@ class C64BaseScreen:
         z = 0.0
         glEnable(GL_TEXTURE_2D)
         glColor3f(*face_color)
-        glBegin(GL_QUADS)
-        glTexCoord2f(0, 0); glVertex3f(-self.inset_w, self.inset_h, z)
-        glTexCoord2f(1, 0); glVertex3f(self.inset_w, self.inset_h, z)
-        glTexCoord2f(1, 1); glVertex3f(self.inset_w, -self.inset_h, z)
-        glTexCoord2f(0, 1); glVertex3f(-self.inset_w, -self.inset_h, z)
-        glEnd()
+        draw_textured_rectangle(-self.inset_w, self.inset_h, self.inset_w, -self.inset_h, z)
 
     def draw_layer(self, texture, inset_w, inset_h, z, color, x_offset=0.0):
         glBindTexture(GL_TEXTURE_2D, texture)
@@ -480,12 +462,7 @@ class C64BaseScreen:
         glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)
         left = -inset_w + x_offset
         right = inset_w + x_offset
-        glBegin(GL_QUADS)
-        glTexCoord2f(0, 0); glVertex3f(left, inset_h, z)
-        glTexCoord2f(1, 0); glVertex3f(right, inset_h, z)
-        glTexCoord2f(1, 1); glVertex3f(right, -inset_h, z)
-        glTexCoord2f(0, 1); glVertex3f(left, -inset_h, z)
-        glEnd()
+        draw_textured_rectangle(left, inset_h, right, -inset_h, z)
         glDisable(GL_BLEND)
 
     def caption_offset(self, frames, amplitude):

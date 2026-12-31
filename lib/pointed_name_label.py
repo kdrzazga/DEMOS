@@ -3,6 +3,7 @@ from OpenGL.GL import *
 from OpenGL.GLU import gluProject
 
 from lib.texture import create_texture
+from lib.drawing import draw_textured_rectangle
 
 
 class OutlinedTextTexture:
@@ -49,16 +50,7 @@ class OutlinedTextTexture:
 		glEnable(GL_TEXTURE_2D)
 		glBindTexture(GL_TEXTURE_2D, self.texture_id)
 		glColor4f(1.0, 1.0, 1.0, opacity)
-		glBegin(GL_QUADS)
-		glTexCoord2f(0.0, 0.0)
-		glVertex2f(left_x, top_y)
-		glTexCoord2f(1.0, 0.0)
-		glVertex2f(left_x + self.pixel_width, top_y)
-		glTexCoord2f(1.0, 1.0)
-		glVertex2f(left_x + self.pixel_width, top_y + self.pixel_height)
-		glTexCoord2f(0.0, 1.0)
-		glVertex2f(left_x, top_y + self.pixel_height)
-		glEnd()
+		draw_textured_rectangle(left_x, top_y, left_x + self.pixel_width, top_y + self.pixel_height)
 		glDisable(GL_TEXTURE_2D)
 
 	def destroy(self):

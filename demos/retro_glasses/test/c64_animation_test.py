@@ -8,6 +8,7 @@ from OpenGL.GL import *
 
 from demos.retro_glasses.c64_animation import C64Animation
 from lib.demo_viewer import DemoViewer
+from lib.drawing import draw_textured_rectangle
 
 
 class C64AnimationViewer(DemoViewer):
@@ -45,16 +46,7 @@ class C64AnimationViewer(DemoViewer):
         glEnable(GL_TEXTURE_2D)
         glBindTexture(GL_TEXTURE_2D, self.screen.texture_id)
         glColor4f(1.0, 1.0, 1.0, 1.0)
-        glBegin(GL_QUADS)
-        glTexCoord2f(0.0, 1.0)
-        glVertex2f(-half_width, -half_height)
-        glTexCoord2f(1.0, 1.0)
-        glVertex2f(half_width, -half_height)
-        glTexCoord2f(1.0, 0.0)
-        glVertex2f(half_width, half_height)
-        glTexCoord2f(0.0, 0.0)
-        glVertex2f(-half_width, half_height)
-        glEnd()
+        draw_textured_rectangle(-half_width, -half_height, half_width, half_height, texture_area=(0.0, 1.0, 1.0, 0.0))
         glDisable(GL_TEXTURE_2D)
 
     def step(self):

@@ -5,6 +5,7 @@ import pygame
 from OpenGL.GL import *
 
 from lib.urban.neon.textures import GlTexture
+from lib.drawing import draw_quad, draw_textured_quad
 
 
 class WideSign:
@@ -53,18 +54,11 @@ class WideSign:
     def draw(self):
         glDisable(GL_TEXTURE_2D)
         glColor4f(*self.background_color, 1.0)
-        glBegin(GL_QUADS)
-        for corner in self._corners(0.0, 0.0, 1.0, 1.0, 0.0):
-            glVertex3f(*corner)
-        glEnd()
+        draw_quad(*self._corners(0.0, 0.0, 1.0, 1.0, 0.0))
         glEnable(GL_TEXTURE_2D)
         self.texture.bind()
         glColor4f(1.0, 1.0, 1.0, 1.0)
-        glBegin(GL_QUADS)
-        for corner, (u, v) in zip(self.picture_corners(), ((1.0, 0.0), (0.0, 0.0), (0.0, 1.0), (1.0, 1.0))):
-            glTexCoord2f(u, v)
-            glVertex3f(*corner)
-        glEnd()
+        draw_textured_quad(*self.picture_corners(), texture_area=(1.0, 0.0, 0.0, 1.0))
 
 
 class SlidingPictureSign(WideSign):

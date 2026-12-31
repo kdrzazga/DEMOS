@@ -11,6 +11,7 @@ from OpenGL.GLU import gluPerspective
 from lib.specialFX.stripes import StripeEffects
 from lib.specialFX.unsynced import UnsyncedPicture
 from lib.texture import create_texture
+from lib.drawing import draw_rectangle, draw_textured_rectangle
 
 WIDTH, HEIGHT = 1000, 600
 FPS = 60
@@ -43,19 +44,14 @@ def picture_corner():
     return -PICTURE_WIDTH / 2.0, picture_height / 2.0, 0.0
 
 
-def draw_rectangle(left, top, right, bottom, z, color):
+def draw_colored_rectangle(left, top, right, bottom, z, color):
     glColor3f(*color)
-    glBegin(GL_QUADS)
-    glVertex3f(left, bottom, z)
-    glVertex3f(right, bottom, z)
-    glVertex3f(right, top, z)
-    glVertex3f(left, top, z)
-    glEnd()
+    draw_rectangle(left, bottom, right, top, z)
 
 
 def draw_picture():
     left, top, z = picture_corner()
-    draw_rectangle(left, top, left + PICTURE_WIDTH, top - PICTURE_PIXELS[1] * pixel_size(), z, (0.04, 0.06, 0.16))
+    draw_colored_rectangle(left, top, left + PICTURE_WIDTH, top - PICTURE_PIXELS[1] * pixel_size(), z, (0.04, 0.06, 0.16))
 
 
 def wrap_words(text, text_font, usable_width):
@@ -99,16 +95,7 @@ def draw_text(texture, brightness):
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)
     glBindTexture(GL_TEXTURE_2D, texture)
     glColor4f(brightness, brightness, brightness, 1.0)
-    glBegin(GL_QUADS)
-    glTexCoord2f(0.0, 0.0)
-    glVertex3f(left, bottom, z + 0.001)
-    glTexCoord2f(1.0, 0.0)
-    glVertex3f(right, bottom, z + 0.001)
-    glTexCoord2f(1.0, 1.0)
-    glVertex3f(right, top, z + 0.001)
-    glTexCoord2f(0.0, 1.0)
-    glVertex3f(left, top, z + 0.001)
-    glEnd()
+    draw_textured_rectangle(left, bottom, right, top, z + 0.001)
     glBindTexture(GL_TEXTURE_2D, 0)
     glDisable(GL_BLEND)
     glDisable(GL_TEXTURE_2D)

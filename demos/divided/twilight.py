@@ -5,11 +5,11 @@ from OpenGL.GL import *
 
 from demos.divided.dead_land import NightSky, flat_arrays, grid_triangles
 from lib.animals.dragon import StatueMesh, mottling, normalized, surface_normals, unit_or_fallback
-from lib.fantasy.fireballs import glow_disc
 from lib.fantasy.human_head import mixed
 from lib.fantasy.scenes.bridge import SineNoise
 from lib.fantasy.sculpting import tuft_cloud
 from lib.array_easing import ease
+from lib.drawing import glow_disc
 
 
 def begin_glow():
@@ -114,13 +114,7 @@ class TwilightSky:
         glPopAttrib()
 
     def render_sun(self, center, across, upward, dusk):
-        glBegin(GL_TRIANGLE_FAN)
-        glColor4f(*self.sun_core, dusk)
-        glVertex3f(*center)
-        glColor4f(*self.sun_rim, dusk)
-        for angle in numpy.linspace(0.0, 2.0 * math.pi, 49):
-            glVertex3f(*(center + (across * math.cos(angle) + upward * math.sin(angle)) * self.sun_radius))
-        glEnd()
+        glow_disc(center, self.sun_radius, self.sun_core, dusk, self.sun_rim, across, upward, 48, rim_alpha=dusk)
 
     def render_rays(self, center, across, upward, dusk, seconds):
         glBegin(GL_TRIANGLES)

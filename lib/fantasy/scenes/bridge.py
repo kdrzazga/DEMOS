@@ -7,6 +7,8 @@ from lib.animals.dragon import Sculptor, StatueMesh, catmull_rom, mottling, norm
     unit_or_fallback
 from lib.fantasy.troll import StoneLumps, Troll
 from lib.array_easing import ease
+from lib.fantasy.scenes.lava_scene import LavaScene, LavaSurface
+from lib.mesh_drawing import draw_colored_points, draw_lit_mesh, lit_mesh_arrays
 
 
 class SineNoise:
@@ -59,7 +61,7 @@ def slab_sweep(mesh, centers, up_hint, half_widths, half_heights, color, roughne
     mesh.add_grid(grid, normals, colors)
 
 
-class LavaRiver:
+class LavaRiver(LavaSurface):
 
     def __init__(self, scene):
         self.scene = scene
@@ -104,17 +106,6 @@ class LavaRiver:
         colors = colors + (self.white_hot - colors) * numpy.clip(cracks * 0.7 + self.rapids * heat[..., 0] * 0.5,
                                                                  0.0, 1.0)[..., None]
         self.colors[:] = colors.reshape(-1, 3)
-
-    def render(self):
-        glDisable(GL_LIGHTING)
-        glEnableClientState(GL_VERTEX_ARRAY)
-        glEnableClientState(GL_COLOR_ARRAY)
-        glVertexPointer(3, GL_FLOAT, 0, self.positions)
-        glColorPointer(3, GL_FLOAT, 0, self.colors)
-        glDrawElements(GL_TRIANGLES, len(self.indices), GL_UNSIGNED_INT, self.indices)
-        glDisableClientState(GL_COLOR_ARRAY)
-        glDisableClientState(GL_VERTEX_ARRAY)
-        glEnable(GL_LIGHTING)
 
 
 class Embers:
@@ -179,7 +170,7 @@ class Embers:
         glEnable(GL_LIGHTING)
 
 
-class LavaBridgeScene:
+class LavaBridgeScene(LavaScene):
 
     def __init__(self, seed=3):
         self.generator = numpy.random.default_rng(seed)
@@ -386,20 +377,6 @@ class LavaBridgeScene:
                              height, 0.06 * height / 2.0, 3)
             placed += 1
 
-    def grow_branch(self, base, direction, length, radius, depth):
-        generator = self.generator
-        bend = normalized(direction + generator.normal(0.0, 0.25, 3) * numpy.array((1.0, 0.3, 1.0)))
-        middle = base + direction * length * 0.5 + bend * length * 0.08
-        tip = base + bend * length
-        self.sculptor.tube((base, middle, tip), ((0.0, radius, radius), (1.0, radius * 0.3, radius * 0.3)),
-                           self.tree_color, rings=8, segments=6, cap_start=False, mottle=0.1)
-        if depth == 0:
-            return
-        for _ in range(int(generator.integers(2, 4))):
-            fork = base + (tip - base) * generator.uniform(0.45, 0.9)
-            spread = normalized(bend + generator.normal(0.0, 0.8, 3) * numpy.array((1.0, 0.4, 1.0)))
-            self.grow_branch(fork, spread, length * generator.uniform(0.35, 0.6), radius * 0.5, depth - 1)
-
     def build_stars(self):
         generator = self.generator
         directions = generator.normal(size=(self.star_count, 3))
@@ -420,14 +397,6 @@ class LavaBridgeScene:
         self.embers.update(seconds)
         self.troll.update(seconds)
 
-    def focus(self):
-        return 0.0, 0.0
-
-    def lava_light_strengths(self):
-        flicker = numpy.sin(self.seconds * self.flicker_rates + self.flicker_phases)
-        return self.lava_light_strength * (1.0 + 0.12 * flicker + 0.05 * numpy.sin(self.seconds * 23.0
-                                                                                  + self.flicker_phases))
-
     def setup_lights(self):
         for light in range(8):
             glDisable(GL_LIGHT0 + light)
@@ -436,40 +405,14 @@ class LavaBridgeScene:
         glLightfv(GL_LIGHT0, GL_POSITION, self.moonlight_direction)
         glLightfv(GL_LIGHT0, GL_DIFFUSE, self.moonlight_color)
         glLightfv(GL_LIGHT0, GL_SPECULAR, (0.0, 0.0, 0.0, 1.0))
-        constant, linear, quadratic = self.lava_light_attenuation
-        for number, (depth, strength) in enumerate(zip(self.lava_light_depths, self.lava_light_strengths())):
-            light = GL_LIGHT1 + number
-            glEnable(light)
-            position = (float(self.river_center(depth)), float(self.lava_level(depth)) + self.lava_light_height, depth,
-                        1.0)
-            color = (*(self.lava_light_color * strength), 1.0)
-            glLightfv(light, GL_POSITION, position)
-            glLightfv(light, GL_DIFFUSE, color)
-            glLightfv(light, GL_SPECULAR, color)
-            glLightfv(light, GL_AMBIENT, (0.0, 0.0, 0.0, 1.0))
-            glLightf(light, GL_CONSTANT_ATTENUATION, constant)
-            glLightf(light, GL_LINEAR_ATTENUATION, linear)
-            glLightf(light, GL_QUADRATIC_ATTENUATION, quadratic)
-
-    @staticmethod
-    def draw(positions, normals, colors, indices):
-        glVertexPointer(3, GL_FLOAT, 0, positions)
-        glNormalPointer(GL_FLOAT, 0, normals)
-        glColorPointer(3, GL_FLOAT, 0, colors)
-        glDrawElements(GL_TRIANGLES, len(indices), GL_UNSIGNED_INT, indices)
+        self.place_lava_lights()
 
     def render_stars(self):
         positions, colors = self.stars
         glDisable(GL_LIGHTING)
         glDisable(GL_FOG)
         glPointSize(1.5)
-        glEnableClientState(GL_VERTEX_ARRAY)
-        glEnableClientState(GL_COLOR_ARRAY)
-        glVertexPointer(3, GL_FLOAT, 0, positions)
-        glColorPointer(3, GL_FLOAT, 0, colors)
-        glDrawArrays(GL_POINTS, 0, len(positions))
-        glDisableClientState(GL_COLOR_ARRAY)
-        glDisableClientState(GL_VERTEX_ARRAY)
+        draw_colored_points(positions, colors)
         glEnable(GL_FOG)
         glEnable(GL_LIGHTING)
 
@@ -490,14 +433,9 @@ class LavaBridgeScene:
         glFogf(GL_FOG_DENSITY, self.fog_density)
         glFogfv(GL_FOG_COLOR, self.fog_color)
         self.render_stars()
-        glEnableClientState(GL_VERTEX_ARRAY)
-        glEnableClientState(GL_NORMAL_ARRAY)
-        glEnableClientState(GL_COLOR_ARRAY)
-        self.draw(*self.terrain)
-        self.draw(*self.structures)
-        glDisableClientState(GL_COLOR_ARRAY)
-        glDisableClientState(GL_NORMAL_ARRAY)
-        glDisableClientState(GL_VERTEX_ARRAY)
+        with lit_mesh_arrays():
+            draw_lit_mesh(*self.terrain)
+            draw_lit_mesh(*self.structures)
         self.lava.render()
         self.troll.render()
         self.embers.render()

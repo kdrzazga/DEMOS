@@ -4,22 +4,13 @@ import numpy
 from OpenGL.GL import *
 
 from lib.animals.dragon import Sculptor, StatueMesh, normalized
+from lib.mesh_drawing import draw_lit_mesh
+from lib.drawing import glow_disc
 
 
 def camera_axes():
     modelview = numpy.asarray(glGetFloatv(GL_MODELVIEW_MATRIX), dtype=numpy.float64).reshape(4, 4)
     return normalized(modelview[:3, 0]), normalized(modelview[:3, 1])
-
-
-def glow_disc(center, radius, core_color, core_alpha, rim_color, right, up, segments=20):
-    glBegin(GL_TRIANGLE_FAN)
-    glColor4f(*core_color, core_alpha)
-    glVertex3f(*center)
-    glColor4f(*rim_color, 0.0)
-    for step in range(segments + 1):
-        angle = 2.0 * math.pi * step / segments
-        glVertex3f(*(center + (right * math.cos(angle) + up * math.sin(angle)) * radius))
-    glEnd()
 
 
 class Particles:
@@ -133,16 +124,9 @@ class ThrowingTarget:
             return None
         return point
 
-    @staticmethod
-    def draw(positions, normals, colors, indices):
-        glVertexPointer(3, GL_FLOAT, 0, positions)
-        glNormalPointer(GL_FLOAT, 0, normals)
-        glColorPointer(3, GL_FLOAT, 0, colors)
-        glDrawElements(GL_TRIANGLES, len(indices), GL_UNSIGNED_INT, indices)
-
     def render(self):
-        self.draw(*self.post)
-        self.draw(*self.board)
+        draw_lit_mesh(*self.post)
+        draw_lit_mesh(*self.board)
 
 
 class Fireballs:

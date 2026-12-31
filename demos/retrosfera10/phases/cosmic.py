@@ -4,12 +4,11 @@ import random
 
 import pygame
 from OpenGL.GL import (
-	GL_BLEND, GL_CLAMP_TO_EDGE, GL_COLOR_BUFFER_BIT, GL_DEPTH_BUFFER_BIT, GL_DEPTH_TEST, GL_FALSE,
-	GL_LIGHTING, GL_MODELVIEW, GL_ONE_MINUS_SRC_ALPHA, GL_POINTS, GL_PROJECTION, GL_QUADS, GL_RGBA,
-	GL_SRC_ALPHA, GL_TEXTURE_2D, GL_TRUE, GL_UNSIGNED_BYTE, glBegin, glBindTexture, glBlendFunc,
-	glClear, glClearColor, glColor3f, glColor4f, glDepthMask, glDisable, glEnable, glEnd,
-	glLoadIdentity, glMatrixMode, glPointSize, glPopMatrix, glPushMatrix, glTexCoord2f, glTexImage2D,
-	glTranslatef, glVertex2f, glVertex3f,
+	GL_BLEND, GL_CLAMP_TO_EDGE, GL_COLOR_BUFFER_BIT, GL_DEPTH_BUFFER_BIT, GL_DEPTH_TEST, GL_FALSE, GL_LIGHTING,
+	GL_MODELVIEW, GL_ONE_MINUS_SRC_ALPHA, GL_POINTS, GL_PROJECTION, GL_RGBA, GL_SRC_ALPHA, GL_TEXTURE_2D, GL_TRUE,
+	GL_UNSIGNED_BYTE, glBegin, glBindTexture, glBlendFunc, glClear, glClearColor, glColor3f, glColor4f,
+	glDepthMask, glDisable, glEnable, glEnd, glLoadIdentity, glMatrixMode, glPointSize, glPopMatrix, glPushMatrix,
+	glTexImage2D, glTranslatef, glVertex3f,
 )
 from OpenGL.GLU import gluOrtho2D
 
@@ -18,6 +17,7 @@ from lib.demo_phases import CameraInterpolationHelper, GeoPoint, Light, DemoPhas
 from lib.typing_effect.typer import Typer
 from lib.texture import create_texture
 from lib.vector3 import Vector3
+from lib.drawing import draw_textured_rectangle
 
 
 class InterPhaseDataHandover:
@@ -201,16 +201,7 @@ class CaptionPanel:
 		glEnable(GL_TEXTURE_2D)
 		glBindTexture(GL_TEXTURE_2D, self.texture_id)
 		glColor4f(1.0, 1.0, 1.0, alpha)
-		glBegin(GL_QUADS)
-		glTexCoord2f(0.0, 0.0)
-		glVertex2f(left, bottom)
-		glTexCoord2f(1.0, 0.0)
-		glVertex2f(right, bottom)
-		glTexCoord2f(1.0, 1.0)
-		glVertex2f(right, top)
-		glTexCoord2f(0.0, 1.0)
-		glVertex2f(left, top)
-		glEnd()
+		draw_textured_rectangle(left, bottom, right, top)
 		glDisable(GL_TEXTURE_2D)
 		glDisable(GL_BLEND)
 		glEnable(GL_LIGHTING)

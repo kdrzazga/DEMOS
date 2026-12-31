@@ -1,29 +1,13 @@
 from OpenGL.GL import (
-    GL_AMBIENT_AND_DIFFUSE,
-    GL_COLOR_MATERIAL,
-    GL_ENABLE_BIT,
-    GL_FRONT_AND_BACK,
-    GL_LIGHTING,
-    GL_QUADS,
-    glBegin,
-    glCallList,
-    glColor3f,
-    glColorMaterial,
-    glDisable,
-    glEnable,
-    glEnd,
-    glNormal3f,
-    glPopAttrib,
-    glPopMatrix,
-    glPushAttrib,
-    glPushMatrix,
-    glTranslatef,
-    glVertex3f,
+    GL_AMBIENT_AND_DIFFUSE, GL_COLOR_MATERIAL, GL_ENABLE_BIT, GL_FRONT_AND_BACK, GL_LIGHTING, glCallList,
+    glColor3f, glColorMaterial, glDisable, glEnable, glNormal3f, glPopAttrib, glPopMatrix, glPushAttrib,
+    glPushMatrix, glTranslatef,
 )
 from OpenGL.GLU import gluSphere
 
 from lib.vector3 import Vector3
 from lib.display_list import compile_display_list, new_display_list
+from lib.drawing import draw_quad
 
 
 class Balcony:
@@ -133,9 +117,5 @@ class StreetCorner:
         drop = 1.1
         glColor3f(*self.awning_color)
         glNormal3f(0.24, 0.97, 0.0)
-        glBegin(GL_QUADS)
-        glVertex3f(wall, height, near_z)
-        glVertex3f(wall + reach, height - drop, near_z)
-        glVertex3f(wall + reach, height - drop, far_z)
-        glVertex3f(wall, height, far_z)
-        glEnd()
+        draw_quad((wall, height, near_z), (wall + reach, height - drop, near_z),
+                  (wall + reach, height - drop, far_z), (wall, height, far_z))

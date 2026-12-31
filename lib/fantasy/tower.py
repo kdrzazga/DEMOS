@@ -5,6 +5,7 @@ from OpenGL.GL import *
 
 from lib.animals.dragon import Sculptor, StatueMesh, catmull_rom, mottling, normalized, surface_normals, \
     unit_or_fallback
+from lib.mesh_drawing import draw_lit_mesh, lit_mesh_arrays
 
 
 def brick_hash(identifiers):
@@ -221,13 +222,6 @@ class DarkTower:
         return self.window_glow * (0.85 + 0.1 * math.sin(self.seconds * slow * 2.0 * math.pi)
                                    + 0.05 * math.sin(self.seconds * fast * 2.0 * math.pi))
 
-    @staticmethod
-    def draw(positions, normals, colors, indices):
-        glVertexPointer(3, GL_FLOAT, 0, positions)
-        glNormalPointer(GL_FLOAT, 0, normals)
-        glColorPointer(3, GL_FLOAT, 0, colors)
-        glDrawElements(GL_TRIANGLES, len(indices), GL_UNSIGNED_INT, indices)
-
     def render(self):
         glPushMatrix()
         glTranslatef(*self.position)
@@ -239,18 +233,13 @@ class DarkTower:
         glLightModeli(GL_LIGHT_MODEL_COLOR_CONTROL, GL_SEPARATE_SPECULAR_COLOR)
         glMaterialfv(GL_FRONT_AND_BACK, GL_SPECULAR, self.specular)
         glMaterialf(GL_FRONT_AND_BACK, GL_SHININESS, self.shininess)
-        glEnableClientState(GL_VERTEX_ARRAY)
-        glEnableClientState(GL_NORMAL_ARRAY)
-        glEnableClientState(GL_COLOR_ARRAY)
-        self.draw(*self.model.body)
-        glDisable(GL_LIGHTING)
-        positions, _, colors, indices = self.model.glass
-        strength = self.window_strength()
-        glVertexPointer(3, GL_FLOAT, 0, positions)
-        glColorPointer(3, GL_FLOAT, 0, numpy.ascontiguousarray(numpy.clip(colors * strength, 0.0, 1.0)))
-        glDrawElements(GL_TRIANGLES, len(indices), GL_UNSIGNED_INT, indices)
-        glDisableClientState(GL_COLOR_ARRAY)
-        glDisableClientState(GL_NORMAL_ARRAY)
-        glDisableClientState(GL_VERTEX_ARRAY)
+        with lit_mesh_arrays():
+            draw_lit_mesh(*self.model.body)
+            glDisable(GL_LIGHTING)
+            positions, _, colors, indices = self.model.glass
+            strength = self.window_strength()
+            glVertexPointer(3, GL_FLOAT, 0, positions)
+            glColorPointer(3, GL_FLOAT, 0, numpy.ascontiguousarray(numpy.clip(colors * strength, 0.0, 1.0)))
+            glDrawElements(GL_TRIANGLES, len(indices), GL_UNSIGNED_INT, indices)
         glPopAttrib()
         glPopMatrix()

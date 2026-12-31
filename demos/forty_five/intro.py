@@ -24,6 +24,7 @@ from OpenGL.GL import *
 from lib.pointed_name_label import OutlinedTextTexture, ScreenSpaceProjector
 from demos.forty_five.font import FONT_PATH
 from lib.texture import create_texture
+from lib.drawing import draw_rectangle, draw_textured_rectangle
 
 FIRST_TEXT_FRAME = 116
 SECOND_TEXT_FRAME = 233
@@ -271,16 +272,7 @@ class IntroVideo:
 		glEnable(GL_TEXTURE_2D)
 		glColor3f(1.0, 1.0, 1.0)
 		glBindTexture(GL_TEXTURE_2D, self.texture)
-		glBegin(GL_QUADS)
-		glTexCoord2f(0.0, 1.0)
-		glVertex2f(-half_width, -half_height)
-		glTexCoord2f(1.0, 1.0)
-		glVertex2f(half_width, -half_height)
-		glTexCoord2f(1.0, 0.0)
-		glVertex2f(half_width, half_height)
-		glTexCoord2f(0.0, 0.0)
-		glVertex2f(-half_width, half_height)
-		glEnd()
+		draw_textured_rectangle(-half_width, -half_height, half_width, half_height, texture_area=(0.0, 1.0, 1.0, 0.0))
 		glDisable(GL_TEXTURE_2D)
 
 	@staticmethod
@@ -288,12 +280,7 @@ class IntroVideo:
 		glEnable(GL_BLEND)
 		glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)
 		glColor4f(0.0, 0.0, 0.0, alpha)
-		glBegin(GL_QUADS)
-		glVertex2f(-1.0, -1.0)
-		glVertex2f(1.0, -1.0)
-		glVertex2f(1.0, 1.0)
-		glVertex2f(-1.0, 1.0)
-		glEnd()
+		draw_rectangle(-1.0, -1.0, 1.0, 1.0)
 
 	def _fade_alpha(self, elapsed_ms):
 		fade_start = max(0.0, self.duration_ms - self.fade_ms)

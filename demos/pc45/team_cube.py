@@ -4,6 +4,7 @@ import pygame
 from OpenGL.GL import *
 
 from lib.texture import create_texture
+from lib.drawing import draw_textured_quad
 
 
 class TeamCube:
@@ -38,12 +39,7 @@ class TeamCube:
 		)
 		for tex, a, b, c, d in faces:
 			glBindTexture(GL_TEXTURE_2D, tex)
-			glBegin(GL_QUADS)
-			glTexCoord2f(0.0, 0.0); glVertex3f(*a)
-			glTexCoord2f(1.0, 0.0); glVertex3f(*b)
-			glTexCoord2f(1.0, 1.0); glVertex3f(*c)
-			glTexCoord2f(0.0, 1.0); glVertex3f(*d)
-			glEnd()
+			draw_textured_quad(a, b, c, d)
 		glDisable(GL_TEXTURE_2D)
 		glColor3f(*self.side_color)
 		glBegin(GL_QUADS)

@@ -142,9 +142,7 @@ class WerewolfModel(VampireModel):
         self.body, self.body_bones = self.built(self.build_body)
         self.eyes, self.eye_bones = self.built(self.build_eyes, ("head",))
         self.cloth_looseness = self.looseness(self.cloth[0])
-        heights = numpy.concatenate([part[0][:, 1] for part in (self.cloth, self.body)])
-        self.bottom = float(heights.min())
-        self.total_height = float(heights.max()) - self.bottom
+        self.measure(self.cloth, self.body)
 
     @staticmethod
     def looseness(positions):

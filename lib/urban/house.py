@@ -3,6 +3,7 @@ from OpenGL.GL import *
 from OpenGL.GLU import *
 
 from lib.display_list import new_display_list
+from lib.drawing import draw_quad, draw_rectangle
 
 
 class House:
@@ -130,12 +131,8 @@ class House:
             glVertex3f(side * half_flue, floor, -half_flue)
         glEnd()
         glNormal3f(0.0, 1.0, 0.0)
-        glBegin(GL_QUADS)
-        glVertex3f(-half_flue, floor, half_flue)
-        glVertex3f(half_flue, floor, half_flue)
-        glVertex3f(half_flue, floor, -half_flue)
-        glVertex3f(-half_flue, floor, -half_flue)
-        glEnd()
+        draw_quad((-half_flue, floor, half_flue), (half_flue, floor, half_flue), (half_flue, floor, -half_flue),
+                  (-half_flue, floor, -half_flue))
 
     def _draw_gables(self):
         half_width = self.width / 2.0
@@ -192,12 +189,7 @@ class House:
         half = panel_width / 2.0
         glColor3f(*color)
         glNormal3f(0.0, 0.0, 1.0)
-        glBegin(GL_QUADS)
-        glVertex3f(center_x - half, bottom, front)
-        glVertex3f(center_x + half, bottom, front)
-        glVertex3f(center_x + half, bottom + panel_height, front)
-        glVertex3f(center_x - half, bottom + panel_height, front)
-        glEnd()
+        draw_rectangle(center_x - half, bottom, center_x + half, bottom + panel_height, front)
 
     def _draw_openings(self):
         window_width, window_height = self.window_size

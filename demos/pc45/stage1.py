@@ -5,6 +5,8 @@ import random
 import pygame
 from OpenGL.GL import *
 
+from lib.drawing import draw_rectangle, draw_textured_rectangle
+
 try:
 	from boot_surface import BootScreen
 except ModuleNotFoundError:
@@ -255,12 +257,7 @@ class Stage1(BaseStage):
 
 	@staticmethod
 	def _draw_quad_rect(left, right, bottom, top):
-		glBegin(GL_QUADS)
-		glTexCoord2f(0.0, 0.0); glVertex3f(left, bottom, 0.0)
-		glTexCoord2f(1.0, 0.0); glVertex3f(right, bottom, 0.0)
-		glTexCoord2f(1.0, 1.0); glVertex3f(right, top, 0.0)
-		glTexCoord2f(0.0, 1.0); glVertex3f(left, top, 0.0)
-		glEnd()
+		draw_textured_rectangle(left, bottom, right, top)
 
 	def _draw_frame(self):
 		glClear(GL_COLOR_BUFFER_BIT)
@@ -311,12 +308,7 @@ class Stage1(BaseStage):
 		glLoadIdentity()
 		glDisable(GL_TEXTURE_2D)
 		glColor4f(0.0, 0.0, 0.0, alpha)
-		glBegin(GL_QUADS)
-		glVertex3f(-1.0, -1.0, 0.0)
-		glVertex3f(1.0, -1.0, 0.0)
-		glVertex3f(1.0, 1.0, 0.0)
-		glVertex3f(-1.0, 1.0, 0.0)
-		glEnd()
+		draw_rectangle(-1.0, -1.0, 1.0, 1.0)
 		glEnable(GL_TEXTURE_2D)
 		glPopMatrix()
 		glMatrixMode(GL_PROJECTION)

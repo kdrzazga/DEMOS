@@ -3,28 +3,9 @@ import os
 
 import pygame
 from OpenGL.GL import (
-    GL_AMBIENT_AND_DIFFUSE,
-    GL_COLOR_MATERIAL,
-    GL_CURRENT_BIT,
-    GL_ENABLE_BIT,
-    GL_FRONT_AND_BACK,
-    GL_LIGHTING,
-    GL_QUADS,
-    GL_TEXTURE_2D,
-    glBegin,
-    glColor3f,
-    glColorMaterial,
-    glDisable,
-    glEnable,
-    glEnd,
-    glPopAttrib,
-    glPopMatrix,
-    glPushAttrib,
-    glPushMatrix,
-    glRotatef,
-    glTexCoord2f,
-    glTranslatef,
-    glVertex3f,
+    GL_AMBIENT_AND_DIFFUSE, GL_COLOR_MATERIAL, GL_CURRENT_BIT, GL_ENABLE_BIT, GL_FRONT_AND_BACK, GL_LIGHTING,
+    GL_TEXTURE_2D, glColor3f, glColorMaterial, glDisable, glEnable, glPopAttrib, glPopMatrix, glPushAttrib,
+    glPushMatrix, glRotatef, glTranslatef,
 )
 
 from lib import Globals
@@ -33,6 +14,7 @@ from lib.urban.neon.textures import GlTexture
 from lib.urban.neon.woman import Woman, WomanPose
 from lib.vector3 import Vector3
 from lib.easing import ease
+from lib.drawing import draw_quad, draw_textured_quad
 
 
 def between(origin, target, amount):
@@ -171,17 +153,10 @@ class Newspaper:
         self.texture.bind()
         glColor3f(self.cover_brightness, self.cover_brightness, self.cover_brightness)
         with SceneMirror().readable_texturing():
-            glBegin(GL_QUADS)
-            for corner, (u, v) in zip(cover_corners, ((0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0))):
-                glTexCoord2f(u, v)
-                glVertex3f(*corner)
-            glEnd()
+            draw_textured_quad(*cover_corners)
         glDisable(GL_TEXTURE_2D)
         glColor3f(*self.back_page_color)
-        glBegin(GL_QUADS)
-        for corner in cover_corners:
-            glVertex3f(*(corner + behind_cover))
-        glEnd()
+        draw_quad(*(corner + behind_cover for corner in cover_corners))
         glPopAttrib()
 
 

@@ -6,6 +6,7 @@ from OpenGL.GLU import *
 
 from demos.WinterDemo26.sitting_silhouette import SittingSilhouette
 from lib.display_list import new_display_list
+from lib.drawing import draw_box, draw_rectangle
 
 
 class Desk:
@@ -117,24 +118,6 @@ class Desk:
     def item_count(self):
         return len(self.item_order)
 
-    def _box(self, min_corner, max_corner):
-        x0, y0, z0 = min_corner
-        x1, y1, z1 = max_corner
-        faces = (
-            ((0.0, 1.0, 0.0), ((x0, y1, z0), (x0, y1, z1), (x1, y1, z1), (x1, y1, z0))),
-            ((0.0, -1.0, 0.0), ((x0, y0, z0), (x1, y0, z0), (x1, y0, z1), (x0, y0, z1))),
-            ((0.0, 0.0, 1.0), ((x0, y0, z1), (x1, y0, z1), (x1, y1, z1), (x0, y1, z1))),
-            ((0.0, 0.0, -1.0), ((x1, y0, z0), (x0, y0, z0), (x0, y1, z0), (x1, y1, z0))),
-            ((1.0, 0.0, 0.0), ((x1, y0, z1), (x1, y0, z0), (x1, y1, z0), (x1, y1, z1))),
-            ((-1.0, 0.0, 0.0), ((x0, y0, z0), (x0, y0, z1), (x0, y1, z1), (x0, y1, z0))),
-        )
-        glBegin(GL_QUADS)
-        for normal, corners in faces:
-            glNormal3f(*normal)
-            for corner in corners:
-                glVertex3f(*corner)
-        glEnd()
-
     def _draw_slanted_leg(self, bottom, top):
         """A square post from bottom to top point, both in the local Y-Z plane at fixed X."""
         half = self.leg_width / 2.0
@@ -145,7 +128,7 @@ class Desk:
         tilt = math.degrees(math.atan2(top_z - bottom_z, top_y - bottom_y))
         glRotatef(tilt, 1.0, 0.0, 0.0)
         post_length = math.hypot(top_z - bottom_z, top_y - bottom_y)
-        self._box((-half, 0.0, -half), (half, post_length, half))
+        draw_box((-half, 0.0, -half), (half, post_length, half))
         glPopMatrix()
 
     def _draw_trestle(self, leg_x, top_y, spread, reach):
@@ -155,15 +138,15 @@ class Desk:
         self._draw_slanted_leg((leg_x, 0.0, reach), (leg_x, top_y, spread))
         brace_y = top_y * 0.35
         brace_half = reach - (reach - spread) * 0.35
-        self._box((leg_x - self.leg_width * 0.3, brace_y - 0.015, -brace_half),
-                  (leg_x + self.leg_width * 0.3, brace_y + 0.015, brace_half))
+        draw_box((leg_x - self.leg_width * 0.3, brace_y - 0.015, -brace_half),
+                 (leg_x + self.leg_width * 0.3, brace_y + 0.015, brace_half))
 
     def _draw_table_top(self):
         half_length = self.length / 2.0
         half_depth = self.depth / 2.0
         top_y = self.height
         glColor3f(*self.wood_color)
-        self._box((-half_length, top_y - self.top_thickness, -half_depth), (half_length, top_y, half_depth))
+        draw_box((-half_length, top_y - self.top_thickness, -half_depth), (half_length, top_y, half_depth))
 
         glDisable(GL_LIGHTING)
         glColor3f(*self.plank_line_color)
@@ -189,8 +172,8 @@ class Desk:
         glPushMatrix()
         glTranslatef(0.0, 0.0, bench_z)
         glColor3f(*self.bench_color)
-        self._box((-half_length, self.bench_height - self.top_thickness, -self.bench_depth / 2.0),
-                  (half_length, self.bench_height, self.bench_depth / 2.0))
+        draw_box((-half_length, self.bench_height - self.top_thickness, -self.bench_depth / 2.0),
+                 (half_length, self.bench_height, self.bench_depth / 2.0))
         leg_x = half_length - self.leg_inset
         leg_top = self.bench_height - self.top_thickness
         for side in (-1.0, 1.0):
@@ -201,23 +184,18 @@ class Desk:
         half_width = self.laptop_width / 2.0
         half_depth = self.laptop_depth / 2.0
         glColor3f(*self.laptop_color)
-        self._box((-half_width, 0.0, -half_depth), (half_width, self.laptop_base_thickness, half_depth))
+        draw_box((-half_width, 0.0, -half_depth), (half_width, self.laptop_base_thickness, half_depth))
 
         glPushMatrix()
         glTranslatef(0.0, self.laptop_base_thickness, -half_depth)
         glRotatef(self.laptop_open_angle - 90.0, -1.0, 0.0, 0.0)
         glColor3f(*self.laptop_color)
-        self._box((-half_width, 0.0, -self.laptop_lid_thickness), (half_width, self.laptop_depth, 0.0))
+        draw_box((-half_width, 0.0, -self.laptop_lid_thickness), (half_width, self.laptop_depth, 0.0))
 
         bezel = self.laptop_bezel
         glDisable(GL_LIGHTING)
         glColor3f(screen_color[0] * screen_glow, screen_color[1] * screen_glow, screen_color[2] * screen_glow)
-        glBegin(GL_QUADS)
-        glVertex3f(-half_width + bezel, bezel, 0.001)
-        glVertex3f(half_width - bezel, bezel, 0.001)
-        glVertex3f(half_width - bezel, self.laptop_depth - bezel, 0.001)
-        glVertex3f(-half_width + bezel, self.laptop_depth - bezel, 0.001)
-        glEnd()
+        draw_rectangle(-half_width + bezel, bezel, half_width - bezel, self.laptop_depth - bezel, 0.001)
         glEnable(GL_LIGHTING)
         glPopMatrix()
 

@@ -17,6 +17,7 @@ from demos.retro_glasses.stages import Stage
 from lib.display_list import new_display_list
 from lib.texture import create_texture
 from lib.easing import smooth_curve
+from lib.drawing import draw_textured_rectangle
 
 
 class FillingBlackBars:
@@ -262,16 +263,7 @@ class AmigaBallTunnel(OpenGlTunnel):
         glEnable(GL_TEXTURE_2D)
         glColor4f(1.0, 1.0, 1.0, 1.0)
         glBindTexture(GL_TEXTURE_2D, texture)
-        glBegin(GL_QUADS)
-        glTexCoord2f(0.0, 1.0)
-        glVertex3f(-half_width, -half_height, 0.0)
-        glTexCoord2f(1.0, 1.0)
-        glVertex3f(half_width, -half_height, 0.0)
-        glTexCoord2f(1.0, 0.0)
-        glVertex3f(half_width, half_height, 0.0)
-        glTexCoord2f(0.0, 0.0)
-        glVertex3f(-half_width, half_height, 0.0)
-        glEnd()
+        draw_textured_rectangle(-half_width, -half_height, half_width, half_height, texture_area=(0.0, 1.0, 1.0, 0.0))
         glBindTexture(GL_TEXTURE_2D, 0)
 
     def draw_ball(self):

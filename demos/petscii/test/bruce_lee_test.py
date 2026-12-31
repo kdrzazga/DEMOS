@@ -5,27 +5,9 @@ import sys
 import pygame
 from pygame.locals import DOUBLEBUF, KEYDOWN, K_ESCAPE, OPENGL, QUIT
 from OpenGL.GL import (
-    GL_COLOR_BUFFER_BIT,
-    GL_DEPTH_BUFFER_BIT,
-    GL_DEPTH_TEST,
-    GL_MODELVIEW,
-    GL_NEAREST,
-    GL_PROJECTION,
-    GL_QUADS,
-    GL_TEXTURE_2D,
-    glBegin,
-    glBindTexture,
-    glClear,
-    glClearColor,
-    glColor3f,
-    glEnable,
-    glEnd,
-    glLoadIdentity,
-    glMatrixMode,
-    glRotatef,
-    glTexCoord2f,
-    glTranslatef,
-    glVertex3f,
+    GL_COLOR_BUFFER_BIT, GL_DEPTH_BUFFER_BIT, GL_DEPTH_TEST, GL_MODELVIEW, GL_NEAREST, GL_PROJECTION,
+    GL_TEXTURE_2D, glBindTexture, glClear, glClearColor, glColor3f, glEnable, glLoadIdentity, glMatrixMode,
+    glRotatef, glTranslatef,
 )
 from OpenGL.GLU import gluPerspective
 
@@ -35,6 +17,7 @@ sys.path.insert(0, _ROOT)
 from demos.petscii.files.petscii.bruce_lee_stages import BruceLeeStage1
 from demos.petscii.files.petscii.bruce_lee import BruceLee
 from lib.texture import upload_surface
+from lib.drawing import draw_textured_rectangle
 
 CHAR_SIZE = 24
 SWAY_DEGREES = 10.0   # peak left/right tilt
@@ -52,12 +35,7 @@ def upload(surface):
 
 
 def draw_surface(half_width, half_height):
-    glBegin(GL_QUADS)
-    glTexCoord2f(0, 0); glVertex3f(-half_width, half_height, 0)
-    glTexCoord2f(1, 0); glVertex3f(half_width, half_height, 0)
-    glTexCoord2f(1, 1); glVertex3f(half_width, -half_height, 0)
-    glTexCoord2f(0, 1); glVertex3f(-half_width, -half_height, 0)
-    glEnd()
+    draw_textured_rectangle(-half_width, half_height, half_width, -half_height)
 
 
 def render_scene(stage, bruce, surface):

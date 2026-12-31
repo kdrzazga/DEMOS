@@ -4,6 +4,7 @@ import pygame
 from OpenGL.GL import *
 
 from lib.texture import create_texture
+from lib.drawing import draw_textured_rectangle
 
 _ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -131,12 +132,7 @@ class TeamSlides:
 		return surface
 
 	def _quad(self, x, y, w, h):
-		glBegin(GL_QUADS)
-		glTexCoord2f(0.0, 0.0); glVertex2f(x, y)
-		glTexCoord2f(1.0, 0.0); glVertex2f(x + w, y)
-		glTexCoord2f(1.0, 1.0); glVertex2f(x + w, y + h)
-		glTexCoord2f(0.0, 1.0); glVertex2f(x, y + h)
-		glEnd()
+		draw_textured_rectangle(x, y, x + w, y + h)
 
 	def draw(self, elapsed):
 		photo_tex, rows, local = self._current(elapsed)

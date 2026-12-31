@@ -11,6 +11,9 @@ from lib.fantasy.scenes.tower import CameraFlight
 from lib.fantasy.troll import StoneLumps
 from lib.specialFX.rain import Rain
 from lib.array_easing import ease
+from lib.fantasy.scenes.lava_scene import FlickeringLava, LavaSurface, moon_axes
+from lib.mesh_drawing import draw_colored_mesh, draw_colored_points
+from lib.drawing import glow_disc
 
 
 def grid_triangles(rows, columns):
@@ -27,7 +30,7 @@ def flat_arrays(*arrays):
                  for array in arrays)
 
 
-class LavaLake:
+class LavaLake(LavaSurface):
 
     def __init__(self, center, radii, level, generator):
         self.center = numpy.asarray(center, dtype=numpy.float64)
@@ -77,17 +80,6 @@ class LavaLake:
         colors = self.crust * (1.0 - heat[..., None]) + self.hot * heat[..., None]
         colors = colors + (self.white_hot - colors) * numpy.clip(cracks * 0.7, 0.0, 1.0)[..., None]
         self.colors[:] = colors.reshape(-1, 3)
-
-    def render(self):
-        glDisable(GL_LIGHTING)
-        glEnableClientState(GL_VERTEX_ARRAY)
-        glEnableClientState(GL_COLOR_ARRAY)
-        glVertexPointer(3, GL_FLOAT, 0, self.positions)
-        glColorPointer(3, GL_FLOAT, 0, self.colors)
-        glDrawElements(GL_TRIANGLES, len(self.indices), GL_UNSIGNED_INT, self.indices)
-        glDisableClientState(GL_COLOR_ARRAY)
-        glDisableClientState(GL_VERTEX_ARRAY)
-        glEnable(GL_LIGHTING)
 
 
 class LakeEmbers(Embers):
@@ -191,14 +183,8 @@ class NightSky:
         positions, colors = flat_arrays(directions * self.radius, colors)
         return positions, colors, grid_triangles(*directions.shape[:2])
 
-    def moon_axes(self):
-        toward_viewer = -self.moon_direction
-        across = normalized(numpy.cross((0.0, 1.0, 0.0), toward_viewer))
-        upward = numpy.cross(toward_viewer, across)
-        return self.moon_direction * self.moon_distance, across, upward
-
     def build_moon(self):
-        center, across, upward = self.moon_axes()
+        center, across, upward = moon_axes(self.moon_direction, self.moon_distance)
         radius = numpy.linspace(0.0, 1.0, 24)[:, None]
         angle = numpy.linspace(0.0, 2.0 * math.pi, 65)[None, :]
         u, v = radius * numpy.cos(angle), radius * numpy.sin(angle)
@@ -230,35 +216,16 @@ class NightSky:
         glDepthMask(GL_FALSE)
         glPushMatrix()
         glTranslatef(*self.eye())
-        glEnableClientState(GL_VERTEX_ARRAY)
-        glEnableClientState(GL_COLOR_ARRAY)
-        positions, colors, indices = self.dome
-        glVertexPointer(3, GL_FLOAT, 0, positions)
-        glColorPointer(3, GL_FLOAT, 0, colors)
-        glDrawElements(GL_TRIANGLES, len(indices), GL_UNSIGNED_INT, indices)
+        draw_colored_mesh(*self.dome)
         positions, colors = self.stars
         glPointSize(1.5)
-        glVertexPointer(3, GL_FLOAT, 0, positions)
-        glColorPointer(3, GL_FLOAT, 0, colors)
-        glDrawArrays(GL_POINTS, 0, len(positions))
-        center, across, upward = self.moon_axes()
+        draw_colored_points(positions, colors)
+        center, across, upward = moon_axes(self.moon_direction, self.moon_distance)
         glEnable(GL_BLEND)
         glBlendFunc(GL_SRC_ALPHA, GL_ONE)
-        glBegin(GL_TRIANGLE_FAN)
-        glColor4f(*self.moon_halo_color, 0.35)
-        glVertex3f(*center)
-        glColor4f(*self.moon_halo_color, 0.0)
-        for step in range(65):
-            angle = 2.0 * math.pi * step / 64
-            glVertex3f(*(center + (across * math.cos(angle) + upward * math.sin(angle)) * self.moon_halo_radius))
-        glEnd()
+        glow_disc(center, self.moon_halo_radius, self.moon_halo_color, 0.35, self.moon_halo_color, across, upward, 64)
         glDisable(GL_BLEND)
-        positions, colors, indices = self.moon
-        glVertexPointer(3, GL_FLOAT, 0, positions)
-        glColorPointer(3, GL_FLOAT, 0, colors)
-        glDrawElements(GL_TRIANGLES, len(indices), GL_UNSIGNED_INT, indices)
-        glDisableClientState(GL_COLOR_ARRAY)
-        glDisableClientState(GL_VERTEX_ARRAY)
+        draw_colored_mesh(*self.moon)
         glPopMatrix()
         glDepthMask(GL_TRUE)
         glEnable(GL_FOG)
@@ -372,7 +339,7 @@ class DeadTreeGrower:
                                 segments=5)
 
 
-class DeadLandScene:
+class DeadLandScene(FlickeringLava):
 
     def __init__(self, seed=17):
         self.generator = numpy.random.default_rng(seed)
@@ -742,11 +709,6 @@ class DeadLandScene:
         self.crows.update(seconds)
         self.carrion_crows.update(seconds)
         self.rain.update(seconds)
-
-    def lava_light_strengths(self):
-        flicker = numpy.sin(self.seconds * self.flicker_rates + self.flicker_phases)
-        return self.lava_light_strength * (1.0 + 0.12 * flicker + 0.05 * numpy.sin(self.seconds * 23.0
-                                                                                  + self.flicker_phases))
 
     def lava_lights(self):
         lights = []

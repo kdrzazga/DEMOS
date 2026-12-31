@@ -4,34 +4,15 @@ import math
 
 import pygame
 from OpenGL.GL import (
-    GL_BLEND,
-    GL_DEPTH_TEST,
-    GL_MODELVIEW,
-    GL_ONE_MINUS_SRC_ALPHA,
-    GL_PROJECTION,
-    GL_QUADS,
-    GL_RGBA,
-    GL_SRC_ALPHA,
-    GL_TEXTURE_2D,
-    GL_UNSIGNED_BYTE,
-    glBegin,
-    glBindTexture,
-    glBlendFunc,
-    glColor3f,
-    glDisable,
-    glEnable,
-    glEnd,
-    glLoadIdentity,
-    glMatrixMode,
-    glTexCoord2f,
-    glTexImage2D,
-    glTranslatef,
-    glVertex3f,
+    GL_BLEND, GL_DEPTH_TEST, GL_MODELVIEW, GL_ONE_MINUS_SRC_ALPHA, GL_PROJECTION, GL_RGBA, GL_SRC_ALPHA,
+    GL_TEXTURE_2D, GL_UNSIGNED_BYTE, glBindTexture, glBlendFunc, glColor3f, glDisable, glEnable,
+    glLoadIdentity, glMatrixMode, glTexImage2D, glTranslatef,
 )
 from OpenGL.GLU import gluPerspective
 
 from lib.globals import Constants
 from lib.texture import create_texture
+from lib.drawing import draw_textured_rectangle
 
 
 class HelixItem:
@@ -135,12 +116,7 @@ class Helix:
             bottom = item.y - item.half_height
             glColor3f(*item.color)
             glBindTexture(GL_TEXTURE_2D, item.texture)
-            glBegin(GL_QUADS)
-            glTexCoord2f(0, 0); glVertex3f(left, top, item_z)
-            glTexCoord2f(1, 0); glVertex3f(right, top, item_z)
-            glTexCoord2f(1, 1); glVertex3f(right, bottom, item_z)
-            glTexCoord2f(0, 1); glVertex3f(left, bottom, item_z)
-            glEnd()
+            draw_textured_rectangle(left, top, right, bottom, item_z)
         glEnable(GL_DEPTH_TEST)
         glDisable(GL_BLEND)
 

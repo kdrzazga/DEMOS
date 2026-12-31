@@ -129,7 +129,7 @@ DEMOS = {
     "homm": castle_town,
 }
 
-DEFAULT_DEMO = "winter28"
+DEFAULT_DEMO = "winter27"
 
 
 def close_boot_splash():

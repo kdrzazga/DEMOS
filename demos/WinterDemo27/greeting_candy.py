@@ -21,6 +21,8 @@ class GreetingCandy:
         self.blink_delay = 0.5
         self.blink_count = 1
         self.blink_period = 0.8
+        self.closing_blink_start = None
+        self.closing_blink_count = 2
         self.candy = CaptionedCandy(self.starting_size, (0.82, 0.06, 0.10), (0.98, 0.78, 0.22), (1.0, 0.92, 0.62),
                                     caption_lines=("Happy", "New Year"), font_path=font_path)
         self.candy.line_overlap = 0.95
@@ -54,11 +56,23 @@ class GreetingCandy:
         weights = (rest ** 3, 3.0 * rest * rest * progress, 3.0 * rest * progress * progress, progress ** 3)
         return tuple(sum(weight * point[axis] for weight, point in zip(weights, self.path)) for axis in range(3))
 
-    def _outline_glow(self, shown_for):
-        blinks_done = (shown_for - self.blink_delay) / self.blink_period
-        if not 0.0 <= blinks_done <= self.blink_count:
+    def _blink_glow(self, blinking_for, blink_count):
+        blinks_done = blinking_for / self.blink_period
+        if not 0.0 <= blinks_done <= blink_count:
             return 0.0
         return 0.5 - 0.5 * math.cos(math.tau * blinks_done)
+
+    def _outline_glow(self, shown_for):
+        glow = self._blink_glow(shown_for - self.blink_delay, self.blink_count)
+        if self.closing_blink_start is None:
+            return glow
+        return max(glow, self._blink_glow(shown_for - self.closing_blink_start, self.closing_blink_count))
+
+    def closing_blink_duration(self):
+        return self.closing_blink_count * self.blink_period
+
+    def blink_again_after(self, since_first_blinking):
+        self.closing_blink_start = self.blinking_ends() - self.flight_time + since_first_blinking
 
     def blinking_ends(self):
         return self.flight_time + self.blink_delay + self.blink_count * self.blink_period

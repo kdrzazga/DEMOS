@@ -36,7 +36,11 @@ from demos.WinterDemo27.snow_hill import SnowHill
 from demos.WinterDemo27.sled_party import SledParty
 from demos.WinterDemo27.penguin_parade import PenguinParade
 from demos.WinterDemo27.sky_sleigh import SkySleighGlide
+from demos.WinterDemo27.caption_light_wave import CaptionLightWave
 from demos.WinterDemo27.comet import Comet
+from demos.WinterDemo27.lens_snow import LensSnow
+from demos.WinterDemo27.lens_snowball import LensSnowball
+from demos.WinterDemo27.sleigh_dust import SleighDust
 from demos.WinterDemo27.sky_present import SkyPresent
 from demos.WinterDemo27.present_gathering import PresentGathering
 from demos.WinterDemo27.present_finale import PresentFinale
@@ -120,7 +124,9 @@ class WinterDemo27(PygameDemo):
         self.sleigh_body_color = (0.55, 0.20, 0.10)
         self.reindeer_brightness = 0.6
         self.sway_before_flights = (2.0, 0.5)
+        self.caption_wave_leg = 0
         self.present_drop_leg = 1
+        self.dust_leg = 2
         self.present_drop_lift = 1.0
         self.present_flight_time = 2.5
         self.finale_pause = 0.7
@@ -174,6 +180,7 @@ class WinterDemo27(PygameDemo):
         self.snowmen = self._create_snowman_arc()
         self.snowball_fight = SnowballFight(self._create_children(), self.land.surface_height,
                                             self.meadow_center, seed=27)
+        self.lens_snowball = LensSnowball(self.snowball_fight, LensSnow(self.width / self.height, seed=27))
         self.kids_close_up = KidsCloseUp(self.meadow_center, self.land.surface_height, self.opening_duration)
         self.footprints = Footprints()
         for thrower in self.snowball_fight.throwers:
@@ -195,6 +202,8 @@ class WinterDemo27(PygameDemo):
         santa_ride.sleigh.repaint(self.sleigh_body_color)
         santa_ride.reindeer.darken(self.reindeer_brightness)
         self.sky_sleigh = SkySleighGlide(santa_ride, self._sleigh_flight_points(camera_position[0]), self.sleigh_speed)
+        self.caption_light_wave = CaptionLightWave(self.ice_caption, self.sky_sleigh, self.caption_wave_leg)
+        self.sleigh_dust = SleighDust(self.sky_sleigh, self.dust_leg, self.field_of_view, seed=27)
         self.camera_tour = self._plan_camera_tour()
         self.comet = Comet(self.width / self.height)
         self.sky_present = SkyPresent(self._second_meadow_center(), self.land.surface_height,
@@ -494,6 +503,7 @@ class WinterDemo27(PygameDemo):
             self._draw_scenery()
         self.finale.draw()
         self.snow.draw()
+        self.lens_snowball.lens_snow.draw()
         ending_darkness = self._ending_darkness()
         if ending_darkness > 0.0:
             self._draw_fade_to_black(ending_darkness)
@@ -507,6 +517,7 @@ class WinterDemo27(PygameDemo):
         self.logo.draw(self._logo_opacity())
         self.forest.draw(view_cone)
         self.front_forest.draw(view_cone)
+        self.sleigh_dust.draw(self.eye, self.target)
         self.fox_outings.draw(view_cone)
         self.gingerbread_hut.draw()
         self.snow_hill.draw()
@@ -515,10 +526,12 @@ class WinterDemo27(PygameDemo):
         for snowman in self.snowmen:
             snowman.draw()
         self.snowball_fight.draw()
+        self.lens_snowball.draw()
         self.penguin_parade.draw()
         self.sky_sleigh.draw()
         self.sky_present.draw()
         self.ice_caption.draw()
+        self.caption_light_wave.draw(self.eye, self.target)
 
     def warm_up(self):
         self._draw()
@@ -532,6 +545,7 @@ class WinterDemo27(PygameDemo):
         self.fox_outings.fox.draw()
         self.sky_present.prepare()
         self.finale.prepare()
+        self.lens_snowball.lens_snow.prepare()
 
     def handle_event(self, event):
         if event.type == pygame.KEYDOWN and event.key in (pygame.K_2, pygame.K_KP2):
@@ -565,11 +579,13 @@ class WinterDemo27(PygameDemo):
         self.snow.update(delta_seconds)
         self.snowball_fight.update(delta_seconds)
         self._play_scene()
+        self.lens_snowball.update(self.elapsed, self.eye, self.target, delta_seconds)
         self.sled_party.update(self.elapsed)
         self.fox_outings.update(self.elapsed, self.eye, delta_seconds)
         self.ice_caption.update(self._ice_caption_for(), delta_seconds)
         self.penguin_parade.update(self._leaning_for(), self.eye)
         self.sky_sleigh.update(self._leaning_for() - self.sleigh_delay, delta_seconds)
+        self.sleigh_dust.update(self.eye, self.target, delta_seconds)
         self._drop_present_from_sleigh()
         self.sky_present.update(delta_seconds)
         if self.sky_present.landed and not self.present_gathering.started:

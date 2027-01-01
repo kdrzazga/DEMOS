@@ -4,15 +4,15 @@ from tutorial.overlay import Texture
 
 
 class TextBar:
-    def __init__(self, left, top, width, height, font_size):
+    def __init__(self, left, top, width, height, font_size, scale):
         self.left = left
         self.top = top
         self.width = width
         self.height = height
-        self.font = pygame.font.SysFont("consolas", font_size)
+        self.font = scale.font("consolas", font_size)
         self.background_color = (0.0, 0.0, 0.0, 0.55)
         self.text_color = (235, 236, 245)
-        self.padding = 16
+        self.padding = scale.pixels(16)
         self.fade_duration = 0.4
         self.text = None
         self.texture = None

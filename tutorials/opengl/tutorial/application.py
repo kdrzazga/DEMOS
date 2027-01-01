@@ -18,15 +18,15 @@ from tutorial.scene_view import SceneView
 from tutorial.snippet_runner import SnippetRunner
 from tutorial.text_bar import TextBar
 from tutorial.tooltip import Tooltip
+from tutorial.ui_scale import UiScale
 from tutorial.version_saver import VersionSaver
 from tutorial.winter_explanations import WINTER_EXPLANATIONS
 from tutorial.winter_lessons import FallingSnowLesson, SnowmanLesson
 
 
 class TutorialApplication:
-    def __init__(self, tutorial_directory, demos_directory):
-        self.window_width = 1366
-        self.window_height = 768
+    def __init__(self, tutorial_directory, demos_directory, windowed=False):
+        self.designed_size = (1366, 768)
         self.page_loader = CodePageLoader(tutorial_directory, demos_directory,
                                           EXPLANATIONS | FRAMEWORK_EXPLANATIONS
                                           | WINTER_EXPLANATIONS | EFFECT_EXPLANATIONS)
@@ -48,16 +48,21 @@ class TutorialApplication:
         self.clipboard = Clipboard()
         pygame.init()
         pygame.display.set_caption("OpenGL in Python - animated tutorial")
-        pygame.display.set_mode((self.window_width, self.window_height),
-                                pygame.DOUBLEBUF | pygame.OPENGL)
+        self.open_window(windowed)
+        self.window_width, self.window_height = pygame.display.get_surface().get_size()
         self.clock = pygame.time.Clock()
         half_width = self.window_width // 2
+        scale = UiScale.fitting((self.window_width, self.window_height), self.designed_size)
+        title_height = scale.pixels(48)
+        caption_height = scale.pixels(56)
         self.overlay = Overlay(self.window_width, self.window_height)
         self.scene_view = SceneView(0, 0, half_width, self.window_height)
-        self.title_bar = TextBar(0, 0, half_width, 48, 20)
-        self.caption_bar = TextBar(0, self.window_height - 56, half_width, 56, 18)
-        self.code_panel = CodePanel(half_width, 0, self.window_width - half_width, self.window_height)
-        self.tooltip = Tooltip(self.window_width, self.window_height)
+        self.title_bar = TextBar(0, 0, half_width, title_height, 20, scale)
+        self.caption_bar = TextBar(0, self.window_height - caption_height, half_width,
+                                   caption_height, 18, scale)
+        self.code_panel = CodePanel(half_width, 0, self.window_width - half_width, self.window_height,
+                                    scale)
+        self.tooltip = Tooltip(self.window_width, self.window_height, scale)
         lessons = [PixelLesson(), LineLesson(), TriangleLesson(), TrihedronLesson(),
                    BallLesson(), PictureLesson(), PictureBallLesson(),
                    MeshLesson(), SeaLesson(), FirstDemoLesson(), HelpersLesson(),
@@ -71,6 +76,13 @@ class TutorialApplication:
         self.page_index = 0
         self.running = True
         self.open_lesson(0)
+
+    def open_window(self, windowed):
+        flags = pygame.DOUBLEBUF | pygame.OPENGL
+        if windowed:
+            pygame.display.set_mode(self.designed_size, flags)
+        else:
+            pygame.display.set_mode((0, 0), flags | pygame.FULLSCREEN)
 
     @property
     def current_lesson(self):
@@ -194,9 +206,7 @@ class TutorialApplication:
             self.edit(edits[key])
 
     def handle_key(self, key):
-        if key == pygame.K_ESCAPE:
-            self.running = False
-        elif key in self.pause_keys:
+        if key in self.pause_keys:
             self.toggle_pause()
         elif key in self.next_lesson_keys:
             self.open_lesson(self.lesson_index + 1)

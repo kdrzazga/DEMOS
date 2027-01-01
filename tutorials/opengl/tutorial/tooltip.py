@@ -4,23 +4,23 @@ from tutorial.overlay import Texture
 
 
 class Tooltip:
-    def __init__(self, window_width, window_height):
+    def __init__(self, window_width, window_height, scale):
         self.window_width = window_width
         self.window_height = window_height
-        self.text_width = 440
-        self.padding = 14
-        self.title_gap = 8
-        self.corner_radius = 8
-        self.window_margin = 8
-        self.mouse_offset_x = 18
-        self.mouse_offset_y = 24
+        self.text_width = scale.pixels(440)
+        self.padding = scale.pixels(14)
+        self.title_gap = scale.pixels(8)
+        self.corner_radius = scale.pixels(8)
+        self.window_margin = scale.pixels(8)
+        self.mouse_offset_x = scale.pixels(18)
+        self.mouse_offset_y = scale.pixels(24)
         self.fade_duration = 0.15
         self.background_color = (38, 43, 62, 250)
         self.border_color = (255, 210, 90, 255)
         self.title_color = (255, 210, 90)
         self.text_color = (232, 234, 242)
-        self.title_font = pygame.font.SysFont("consolas", 16, bold=True)
-        self.text_font = pygame.font.SysFont("segoeui", 17)
+        self.title_font = scale.font("consolas", 16, bold=True)
+        self.text_font = scale.font("segoeui", 17)
         self.explanation = None
         self.texture = None
         self.mouse_position = (0, 0)

@@ -20,6 +20,25 @@ class Texture:
         glDeleteTextures([self.texture_id])
 
 
+class TiledTexture:
+    def __init__(self, surface):
+        self.width, self.height = surface.get_size()
+        self.tile_height = 2048
+        self.tiles = []
+        for tile_top in range(0, self.height, self.tile_height):
+            tile_height = min(self.tile_height, self.height - tile_top)
+            tile_surface = surface.subsurface((0, tile_top, self.width, tile_height))
+            self.tiles.append((tile_top, Texture(tile_surface)))
+
+    def draw(self, overlay, left, top):
+        for tile_top, texture in self.tiles:
+            overlay.draw_texture(texture, left, top + tile_top)
+
+    def release(self):
+        for _tile_top, texture in self.tiles:
+            texture.release()
+
+
 class Overlay:
     def __init__(self, window_width, window_height):
         self.window_width = window_width

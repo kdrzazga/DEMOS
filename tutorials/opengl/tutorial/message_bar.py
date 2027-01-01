@@ -6,14 +6,14 @@ from tutorial.overlay import Texture
 
 
 class MessageBar:
-    def __init__(self, width):
+    def __init__(self, width, scale):
         self.width = width
-        self.padding = 10
+        self.padding = scale.pixels(10)
         self.most_problem_lines = 5
         self.background_color = (30, 33, 47, 255)
         self.status_color = (255, 210, 90)
         self.problem_color = (255, 130, 120)
-        self.font = pygame.font.SysFont("consolas", 14)
+        self.font = scale.font("consolas", 14)
         self.line_height = self.font.get_linesize()
         self.longest_line = (width - 2 * self.padding) // self.font.size("0")[0]
         self.shown_texts = ("", "")

@@ -40,6 +40,7 @@ class ClosingScene:
 
     def _lay_out(self):
         layout = StompedCaption(0.0, 0.0)
+        self.layout = layout
         self.caption = IceCaption(layout, self._local_ground, seed=27)
         self.caption.drop_interval = 0.23
         self._color_letters()
@@ -62,6 +63,10 @@ class ClosingScene:
     def _world_spot(self, local_x, local_z):
         sine, cosine = math.sin(self.facing) * self.size, math.cos(self.facing) * self.size
         return self.x + cosine * local_x + sine * local_z, self.z - sine * local_x + cosine * local_z
+
+    def first_letter_edge(self):
+        layout = self.layout
+        return self._world_spot(layout.row_left(0), layout.top_z + layout.letter_height * 0.5)
 
     def _local_ground(self, local_x, local_z):
         return (self.hills.surface_height(*self._world_spot(local_x, local_z)) - self.ground) / self.size

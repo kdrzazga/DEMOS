@@ -61,6 +61,20 @@ def trotting_pose(phase, reach=1.0):
     return pose
 
 
+def galloping_pose(phase, reach=1.0):
+    pose = FoxPose()
+    for side, sign in SIDE_SIGNS.items():
+        front_phase, hind_phase = phase + 0.35 * sign, phase + math.pi + 0.25 * sign
+        front_lift, hind_lift = max(0.0, math.cos(front_phase)), max(0.0, math.cos(hind_phase))
+        pose.front_leg[side] = (28.0 * reach * math.sin(front_phase) + 8.0 * front_lift, 55.0 * front_lift)
+        pose.hind_leg[side] = (27.0 * reach * math.sin(hind_phase) + 10.0 * hind_lift, 34.0 * hind_lift,
+                               28.0 * hind_lift)
+    pose.head_nod = 5.0 * math.sin(phase)
+    pose.tail_swing = 4.0 * math.sin(phase)
+    pose.tail_lift = 14.0 + 7.0 * math.sin(phase)
+    return pose
+
+
 class Fox:
     def __init__(self, x, y, z, size=1.0, facing=0.0, model_name="fox"):
         self.x = x

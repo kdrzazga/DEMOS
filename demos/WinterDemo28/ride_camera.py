@@ -34,6 +34,9 @@ class RideCamera:
         self.farewell_shot = CameraShot(180.0, 13.0, 3.0, 54.0)
         self.farewell_time = 7.0
         self.watching_farewell = False
+        self.fox_shot = CameraShot(90.0, 9.5, 1.15, 48.0)
+        self.fox_turn_quickness = 1.5
+        self.watching_fox = False
         self.side_shot = CameraShot(0.0, 6.6, 0.75, 50.0)
         self.side_turn = (62.0, 118.0)
         self.back_shot = CameraShot(180.0, 7.2, 2.5, 48.0)
@@ -67,7 +70,15 @@ class RideCamera:
         self.target = (0.0, 0.0, 1.0)
         self.update(0.0)
 
+    def watch_fox(self):
+        if not self.watching_fox:
+            self.watching_fox = True
+            self.angle.quickness = self.fox_turn_quickness
+            self._change_shot(None)
+
     def _coming_jump(self):
+        if self.watching_fox:
+            return None
         for hill in self.jump_hills:
             for ride in self.rides:
                 if hill in ride.own_hills:
@@ -118,6 +129,8 @@ class RideCamera:
         return self.jump_views[self.jump_number % len(self.jump_views)]
 
     def _shot(self):
+        if self.watching_fox:
+            return self.fox_shot
         if self.jumping is None:
             shot = self._riding_shot()
             return CameraShot(shot.angle + self.riding_turn_speed * self.shot_time, shot.radius, shot.height,

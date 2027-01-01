@@ -11,6 +11,7 @@ class PresentGlance:
         self.leaving_gap = 0.0
         self.last_gap = -11.0
         self.strength = 0.5
+        self.looking_away_fade = 1.0
 
     def _share(self):
         if not self.opener.standing_by():
@@ -30,7 +31,9 @@ class PresentGlance:
             return
         yaw, pitch, distance = self._angles(camera.eye, camera.target)
         present_yaw, present_pitch, _ = self._angles(camera.eye, self.opener.present.mouth())
-        yaw += ((present_yaw - yaw + math.pi) % math.tau - math.pi) * share
+        turn = (present_yaw - yaw + math.pi) % math.tau - math.pi
+        share *= ease((math.pi - abs(turn)) / self.looking_away_fade)
+        yaw += turn * share
         pitch += (present_pitch - pitch) * share
         eye_x, eye_y, eye_z = camera.eye
         camera.target = (eye_x + math.sin(yaw) * math.cos(pitch) * distance, eye_y + math.sin(pitch) * distance,

@@ -45,7 +45,11 @@ class FoxVisitor:
 
 
 class CaptionVisit:
-    def __init__(self, mother, cub, caption, start_time, ground_height):
+    def __init__(self, mother, cub, edge, facing, side, start_time, ground_height, pace=1.0):
+        self.edge = edge
+        self.facing = math.radians(facing)
+        self.side = side
+        self.pace = pace
         self.start_time = start_time
         self.ground_height = ground_height
         self.sniffing_time = (2.5, 5.5)
@@ -53,12 +57,16 @@ class CaptionVisit:
         self.nuzzling_time = (5.0, 6.0)
         self.nuzzling_stoop = 0.55
         self.sniffing_sway = 9.0
-        edge_x, edge_z = caption.row_right(0), caption.row_baseline(0) - 0.35
-        self.cub = FoxVisitor(cub, (edge_x + 6.6, edge_z + 1.1), (edge_x + 0.42, edge_z), (edge_x + 8.6, edge_z + 0.9),
-                              arrival=(0.0, 2.6), departure=(6.1, 9.0), turn_side=1.0)
-        self.mother = FoxVisitor(mother, (edge_x + 8.0, edge_z + 2.0), (edge_x + 1.55, edge_z + 0.75),
-                                 (edge_x + 9.4, edge_z + 1.6), arrival=(3.4, 5.0), departure=(6.0, 9.0), turn_side=1.0)
+        self.cub = FoxVisitor(cub, self._spot(6.6, 1.1), self._spot(0.42, 0.0), self._spot(8.6, 0.9),
+                              arrival=(0.0, 2.6), departure=(6.1, 9.0), turn_side=side)
+        self.mother = FoxVisitor(mother, self._spot(8.0, 2.0), self._spot(1.55, 0.75), self._spot(9.4, 1.6),
+                                 arrival=(3.4, 5.0), departure=(6.0, 9.0), turn_side=side)
         self.started = set()
+
+    def _spot(self, aside, nearer):
+        aside *= self.side
+        sine, cosine = math.sin(self.facing), math.cos(self.facing)
+        return self.edge[0] + cosine * aside + sine * nearer, self.edge[1] - sine * aside + cosine * nearer
 
     def _stooping(self, span, playing_for):
         return ease((playing_for - span[0]) / self.stoop_time) * ease((span[1] - playing_for) / self.stoop_time)
@@ -80,7 +88,7 @@ class CaptionVisit:
         return self.mother.running_fox.turn_towards(self.cub.running_fox.fox.x, self.cub.running_fox.fox.z)
 
     def update(self, elapsed, dt):
-        playing_for = elapsed - self.start_time
+        playing_for = (elapsed - self.start_time) * self.pace
         if self.cub.outside(playing_for):
             self._set_out(self.cub)
             sniffing = self._stooping(self.sniffing_time, playing_for)

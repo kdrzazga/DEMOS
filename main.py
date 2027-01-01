@@ -170,7 +170,7 @@ DEMOS = {
     "divided": world_divided,
 }
 
-DEFAULT_DEMO = "neons"
+DEFAULT_DEMO = "winter28"
 
 
 if __name__ == "__main__":

@@ -1,10 +1,10 @@
 import math
 
-from demos.WinterDemo27.caption_visit import CaptionVisit
-from demos.WinterDemo27.running_fox import CubDash, RunningFox
 from lib.animals.fox import Fox
 from lib.animals.fox_cub import FoxCub
 from lib.animals.paw_prints import PawPrints
+from lib.winter_demo.caption_visit import CaptionVisit
+from lib.winter_demo.running_fox import CubDash, RunningFox
 
 
 class FoxRoute:
@@ -100,7 +100,8 @@ class FoxOutings:
                                     stride_length=1.8, stride_reach=1.7, with_cub=False))
 
     def visit_caption(self, caption, start_time):
-        self.caption_visit = CaptionVisit(self.mother, self.cub, caption, start_time, self._ground_height)
+        edge = (caption.row_right(0), caption.row_baseline(0) - 0.35)
+        self.caption_visit = CaptionVisit(self.mother, self.cub, edge, 0.0, 1.0, start_time, self._ground_height)
 
     def _ground_height(self, x, z):
         offset = [place - end for place, end in zip((x, z), self.path.spot(0.0))]

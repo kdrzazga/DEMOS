@@ -28,6 +28,7 @@ class RunningFox:
         self.behind = behind
         self.glance_delay = glance_delay
         self.dash = dash
+        self.gait = trotting_pose
         self.watching_distance = 16.0
         self.widest_head_turn = 80.0
         self.widest_look_up = 10.0
@@ -97,7 +98,7 @@ class RunningFox:
         change = head_turn - self.head_turn
         self.head_turn += max(-largest_change, min(largest_change, change))
         stride_phase = math.tau * walked / (stride_length * self.stride_share)
-        pose = trotting_pose(stride_phase, stride_reach)
+        pose = self.gait(stride_phase, stride_reach)
         if self.effort < 1.0:
             pose = blended_pose(self._standing_pose(elapsed), pose, self.effort)
         if sniffing > 0.0:

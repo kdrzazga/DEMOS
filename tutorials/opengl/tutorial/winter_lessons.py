@@ -71,9 +71,9 @@ class FallingSnowLesson(Lesson):
         super().__init__(15, "Falling snow", "lesson15_falling_snow.py")
         self.library_files = ("lib/winter_demo/snow.py",)
         self.steps = [(0.0, "The snowmen of lesson 14 get a snowy ground"),
-                      (2.5, "One snowflake: a few GL_LINES in a display list"),
+                      (2.5, "One snowflake: a few GL_LINES"),
                       (5.5, "The camera goes around, the flake always faces you"),
-                      (10.5, "The same list is drawn again and again: 150 flakes"),
+                      (10.5, "The same shape in many places: 150 flakes in one call"),
                       (15.0, "A flake that reaches the ground starts from the top")]
         self.showcase_start = 2.5
         self.walk_start = 5.5

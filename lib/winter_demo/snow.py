@@ -1,8 +1,8 @@
 import math
 import random
-from OpenGL.GL import *
 
-from lib.display_list import new_display_list
+import numpy
+from OpenGL.GL import *
 
 
 class Snowflake:
@@ -57,17 +57,17 @@ class Snow:
         self.bounds = bounds
         self.flake_color = (0.98, 0.99, 1.0)
         self.flakes = [Snowflake(bounds, self.random_generator, dome) for _ in range(count)]
-        self.display_list = self._build_flake_display_list()
+        self.flake_shape = self._build_flake_shape()
 
-    def _build_flake_display_list(self):
+    def _build_flake_shape(self):
         arms = 6
         arm_length = 1.0
-        segments = []
+        points = []
         for arm_index in range(arms):
             angle = math.tau * arm_index / arms
             direction = (math.cos(angle), math.sin(angle))
             tip = (direction[0] * arm_length, direction[1] * arm_length)
-            segments.append(((0.0, 0.0), tip))
+            points += [(0.0, 0.0), tip]
             for branch_position in (0.45, 0.72):
                 base = (direction[0] * arm_length * branch_position, direction[1] * arm_length * branch_position)
                 branch_length = arm_length * 0.26 * (1.0 - branch_position * 0.4)
@@ -75,26 +75,26 @@ class Snow:
                     branch_angle = angle + branch_sign * math.radians(60.0)
                     branch_tip = (base[0] + math.cos(branch_angle) * branch_length,
                                   base[1] + math.sin(branch_angle) * branch_length)
-                    segments.append((base, branch_tip))
-
-        with new_display_list() as display_list:
-            glBegin(GL_LINES)
-            for (start_x, start_y), (end_x, end_y) in segments:
-                glVertex3f(start_x, start_y, 0.0)
-                glVertex3f(end_x, end_y, 0.0)
-            glEnd()
-        return display_list
+                    points += [base, branch_tip]
+        return numpy.array(points)
 
     def update(self, dt):
         for flake in self.flakes:
             flake.update(dt)
 
-    def _billboard_matrix(self):
+    def _screen_axes(self):
         view = glGetFloatv(GL_MODELVIEW_MATRIX)
-        return (view[0][0], view[1][0], view[2][0], 0.0,
-                view[0][1], view[1][1], view[2][1], 0.0,
-                view[0][2], view[1][2], view[2][2], 0.0,
-                0.0, 0.0, 0.0, 1.0)
+        return view[:3, 0], view[:3, 1]
+
+    def _flake_vertices(self, right, up):
+        centers = numpy.array([(flake.x, flake.y, flake.z) for flake in self.flakes])
+        sizes = numpy.array([flake.size for flake in self.flakes])[:, None]
+        spins = numpy.radians([flake.spin for flake in self.flakes])[:, None]
+        shape_x, shape_y = self.flake_shape.T
+        across = sizes * (numpy.cos(spins) * shape_x - numpy.sin(spins) * shape_y)
+        upward = sizes * (numpy.sin(spins) * shape_x + numpy.cos(spins) * shape_y)
+        vertices = centers[:, None, :] + across[:, :, None] * right + upward[:, :, None] * up
+        return vertices.reshape(-1, 3).astype(numpy.float32)
 
     def draw(self):
         glDisable(GL_LIGHTING)
@@ -103,15 +103,12 @@ class Snow:
         glEnable(GL_LINE_SMOOTH)
         glLineWidth(1.6)
         glColor3f(*self.flake_color)
-        billboard = self._billboard_matrix()
-        for flake in self.flakes:
-            glPushMatrix()
-            glTranslatef(flake.x, flake.y, flake.z)
-            glMultMatrixf(billboard)
-            glScalef(flake.size, flake.size, flake.size)
-            glRotatef(flake.spin, 0.0, 0.0, 1.0)
-            glCallList(self.display_list)
-            glPopMatrix()
+        if self.flakes:
+            vertices = self._flake_vertices(*self._screen_axes())
+            glEnableClientState(GL_VERTEX_ARRAY)
+            glVertexPointer(3, GL_FLOAT, 0, vertices)
+            glDrawArrays(GL_LINES, 0, len(vertices))
+            glDisableClientState(GL_VERTEX_ARRAY)
         glDisable(GL_LINE_SMOOTH)
         glDisable(GL_BLEND)
         glEnable(GL_LIGHTING)

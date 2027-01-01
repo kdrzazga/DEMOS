@@ -1,10 +1,8 @@
 import contextlib
+import ctypes
 import io
 import os
 import sys
-
-from demos.forty_five.demo import c64_demo
-from demos.retrosfera10.main import Retrosfera10Demo
 
 
 def _verbose_requested():
@@ -36,83 +34,120 @@ def _import_arcade(verbose):
     return arcade
 
 
-arcade = _import_arcade(_verbose_requested())
+def use_full_screen_resolution():
+    if sys.platform == "win32":
+        per_monitor_aware_v2 = ctypes.c_void_p(-4)
+        ctypes.windll.user32.SetProcessDpiAwarenessContext(per_monitor_aware_v2)
 
-from demos.demo1.main import Demo1
-from demos.pc45.main import GlDemo
-from demos.pixeloveole.main import PixeloveOle
-from demos.pixeloveole3.main import PixeloveOle3
-from demos.petscii.files.petsciidemo import PetsciiDemo
-from demos.WinterDemo26.main import WinterDemo
-from demos.WinterDemo27.main import WinterDemo27
-from demos.WinterDemo28.main import WinterDemo28
-from demos.jack.main import JackDemo
-from demos.retro_glasses.main import RetroGlasses
-from demos.retro_neons.main import RetroNeons
-from demos.homm.main import CastleTownDemo
-from demos.divided.main import DividedDemo
+
+def close_boot_splash():
+    """Dismiss the PyInstaller 'DECRUNCHING' boot splash. The module only exists
+    inside a frozen build that was bundled with a splash, so it's a no-op when
+    running from source."""
+    try:
+        import pyi_splash  # injected by PyInstaller when the exe has a splash
+    except ImportError:
+        return
+    try:
+        pyi_splash.close()
+    except Exception:
+        pass
 
 
 def kna_demo(windowed, triggered, house_style):
+    arcade = _import_arcade(_verbose_requested())
+    from demos.demo1.main import Demo1
+    close_boot_splash()
     Demo1(windowed=windowed, triggered=triggered)
     arcade.run()
 
 
 def pc45_demo(windowed, triggered, house_style):
+    from demos.pc45.main import GlDemo
+    close_boot_splash()
     GlDemo(windowed=windowed, triggered=triggered).run()
 
 
 def petscii_demo(windowed, triggered, house_style):
+    _import_arcade(_verbose_requested())
+    from demos.petscii.files.petsciidemo import PetsciiDemo
+    close_boot_splash()
     PetsciiDemo(windowed=windowed, triggered=triggered).run()
 
 
 def c64(windowed, triggered, house_style):
+    from demos.forty_five.demo import c64_demo
+    close_boot_splash()
     c64_demo(windowed=windowed, triggered=triggered)
 
 
 def pixelove_ole(windowed, triggered, house_style):
+    _import_arcade(_verbose_requested())
+    from demos.pixeloveole.main import PixeloveOle
+    close_boot_splash()
     PixeloveOle(windowed=windowed, triggered=triggered).run()
 
 
 def pixelove_ole3(windowed, triggered, house_style):
+    from demos.pixeloveole3.main import PixeloveOle3
+    close_boot_splash()
     PixeloveOle3(1280, 720, "Pixelove Ole 3", windowed=windowed, triggered=triggered).run()
 
 
 def winter_demo(windowed, triggered, house_style):
+    from demos.WinterDemo26.main import WinterDemo
     classic = any(arg.lower() in ("classic", "dzisiaj") for arg in sys.argv[1:])
+    close_boot_splash()
     WinterDemo(windowed=windowed, triggered=triggered, house_style=house_style, classic=classic).run()
 
 
 def winter27_demo(windowed, triggered, house_style):
+    from demos.WinterDemo27.main import WinterDemo27
+    close_boot_splash()
     WinterDemo27(windowed=windowed, triggered=triggered).run()
 
 
 def winter28_demo(windowed, triggered, house_style):
+    from demos.WinterDemo28.main import WinterDemo28
+    close_boot_splash()
     WinterDemo28(windowed=windowed, triggered=triggered).run()
 
 
 def retrosfera10_demo(windowed, triggered, house_style):
+    from demos.retrosfera10.main import Retrosfera10Demo
     shorts = any(arg.lower() in ("s", "shorts", "shorts-view") for arg in sys.argv[1:])
+    close_boot_splash()
     Retrosfera10Demo(windowed=windowed, triggered=triggered, house_style=house_style, shorts=shorts).run()
 
 
 def jack_demo(windowed, triggered, house_style):
+    from demos.jack.main import JackDemo
+    close_boot_splash()
     JackDemo(windowed=windowed, triggered=triggered).run()
 
 
 def retro_glasses(windowed, triggered, house_style):
+    _import_arcade(_verbose_requested())
+    from demos.retro_glasses.main import RetroGlasses
+    close_boot_splash()
     RetroGlasses(windowed=windowed, triggered=triggered).run()
 
 
 def retro_neons(windowed, triggered, house_style):
+    from demos.retro_neons.main import RetroNeons
+    close_boot_splash()
     RetroNeons(windowed=windowed, triggered=triggered).run()
 
 
 def castle_town(windowed, triggered, house_style):
+    from demos.homm.main import CastleTownDemo
+    close_boot_splash()
     CastleTownDemo(windowed=windowed, triggered=triggered).run()
 
 
 def world_divided(windowed, triggered, house_style):
+    from demos.divided.main import DividedDemo
+    close_boot_splash()
     DividedDemo(1280, 720, "World divided", windowed=windowed, triggered=triggered).run()
 
 
@@ -135,21 +170,7 @@ DEMOS = {
     "divided": world_divided,
 }
 
-DEFAULT_DEMO = "winter27"
-
-
-def close_boot_splash():
-    """Dismiss the PyInstaller 'DECRUNCHING' boot splash. The module only exists
-    inside a frozen build that was bundled with a splash, so it's a no-op when
-    running from source."""
-    try:
-        import pyi_splash  # injected by PyInstaller when the exe has a splash
-    except ImportError:
-        return
-    try:
-        pyi_splash.close()
-    except Exception:
-        pass
+DEFAULT_DEMO = "neons"
 
 
 if __name__ == "__main__":
@@ -158,7 +179,5 @@ if __name__ == "__main__":
     windowed = any(arg in ("w", "window", "windowed") for arg in args)
     house_style = "detailed" if any(arg in ("d", "detailed") for arg in args) else "simple"
     name = next((arg for arg in args if arg in DEMOS), DEFAULT_DEMO)
-    # extraction + the heavy arcade/pyglet imports above are done; the demo window
-    # opens next, so drop the splash now.
-    close_boot_splash()
+    use_full_screen_resolution()
     DEMOS[name](windowed, triggered, house_style)

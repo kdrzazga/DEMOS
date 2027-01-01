@@ -68,7 +68,7 @@ WINTER_EXPLANATIONS = {
         Explanation(
             "FallingSnowScene.__init__", "Snow(150", "Snow(count, bounds)",
             "Creates 150 flakes, each with its own random size, speed and swaying. "
-            "All of them share one display list.\n"
+            "All of them share one shape and are drawn with one call.\n"
             "Press Tab to see how."),
         Explanation(
             "FallingSnowScene.__init__", "for flake in", "Fit it to a small scene",
@@ -153,19 +153,30 @@ WINTER_EXPLANATIONS = {
             "A flake below the ground goes back to the ceiling, in a new random place.\n"
             "No flake is created or deleted, so 150 are enough for endless snow."),
         Explanation(
-            "Snow", "def _build_flake_display_list", "The shape of a flake",
+            "Snow", "def _build_flake_shape", "The shape of a flake",
             "Six arms around the centre, each with small branches. "
-            "It is flat and has a size of 1, the real size comes later from glScalef."),
+            "It is flat and has a size of 1, every flake gets its real size later."),
         Explanation(
-            "Snow._build_flake_display_list", "with new_display_list", "One recording for all",
-            "Only the lines are recorded, without place, size or colour. "
+            "Snow._build_flake_shape", "return numpy.array", "One shape for all",
+            "Only the points of the lines, without place, size or colour. "
             "These are different for each flake or set before drawing."),
         Explanation(
-            "Snow", "def _billboard_matrix", "Always facing you",
-            "Reads how the camera has turned the scene and swaps rows with columns, "
-            "which gives the opposite turn.\n"
-            "The two turns cancel out, so the flat flake never shows you its thin edge. "
-            "This is called a billboard."),
+            "Snow", "def _screen_axes", "Always facing you",
+            "Reads how the camera has turned the scene and takes the directions "
+            "that point right and up on your screen.\n"
+            "A flake built along them never shows you its thin edge. This is called a billboard."),
+        Explanation(
+            "Snow._flake_vertices", "centers =", "Where the flakes are",
+            "Collects the places of all the flakes in one array, so numpy can calculate them together."),
+        Explanation(
+            "Snow._flake_vertices", "across =", "Spinning",
+            "Sine and cosine turn the shape, like glRotatef around z, "
+            "so the flake spins like a wheel seen from the front. "
+            "Multiplying by the size works like glScalef."),
+        Explanation(
+            "Snow._flake_vertices", "vertices =", "Put every flake in its place",
+            "From the centre of the flake go some way to the right and some way up. "
+            "One line of code does it for every point of every flake."),
         Explanation(
             "Snow.draw", "glDisable(GL_LIGHTING)", "No light on the flakes",
             "Lines have no normals here. Without lighting they simply keep their white colour."),
@@ -173,21 +184,15 @@ WINTER_EXPLANATIONS = {
             "Snow.draw", "glEnable(GL_LINE_SMOOTH)", "glEnable(GL_LINE_SMOOTH)",
             "Softens the jagged edges of the lines. It needs GL_BLEND to work."),
         Explanation(
-            "Snow.draw", "billboard =", "Read once per frame",
-            "The camera is the same for all the flakes, so one matrix is enough. "
-            "Reading from the graphics card is slow, so it stays outside the loop."),
+            "Snow.draw", "vertices =", "Read once per frame",
+            "The camera is the same for all the flakes, so its directions are read once. "
+            "Reading from the graphics card is slow."),
         Explanation(
-            "Snow.draw", "glMultMatrixf", "glMultMatrixf(matrix)",
-            "Adds our own matrix to the moves, just as glRotatef adds a turn. Here it undoes the turn of the camera."),
+            "Snow.draw", "glVertexPointer", "glVertexPointer(size, type, stride, array)",
+            "Tells OpenGL where the vertices are: three floats for each, one after another."),
         Explanation(
-            "Snow.draw", "glScalef", "glScalef(x, y, z)",
-            "Makes everything drawn next bigger or smaller. Each flake gets its own size."),
-        Explanation(
-            "Snow.draw", "glRotatef", "Spinning",
-            "Turns the flake around z. After the billboard z points at you, "
-            "so the flake spins like a wheel seen from the front."),
-        Explanation(
-            "Snow.draw", "glCallList", "The same flake again",
-            "One recording, drawn once for every flake. Only the moves before it are different."),
+            "Snow.draw", "glDrawArrays", "All the flakes at once",
+            "Draws every line of every flake with one call. "
+            "Calling OpenGL for each flake separately would be much slower."),
     ],
 }

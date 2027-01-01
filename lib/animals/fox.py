@@ -4,6 +4,7 @@ import os
 import numpy
 from OpenGL.GL import *
 
+from lib.modelling.mesh_buffer import draw_mesh
 from lib.modelling.mesh_list import compile_mesh
 from lib.modelling.piece_model import PieceModel
 from lib.people.joint_transform import chain, gl_matrix, rotation_x, rotation_y, scaling, transform_point, translation
@@ -169,6 +170,6 @@ class Fox:
         for part_name, bone in self.skeleton().items():
             glPushMatrix()
             glMultMatrixf(gl_matrix(bone))
-            glCallList(self.part_lists[part_name])
+            draw_mesh(self.part_lists[part_name])
             glPopMatrix()
         glPopMatrix()

@@ -3,6 +3,7 @@ from OpenGL.GL import *
 from OpenGL.GLU import *
 
 from lib.display_list import new_display_list
+from lib.modelling.mesh_buffer import draw_mesh
 
 
 class Snowman:
@@ -129,5 +130,5 @@ class Snowman:
         glRotatef(self.facing, 0.0, 1.0, 0.0)
         if self.display_list is None:
             self.display_list = self._compile()
-        glCallList(self.display_list)
+        draw_mesh(self.display_list)
         glPopMatrix()

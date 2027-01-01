@@ -9,8 +9,9 @@ def identity():
 
 
 def multiply(first, second):
-    return tuple(tuple(sum(first[row][k] * second[k][column] for k in range(4)) for column in range(4))
-                 for row in range(4))
+    (a0, a1, a2, a3), (b0, b1, b2, b3), (c0, c1, c2, c3), (d0, d1, d2, d3) = second
+    return tuple([(x * a0 + y * b0 + z * c0 + w * d0, x * a1 + y * b1 + z * c1 + w * d1,
+                   x * a2 + y * b2 + z * c2 + w * d2, x * a3 + y * b3 + z * c3 + w * d3) for x, y, z, w in first])
 
 
 def chain(*matrices):

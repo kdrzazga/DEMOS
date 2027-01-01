@@ -5,6 +5,7 @@ import numpy
 from OpenGL.GL import *
 
 from lib.animals.shark import hermite_profile
+from lib.modelling.mesh_buffer import draw_mesh
 from lib.modelling.mesh_list import compile_mesh, merge_pieces
 
 SIDE_SIGNS = {"left": 1.0, "right": -1.0}
@@ -165,7 +166,7 @@ class Penguin:
             glPushMatrix()
             glTranslatef(side_sign * self.foot_spacing, self.foot_rest_height
                          + self.pose.foot_lift[side] * self.highest_foot_lift, self.foot_forward)
-            glCallList(self.part_lists["foot"])
+            draw_mesh(self.part_lists["foot"])
             glPopMatrix()
 
     def _draw_flippers(self):
@@ -173,7 +174,7 @@ class Penguin:
             glPushMatrix()
             glTranslatef(*self.shoulder_position(side))
             glRotatef(side_sign * (self.flipper_rest_spread + self.pose.flipper_raise[side]), 0.0, 0.0, 1.0)
-            glCallList(self.part_lists[side + "_flipper"])
+            draw_mesh(self.part_lists[side + "_flipper"])
             glPopMatrix()
 
     def _draw_head_part(self):
@@ -181,14 +182,14 @@ class Penguin:
         glTranslatef(0.0, self.head_center_y, self.head_forward)
         glRotatef(self.pose.head_turn, 0.0, 1.0, 0.0)
         glRotatef(self.pose.head_nod, 1.0, 0.0, 0.0)
-        glCallList(self.part_lists["head"])
+        draw_mesh(self.part_lists["head"])
         if self.santa_hat:
-            glCallList(self.part_lists["santa_hat"])
+            draw_mesh(self.part_lists["santa_hat"])
         hinge = [float(place) * self.height for place in self.model_beak_base]
         glTranslatef(*hinge)
         glRotatef(self.pose.beak_open * self.widest_beak_angle, 1.0, 0.0, 0.0)
         glTranslatef(*(-place for place in hinge))
-        glCallList(self.part_lists["jaw"])
+        draw_mesh(self.part_lists["jaw"])
         glPopMatrix()
 
     def draw(self):
@@ -200,7 +201,7 @@ class Penguin:
         self._draw_feet()
         glRotatef(self.pose.waddle, 0.0, 0.0, 1.0)
         glRotatef(self.pose.lean, 1.0, 0.0, 0.0)
-        glCallList(self.part_lists["body"])
+        draw_mesh(self.part_lists["body"])
         self._draw_flippers()
         self._draw_head_part()
         glPopMatrix()

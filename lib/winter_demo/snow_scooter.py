@@ -2,6 +2,7 @@ import os
 
 from OpenGL.GL import *
 
+from lib.modelling.mesh_buffer import draw_mesh
 from lib.modelling.mesh_list import compile_mesh
 from lib.modelling.piece_model import PieceModel
 
@@ -57,11 +58,11 @@ class SnowScooter:
         glTranslatef(0.0, 0.365, 0.0)
         glRotatef(self.track_tilt, 1.0, 0.0, 0.0)
         glTranslatef(0.0, -0.365, 0.0)
-        glCallList(self.models.track)
-        glCallList(self.models.treads[self.tread_phase()])
+        draw_mesh(self.models.track)
+        draw_mesh(self.models.treads[self.tread_phase()])
         glPopMatrix()
 
     def draw(self):
-        glCallList(self.body)
+        draw_mesh(self.body)
         for x, z in self.track_spots:
             self._draw_track(x, z, self.front_droop if z > 0.0 else self.rear_droop)

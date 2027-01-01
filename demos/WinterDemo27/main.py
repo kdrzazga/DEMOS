@@ -2,12 +2,17 @@ import math
 import os
 import sys
 import pygame
+import OpenGL
+
+OpenGL.ERROR_CHECKING = False
+
 from OpenGL.GL import *
 from OpenGL.GLU import *
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
 
 from lib import Globals
+from lib.modelling.mesh_buffer import mesh_storage
 from lib.pygame_demo import PygameDemo
 from lib.winter_demo.gingerbread_hut import GingerbreadHut
 from lib.winter_demo.land import Land
@@ -56,6 +61,7 @@ class WinterDemo27(PygameDemo):
                          windowed=windowed, triggered=triggered)
 
     def setup(self):
+        mesh_storage.in_buffers = True
         self.sky_color = (0.66, 0.76, 0.86)
         self.sun_diffuse = (1.0, 0.98, 0.92)
         self.sun_ambient = (0.35, 0.40, 0.48)

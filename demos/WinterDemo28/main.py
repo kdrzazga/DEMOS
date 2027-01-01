@@ -6,6 +6,10 @@ import pygame
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")))
 
+import OpenGL
+
+OpenGL.ERROR_CHECKING = False
+
 from OpenGL.GL import *
 from OpenGL.GLU import gluLookAt, gluPerspective
 
@@ -15,6 +19,7 @@ from demos.WinterDemo28.fox_scenes import FoxScenes
 from demos.WinterDemo28.huge_christmas_tree import HugeChristmasTree
 from demos.WinterDemo28.ride_camera import RideCamera
 from demos.WinterDemo28.roadside_forest import RoadsideForest
+from lib.modelling.mesh_buffer import mesh_storage
 from lib.pygame_demo import PygameDemo
 from lib.winter_demo.breakaway_ride import BreakawayRide
 from lib.winter_demo.demo_music import DemoMusic
@@ -43,6 +48,7 @@ class WinterDemo28(PygameDemo):
                          windowed=windowed, triggered=triggered)
 
     def setup(self):
+        mesh_storage.in_buffers = True
         self.sky_color = (0.50, 0.76, 0.98)
         self.sun_diffuse = (1.0, 0.98, 0.92)
         self.sun_ambient = (0.35, 0.40, 0.48)
@@ -66,8 +72,8 @@ class WinterDemo28(PygameDemo):
         self.closing_place = (60.0, 12.0)
         self.music_length = 134.0
         self.music_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "resources", "Xmas_Funs.mp3")
-        self.lap_keys = {pygame.K_1: 1, pygame.K_2: 2, pygame.K_3: 3, pygame.K_4: 4,
-                         pygame.K_KP1: 1, pygame.K_KP2: 2, pygame.K_KP3: 3, pygame.K_KP4: 4}
+        self.lap_keys = {pygame.K_1: 1, pygame.K_2: 2, pygame.K_3: 3, pygame.K_4: 4, pygame.K_5: 5,
+                         pygame.K_KP1: 1, pygame.K_KP2: 2, pygame.K_KP3: 3, pygame.K_KP4: 4, pygame.K_KP5: 5}
         self.requested_lap = None
         self.fast_forward_step = 1.0 / 30.0
         self._init_gl()
@@ -190,7 +196,7 @@ class WinterDemo28(PygameDemo):
         delta_seconds = min(self.longest_frame, self.clock.get_time() / 1000.0)
         self._advance(delta_seconds)
         if self._count_laps():
-            self.log_frame("Lap %d " % self.laps_done)
+            self.log_frame("Lap %d - done " % self.laps_done)
         self.music.update(delta_seconds)
         self._draw()
         if self.music.finished():

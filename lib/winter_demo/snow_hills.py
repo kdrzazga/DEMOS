@@ -3,6 +3,7 @@ import math
 import numpy
 from OpenGL.GL import *
 
+from lib.modelling.mesh_buffer import draw_mesh
 from lib.modelling.mesh_list import compile_mesh
 from lib.array_easing import ease
 
@@ -130,4 +131,4 @@ class SnowHills:
 
     def draw(self):
         for display_list in self.display_lists:
-            glCallList(display_list)
+            draw_mesh(display_list)

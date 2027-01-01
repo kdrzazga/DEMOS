@@ -5,6 +5,7 @@ import random
 import numpy
 from OpenGL.GL import *
 
+from lib.modelling.mesh_buffer import draw_mesh
 from lib.modelling.mesh_list import compile_mesh, compile_textured_mesh, create_repeating_texture, merge_pieces
 from lib.people.bending_coat import BendingCoat
 from lib.people.child_pose import SIDE_SIGNS, standing_pose
@@ -226,6 +227,6 @@ class Child:
             glPushMatrix()
             glMultMatrixf(gl_matrix(bone))
             for display_list in self._bone_lists(part_name):
-                glCallList(display_list)
+                draw_mesh(display_list)
             glPopMatrix()
         glPopMatrix()

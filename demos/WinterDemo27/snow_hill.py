@@ -4,6 +4,7 @@ import random
 import numpy
 from OpenGL.GL import *
 
+from lib.modelling.mesh_buffer import draw_mesh
 from lib.modelling.mesh_list import compile_mesh
 from lib.winter_demo.vector_math import ease
 
@@ -80,4 +81,4 @@ class SnowHill:
                             numpy.array(indices, dtype=numpy.uint32))
 
     def draw(self):
-        glCallList(self.display_list)
+        draw_mesh(self.display_list)

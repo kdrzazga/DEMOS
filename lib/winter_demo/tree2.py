@@ -4,7 +4,8 @@ import random
 import numpy
 from OpenGL.GL import *
 
-from lib.display_list import compile_display_list
+from lib.modelling.mesh_buffer import draw_mesh
+from lib.modelling.mesh_list import compile_mesh
 
 
 class Tree2Models:
@@ -34,17 +35,7 @@ class Tree2Models:
         positions = numpy.ascontiguousarray(vertices[:, self.position_offset:self.normal_offset])
         normals = numpy.ascontiguousarray(vertices[:, self.normal_offset:self.color_offset])
         colors = numpy.ascontiguousarray(vertices[:, self.color_offset:])
-        glEnableClientState(GL_VERTEX_ARRAY)
-        glEnableClientState(GL_NORMAL_ARRAY)
-        glEnableClientState(GL_COLOR_ARRAY)
-        glVertexPointer(3, GL_FLOAT, 0, positions)
-        glNormalPointer(GL_FLOAT, 0, normals)
-        glColorPointer(3, GL_FLOAT, 0, colors)
-        display_list = compile_display_list(glDrawElements, GL_TRIANGLES, len(indices), GL_UNSIGNED_INT, indices)
-        glDisableClientState(GL_COLOR_ARRAY)
-        glDisableClientState(GL_NORMAL_ARRAY)
-        glDisableClientState(GL_VERTEX_ARRAY)
-        return display_list
+        return compile_mesh(positions, normals, colors, indices)
 
 
 class Tree2:
@@ -67,5 +58,5 @@ class Tree2:
         glTranslatef(self.x, self.ground_height, self.z)
         glRotatef(self.facing, 0.0, 1.0, 0.0)
         glScalef(self.width_scale, self.height_scale, self.width_scale)
-        glCallList(self.light_display_list if light else self.display_list)
+        draw_mesh(self.light_display_list if light else self.display_list)
         glPopMatrix()

@@ -2,6 +2,7 @@
 # Switch CWD to the one-file extraction dir (sys._MEIPASS) so the demos'
 # CWD-relative asset loads resolve to the bundled copies. __file__-relative
 # lookups already point inside the same dir, so every style then agrees.
+# PyOpenGL asks the driver for errors after every call; the exe skips that.
 import os
 import sys
 
@@ -12,3 +13,5 @@ if getattr(sys, "frozen", False):
             os.chdir(_meipass)
         except OSError:
             pass
+    import OpenGL
+    OpenGL.ERROR_CHECKING = False

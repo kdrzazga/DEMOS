@@ -20,7 +20,7 @@ class SledParty:
         self.leave_sled_time = 1.0
         self.climb_time = 10.5
         self.board_time = 1.0
-        self.seat_offsets = (0.56, 0.0, -0.56)
+        self.seat_offsets = (0.34, -0.34)
         self.sitting_lift = 0.05
         self.rope_length = 1.6
         self.walking_gap = 1.0

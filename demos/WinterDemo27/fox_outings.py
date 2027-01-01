@@ -1,16 +1,21 @@
 import math
 
-from lib.animals.fox import Fox, trotting_pose
+from lib.animals.fox import Fox
+from lib.animals.fox_cub import FoxCub
 from lib.animals.paw_prints import PawPrints
+from lib.winter_demo.caption_visit import CaptionVisit
+from lib.winter_demo.running_fox import CubDash, RunningFox
 
 
 class FoxRoute:
-    def __init__(self, waypoints, start_time, speed, stride_length, stride_reach, glance_width=0.0):
+    def __init__(self, waypoints, start_time, speed, stride_length, stride_reach, glance_width=0.0,
+                 with_cub=True):
         self.start_time = start_time
         self.speed = speed
         self.stride_length = stride_length
         self.stride_reach = stride_reach
         self.glance_width = glance_width
+        self.with_cub = with_cub
         self.samples_per_leg = 24
         self.heading_reach = 0.4
         self.points = self._smooth(waypoints)
@@ -51,19 +56,17 @@ class FoxOutings:
         self.path = path
         self.land = land
         self.hut = hut
-        self.watching_distance = 16.0
-        self.widest_head_turn = 80.0
-        self.widest_look_up = 10.0
-        self.head_turn_speed = 150.0
-        self.glance_period = 5.0
         self.run_delay = 1.3
         self.run_speed = 7.5
-        self.head_turn = 0.0
-        self.fox = Fox(0.0, 0.0, 0.0, size=1.2)
-        self.paw_prints = PawPrints(self._ground_height, size=1.3)
+        self.mother = RunningFox(Fox(0.0, 0.0, 0.0, size=1.2), PawPrints(self._ground_height, size=1.3))
+        self.cub = RunningFox(FoxCub(0.0, 0.0, 0.0, size=0.7),
+                              PawPrints(self._ground_height, size=1.1, largest_count=900),
+                              stride_share=0.62, aside=0.45, behind=0.35, glance_delay=1.7,
+                              dash=CubDash(start_time=24.1, lead=6.7, dash_time=1.6))
+        self.foxes = (self.mother, self.cub)
+        self.caption_visit = None
         self.routes = [self._across_path(), self._past_hut()]
         self.route = None
-        self.steps_taken = 0
 
     def _across_path(self):
         lane_before_meadow = 12.0
@@ -94,7 +97,11 @@ class FoxOutings:
             waypoints.append((clearing_spot[0] + math.sin(angle) * radius, clearing_spot[1] + math.cos(angle) * radius))
         waypoints += [(clearing_spot[0] + aside, clearing_spot[1] + ahead) for aside, ahead in deeper_into_wood]
         self.routes.append(FoxRoute(waypoints, fly_by_start + self.run_delay, self.run_speed,
-                                    stride_length=1.8, stride_reach=1.7))
+                                    stride_length=1.8, stride_reach=1.7, with_cub=False))
+
+    def visit_caption(self, caption, start_time):
+        edge = (caption.row_right(0), caption.row_baseline(0) - 0.35)
+        self.caption_visit = CaptionVisit(self.mother, self.cub, edge, 0.0, 1.0, start_time, self._ground_height)
 
     def _ground_height(self, x, z):
         offset = [place - end for place, end in zip((x, z), self.path.spot(0.0))]
@@ -104,43 +111,32 @@ class FoxOutings:
             return height
         return height + self.path.height_across(sum(part * across for part, across in zip(offset, self.path.side)))
 
-    def _head_turn_to(self, eye, elapsed):
-        offset_x, offset_z = eye[0] - self.fox.x, eye[2] - self.fox.z
-        if math.hypot(offset_x, offset_z) > self.watching_distance:
-            return self.route.glance_width * math.sin(math.tau * elapsed / self.glance_period)
-        turn = math.degrees(math.atan2(offset_x, offset_z)) - self.fox.facing
-        turn = (turn + 180.0) % 360.0 - 180.0
-        return max(-self.widest_head_turn, min(self.widest_head_turn, turn))
-
-    def _leave_prints(self, stride_phase):
-        steps = math.floor((stride_phase - math.pi / 2.0) / math.pi)
-        if steps > self.steps_taken:
-            self.steps_taken = steps
-            landing_side = "left" if steps % 2 == 0 else "right"
-            for x, z in self.fox.landing_paws(landing_side):
-                self.paw_prints.add(x, z, self.fox.facing)
-
-    def update(self, elapsed, eye, dt):
+    def _follow_route(self, elapsed, eye, dt):
         route = next((route for route in self.routes if 0.0 <= route.travelled(elapsed) <= route.length), None)
         if route is not self.route:
-            self.route, self.head_turn, self.steps_taken = route, 0.0, -1
+            self.route = route
+            if route is not None:
+                for running_fox in self.foxes:
+                    running_fox.set_out(route, eye)
         if route is None:
             return
-        travelled = route.travelled(elapsed)
-        self.fox.x, self.fox.z = route.spot(travelled)
-        self.fox.y = self._ground_height(self.fox.x, self.fox.z)
-        self.fox.facing = route.facing(travelled)
-        largest_change = self.head_turn_speed * dt
-        change = self._head_turn_to(eye, elapsed) - self.head_turn
-        self.head_turn += max(-largest_change, min(largest_change, change))
-        stride_phase = math.tau * travelled / route.stride_length
-        self.fox.pose = trotting_pose(stride_phase, route.stride_reach)
-        self.fox.pose.head_turn = self.head_turn
-        self.fox.pose.head_nod -= self.widest_look_up * abs(self.head_turn) / self.widest_head_turn
-        self.fox.stand_on_paws()
-        self._leave_prints(stride_phase)
+        self.mother.run(route, elapsed, eye, dt, self._ground_height)
+        if route.with_cub:
+            self.cub.run(route, elapsed, eye, dt, self._ground_height, self.mother.fox)
+
+    def update(self, elapsed, eye, dt):
+        for running_fox in self.foxes:
+            running_fox.outside = False
+        self._follow_route(elapsed, eye, dt)
+        if self.caption_visit is not None:
+            self.caption_visit.update(elapsed, dt)
+
+    def warm_up(self):
+        for running_fox in self.foxes:
+            running_fox.fox.draw()
 
     def draw(self, view_cone):
-        self.paw_prints.draw()
-        if self.route is not None and view_cone.touches((self.fox.x, self.fox.y + 0.4, self.fox.z), 1.2):
-            self.fox.draw()
+        for running_fox in self.foxes:
+            running_fox.paw_prints.draw()
+        for running_fox in self.foxes:
+            running_fox.draw(view_cone)

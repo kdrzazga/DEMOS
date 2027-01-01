@@ -2,6 +2,7 @@ import os
 
 from OpenGL.GL import *
 
+from lib.modelling.mesh_buffer import draw_mesh
 from lib.modelling.mesh_list import compile_mesh
 from lib.modelling.piece_model import PieceModel
 
@@ -15,4 +16,4 @@ class WoodenSled:
         self.display_list = compile_mesh(*PieceModel(model_path).part("sled", self.colors))
 
     def draw(self):
-        glCallList(self.display_list)
+        draw_mesh(self.display_list)

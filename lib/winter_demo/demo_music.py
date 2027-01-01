@@ -8,6 +8,7 @@ class DemoMusic:
     def __init__(self, path, volume=1.0):
         self.fade_time = 2.0
         self.start_grace = 1.0
+        self.started_at = 0.0
         self.elapsed = 0.0
         self.end = None
         self.started = False
@@ -22,11 +23,14 @@ class DemoMusic:
         except pygame.error:
             return False
 
-    def start(self):
+    def start(self, from_second=0.0):
+        self.started_at = from_second
+        self.elapsed = from_second
+        self.end = None
         if not self.loaded:
             return
         try:
-            pygame.mixer.music.play()
+            pygame.mixer.music.play(start=from_second)
             self.started = True
         except pygame.error:
             pass
@@ -39,7 +43,7 @@ class DemoMusic:
 
     def update(self, delta_seconds):
         self.elapsed += delta_seconds
-        if self.started and self.end is None and self.elapsed > self.start_grace and not self._playing():
+        if self.started and self.end is None and self.elapsed > self.started_at + self.start_grace and not self._playing():
             self.end = self.elapsed
 
     def darkness(self):

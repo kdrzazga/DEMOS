@@ -3,6 +3,7 @@ import os
 import numpy
 from OpenGL.GL import *
 
+from lib.modelling.mesh_buffer import draw_mesh
 from lib.modelling.mesh_list import compile_mesh, merge_pieces
 
 
@@ -73,6 +74,6 @@ class Sweet:
         glRotatef(self.pitch, 1.0, 0.0, 0.0)
         glRotatef(self.roll, 0.0, 0.0, 1.0)
         glScalef(self.size, self.size, self.size)
-        glCallList(self.light_list if self.lightweight and self.has_light_model else self.display_list)
+        draw_mesh(self.light_list if self.lightweight and self.has_light_model else self.display_list)
         self._draw_details()
         glPopMatrix()

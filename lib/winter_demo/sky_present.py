@@ -5,6 +5,7 @@ import random
 from OpenGL.GL import *
 from OpenGL.GLU import *
 
+from lib.modelling.mesh_buffer import draw_mesh
 from lib.modelling.mesh_list import compile_mesh
 from lib.modelling.piece_model import PieceModel
 from lib.people.snowball import SnowSplash
@@ -137,7 +138,7 @@ class SkyPresent:
         glTranslatef(0.0, self.lid_height * 0.5, 0.0)
         glScalef(self.bow_scale, self.bow_scale, self.bow_scale)
         glTranslatef(0.0, -self.lid_height * 0.5, 0.0)
-        glCallList(self.bow_list)
+        draw_mesh(self.bow_list)
         glPopMatrix()
 
     def _place_flying_lid(self):
@@ -160,22 +161,22 @@ class SkyPresent:
         wobble = self.wobble_angle * (1.0 - progress) * math.sin(self.wobble_speed * self.flying_for)
         glRotatef(wobble, 1.0, 0.0, 0.0)
         glScalef(self.size, self.size, self.size)
-        glCallList(self.box_list)
+        draw_mesh(self.box_list)
         if self.ribbon_wrapped:
-            glCallList(self.box_ribbon_list)
+            draw_mesh(self.box_ribbon_list)
         if not self.opened():
             glTranslatef(0.0, (self.box_height - self.lid_height) * 0.5, 0.0)
             if self.rattling:
                 glRotatef(self.rattle_angle * math.sin(self.rattle_speed * self.idle_time), 0.0, 0.0, 1.0)
-            glCallList(self.lid_list)
+            draw_mesh(self.lid_list)
             if self.ribbon_wrapped:
-                glCallList(self.lid_ribbon_list)
+                draw_mesh(self.lid_ribbon_list)
             self._draw_bow()
         glPopMatrix()
         if self.opened():
             glPushMatrix()
             self._place_flying_lid()
-            glCallList(self.lid_list)
+            draw_mesh(self.lid_list)
             glPopMatrix()
 
     def _trail_alpha(self, born):

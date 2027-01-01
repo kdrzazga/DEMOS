@@ -2,6 +2,7 @@ import os
 
 from OpenGL.GL import *
 
+from lib.modelling.mesh_buffer import draw_mesh
 from lib.modelling.mesh_list import compile_mesh
 from lib.modelling.piece_model import PieceModel
 
@@ -27,5 +28,5 @@ class GingerbreadHut:
         glTranslatef(self.x, self.ground_height, self.z)
         glRotatef(self.facing, 0.0, 1.0, 0.0)
         glScalef(self.size, self.size, self.size)
-        glCallList(self.display_list)
+        draw_mesh(self.display_list)
         glPopMatrix()

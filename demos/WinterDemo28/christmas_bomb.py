@@ -7,6 +7,7 @@ from demos.WinterDemo28.bomb_decoration import BombDecoration
 from demos.WinterDemo28.bomb_shapes import FittingsShape, GlassShape
 from demos.WinterDemo28.glass_shader import GlassShader
 from demos.WinterDemo28.surroundings_mirror import SurroundingsMirror
+from lib.modelling.mesh_buffer import MeshBuffer, draw_mesh, mesh_storage
 from lib.modelling.mesh_list import create_repeating_texture
 from lib.display_list import compile_display_list
 
@@ -25,6 +26,8 @@ class ChristmasBombModels:
         self.hook_list = self._compile(*fittings_shape.hook_mesh())
 
     def _compile(self, positions, normals, map_points, indices):
+        if mesh_storage.in_buffers:
+            return MeshBuffer(positions, normals, texture_coordinates=map_points, indices=indices)
         glEnableClientState(GL_VERTEX_ARRAY)
         glEnableClientState(GL_NORMAL_ARRAY)
         glEnableClientState(GL_TEXTURE_COORD_ARRAY)
@@ -85,9 +88,9 @@ class ChristmasBomb:
         glRotatef(self._wave(self.lean_angle, self.lean_speed), 0.0, 0.0, 1.0)
         glRotatef(self._wave(self.twist_angle, self.twist_speed), 0.0, 1.0, 0.0)
         glTranslatef(0.0, -self.models.loop_top, 0.0)
-        glCallList(self.models.cap_list)
+        draw_mesh(self.models.cap_list)
         self.models.shader.set_bare_metal(False)
-        glCallList(self.models.reflected_glass_list if in_mirror else self.models.glass_list)
+        draw_mesh(self.models.reflected_glass_list if in_mirror else self.models.glass_list)
 
     def draw(self, in_mirror=False):
         shader = self.models.shader
@@ -105,7 +108,7 @@ class ChristmasBomb:
         glScalef(self.radius, self.radius, self.radius)
         glRotatef(self._wave(self.swing_angle, self.swing_speed), 1.0, 0.0, 0.0)
         glTranslatef(0.0, -self.models.hang_height, 0.0)
-        glCallList(self.models.hook_list)
+        draw_mesh(self.models.hook_list)
         self._draw_hanging_parts(in_mirror)
         glPopMatrix()
         self._bind_textures(0, 0)

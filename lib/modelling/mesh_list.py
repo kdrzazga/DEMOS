@@ -3,6 +3,7 @@ from OpenGL.GL import *
 from OpenGL.GLU import gluBuild2DMipmaps
 
 from lib.display_list import compile_display_list, new_display_list
+from lib.modelling.mesh_buffer import MeshBuffer, mesh_storage
 from lib.texture import create_texture
 
 
@@ -24,6 +25,8 @@ def create_repeating_texture(pixels):
 
 
 def compile_textured_mesh(positions, normals, colors, texture_coordinates, texture):
+    if mesh_storage.in_buffers:
+        return MeshBuffer(positions, normals, colors, texture_coordinates, texture=texture)
     glEnableClientState(GL_VERTEX_ARRAY)
     glEnableClientState(GL_NORMAL_ARRAY)
     glEnableClientState(GL_COLOR_ARRAY)
@@ -47,6 +50,8 @@ def compile_textured_mesh(positions, normals, colors, texture_coordinates, textu
 
 
 def compile_mesh(positions, normals, colors, indices):
+    if mesh_storage.in_buffers:
+        return MeshBuffer(positions, normals, colors, indices=indices)
     glEnableClientState(GL_VERTEX_ARRAY)
     glEnableClientState(GL_NORMAL_ARRAY)
     glEnableClientState(GL_COLOR_ARRAY)

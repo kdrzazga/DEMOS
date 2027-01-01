@@ -2,16 +2,24 @@ import math
 import os
 import sys
 
+import pygame
+
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")))
+
+import OpenGL
+
+OpenGL.ERROR_CHECKING = False
 
 from OpenGL.GL import *
 from OpenGL.GLU import gluLookAt, gluPerspective
 
 from demos.WinterDemo28.bomb_visit import BombVisit
 from demos.WinterDemo28.closing_scene import ClosingScene
+from demos.WinterDemo28.fox_scenes import FoxScenes
 from demos.WinterDemo28.huge_christmas_tree import HugeChristmasTree
 from demos.WinterDemo28.ride_camera import RideCamera
 from demos.WinterDemo28.roadside_forest import RoadsideForest
+from lib.modelling.mesh_buffer import mesh_storage
 from lib.pygame_demo import PygameDemo
 from lib.winter_demo.breakaway_ride import BreakawayRide
 from lib.winter_demo.demo_music import DemoMusic
@@ -40,6 +48,7 @@ class WinterDemo28(PygameDemo):
                          windowed=windowed, triggered=triggered)
 
     def setup(self):
+        mesh_storage.in_buffers = True
         self.sky_color = (0.50, 0.76, 0.98)
         self.sun_diffuse = (1.0, 0.98, 0.92)
         self.sun_ambient = (0.35, 0.40, 0.48)
@@ -63,6 +72,10 @@ class WinterDemo28(PygameDemo):
         self.closing_place = (60.0, 12.0)
         self.music_length = 134.0
         self.music_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "resources", "Xmas_Funs.mp3")
+        self.lap_keys = {pygame.K_1: 1, pygame.K_2: 2, pygame.K_3: 3, pygame.K_4: 4, pygame.K_5: 5,
+                         pygame.K_KP1: 1, pygame.K_KP2: 2, pygame.K_KP3: 3, pygame.K_KP4: 4, pygame.K_KP5: 5}
+        self.requested_lap = None
+        self.fast_forward_step = 1.0 / 30.0
         self._init_gl()
         self.music = DemoMusic(self.music_path)
         self._build_scenery()
@@ -77,6 +90,7 @@ class WinterDemo28(PygameDemo):
         self.penguins.warm_up()
         self.fans.warm_up()
         self.closing_scene.warm_up()
+        self.fox_scenes.warm_up()
         for ride in self.rides:
             ride.draw()
 
@@ -95,6 +109,7 @@ class WinterDemo28(PygameDemo):
         glFogf(GL_FOG_END, self.fog_end)
 
     def _build_scenery(self):
+        self.elapsed = 0.0
         self.course = LoopCourse()
         self.jump_hills = [JumpHill(self.course, share * self.course.length, self.lanes[lane])
                            for share, lane in self.jump_places]
@@ -120,6 +135,7 @@ class WinterDemo28(PygameDemo):
         self.present_glance = PresentGlance(self.ribbon_opener)
         self.camera = RideCamera(self.course, self.hills, self.rides, self.jump_hills, self.santa,
                                  self.christmas_tree)
+        self.fox_scenes = FoxScenes(self.course, self.hills, self.rides, self.igloo, self.closing_scene)
         self.bomb_visit = BombVisit(self.course, self.hills, self.rides, self.christmas_tree, self.huge_tree_place[0])
 
     def _create_tracks(self, rider):
@@ -155,10 +171,32 @@ class WinterDemo28(PygameDemo):
                                    self.head_starts[index], own_hills, phase=index * 2.1))
         return rides
 
+    def handle_event(self, event):
+        if event.type == pygame.KEYDOWN and event.key in self.lap_keys:
+            self.trigger()
+            self.requested_lap = self.lap_keys[event.key]
+
+    def _jump_to_lap(self, lap):
+        self.requested_lap = None
+        if self.elapsed > 0.0 and self.laps_done >= lap - 1:
+            self._build_scenery()
+            self.warm_up()
+        while self.laps_done < lap - 1:
+            self._advance(self.fast_forward_step)
+            self._count_laps()
+        self.music.start(self.elapsed)
+        self.skip_to(self.elapsed, round(self.elapsed * self.fps))
+        self.log_frame("Jumped to lap %d " % lap)
+        self.clock.tick()
+        self.clock.tick()
+
     def step(self):
+        if self.requested_lap is not None:
+            self._jump_to_lap(self.requested_lap)
         delta_seconds = min(self.longest_frame, self.clock.get_time() / 1000.0)
         self._advance(delta_seconds)
-        self._count_laps()
+        if self._count_laps():
+            self.log_frame("Lap %d - done " % self.laps_done)
         self.music.update(delta_seconds)
         self._draw()
         if self.music.finished():
@@ -177,13 +215,15 @@ class WinterDemo28(PygameDemo):
 
     def _count_laps(self):
         laps = int((self.lap_rider.distance - self.lap_start) / self.course.length)
-        if laps > self.laps_done:
-            self.laps_done = laps
-            self.log_frame("Lap %d " % laps)
-            if laps + 1 >= self.snowing_lap:
-                self.snowfall.start()
+        if laps <= self.laps_done:
+            return False
+        self.laps_done = laps
+        if laps + 1 >= self.snowing_lap:
+            self.snowfall.start()
+        return True
 
     def _advance(self, delta_seconds):
+        self.elapsed += delta_seconds
         for ride, tracks in zip(self.rides, self.tracks):
             ride.update(delta_seconds)
             tracks.update()
@@ -196,6 +236,9 @@ class WinterDemo28(PygameDemo):
         self.ribbon_opener.update(delta_seconds)
         self.igloo.update(delta_seconds)
         self.christmas_tree.update(delta_seconds)
+        self.fox_scenes.update(self.elapsed, delta_seconds)
+        if self.fox_scenes.chase_coming(self.elapsed):
+            self.camera.watch_fox()
         self.camera.update(delta_seconds)
         self.present_glance.turn(self.camera)
         self.bomb_visit.update(delta_seconds, self.camera)
@@ -237,6 +280,7 @@ class WinterDemo28(PygameDemo):
         self.penguins.draw()
         self.ribbon_opener.draw()
         self.igloo.draw(view_cone)
+        self.fox_scenes.draw(view_cone)
         self.closing_scene.draw()
         self.spray.draw(eye, target)
         self.snowfall.draw(eye, target)

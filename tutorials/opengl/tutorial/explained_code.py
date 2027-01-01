@@ -1,5 +1,6 @@
 import ast
-from dataclasses import dataclass
+import copy
+from dataclasses import dataclass, replace
 
 
 @dataclass(frozen=True)
@@ -34,6 +35,7 @@ class ExplainedLines:
 
 class ExplainedCode:
     def __init__(self, source_text, explanations, skip_missing=False):
+        self.explanations = explanations
         self.source_lines = source_text.splitlines()
         self.module = ast.parse(source_text)
         self.text_lines = self.find_text_lines()
@@ -47,6 +49,21 @@ class ExplainedCode:
                     raise
                 self.missing.append(str(error))
         self.regions.sort(key=lambda region: region.line_count)
+
+    def after_edit(self, source_text, line_change):
+        try:
+            return ExplainedCode(source_text, self.explanations, skip_missing=True)
+        except (SyntaxError, ValueError):
+            return self.shifted(line_change)
+
+    def shifted(self, line_change):
+        shifted_code = copy.copy(self)
+        shifted_code.text_lines = {line_change.shifted(line_number) for line_number in self.text_lines}
+        shifted_code.regions = [
+            replace(region, first_line=line_change.shifted(region.first_line),
+                    last_line=line_change.shifted(region.last_line))
+            for region in self.regions]
+        return shifted_code
 
     def find_text_lines(self):
         text_lines = set()

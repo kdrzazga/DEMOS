@@ -4,7 +4,7 @@ from pathlib import Path
 from tutorial.explained_code import ExplainedCode
 
 
-@dataclass(frozen=True)
+@dataclass
 class CodePage:
     label: str
     source_text: str
@@ -23,6 +23,9 @@ class CodePageLoader:
         self.tutorial_directory = Path(tutorial_directory)
         self.demos_directory = Path(demos_directory)
         self.explanations = explanations
+
+    def snippet_text(self, lesson):
+        return (self.tutorial_directory / "snippets" / lesson.snippet_name).read_text(encoding="utf-8")
 
     def pages_of(self, lesson):
         snippet = self.load(self.tutorial_directory, f"snippets/{lesson.snippet_name}",

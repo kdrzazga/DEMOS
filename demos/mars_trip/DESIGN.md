@@ -130,17 +130,19 @@ One model per place, built after the pictures in `resources`. No picture is used
 | 1 | `terra_sirenum` | big crater with dark dust, its neighbours, rugged ground |
 | 2 | `chryse_planitia` | fresh crater, dune channel, rocks, Pathfinder lander, Sojourner rover beside the rock Yogi |
 | 3 | `ares_vallis` | main valley with streamlined islands, side valley, craters, field of small hills |
-| 4 | `gusev` | flat crater with a dark streak, the valley that runs into it, craters, a volcano in the corner |
+| 4 | `gusev` | flat crater with Spirit, a dark streak, the valley that runs into it, craters, a volcano in the corner |
 | 5 | `meridiani` | pale crater with a dark floor, layered hills, ring crater, Opportunity with a rock |
-| 6 | `gale` | crater with Mount Sharp in the middle and dark sand around it |
+| 6 | `gale` | crater with Mount Sharp in the middle, dark sand around it, Curiosity with rocks at the foot of the mountain |
 | 7 | `jezero` | crater with two river valleys and a delta, Jezero Mons, Perseverance, Ingenuity, pale flat rocks |
 | 8 | `utopia` | raised crater, bright crescent dunes, rippled crater, Zhurong and its lander with ramps |
 
+- Spirit landed in Gusev in 2004, Curiosity in Gale in 2012. Spirit uses the Opportunity model, because the two were twins.
+  Curiosity shares its body with Perseverance; its wheels, arm and antenna follow the three `curiosity` pictures.
 - Sizes inside a model are not to scale: the lander stands next to a crater many times its size.
 - The Pathfinder landed in Ares Vallis. It is in model 2 because the picture numbered 2 shows it.
 - All colours are in `globals.py`, class `Constants`. After changing one, run `build_models.py -- --replace` and then
   `export_models.py` in Blender. `SKY`, `SUNLIGHT` and `SHADOW_LIGHT` only need a viewer restart.
-- In models 2, 5, 7 and 8 the keys W and S drive the rover forward and backward, without turning. It stops at rocks,
+- In models 2 and 4 to 8 the keys W and S drive the rover forward and backward, without turning. It stops at rocks,
   other machines, steep ground and the edge. The code is in `rover_drive.py`, the start places are in `rover_starts.py`.
   Stones lower than half a wheel's radius do not stop it.
 - The wheels are separate parts (`rover_wheel_0` to `rover_wheel_5`) and roll with the distance driven.

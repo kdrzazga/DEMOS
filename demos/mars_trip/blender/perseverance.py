@@ -12,6 +12,7 @@ class Perseverance:
 		self.wheel_width = 0.34
 		self.wheel_places = (1.12, 0.02, -1.08)
 		self.wheel_side = 1.12
+		self.strut_color = Constants.METAL
 
 	def _mast(self):
 		mast = Solid()
@@ -79,5 +80,5 @@ class Perseverance:
 		for part in (self._deck(), self._mast(), self._arm(), self._power_source()):
 			rover.merge(part)
 		for side in (-1.0, 1.0):
-			rover.merge(suspension(side, self.wheel_places, self.wheel_side, self.wheel_radius, (0.28, 0.66, 0.88), (-0.52, 0.66, 0.74), 0.045))
+			rover.merge(suspension(side, self.wheel_places, self.wheel_side, self.wheel_radius, (0.28, 0.66, 0.88), (-0.52, 0.66, 0.74), 0.045, self.strut_color))
 		return rover

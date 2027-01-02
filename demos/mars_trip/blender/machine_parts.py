@@ -46,7 +46,7 @@ def solar_panel(outline, bottom, thickness, cell_size, margin=0.012):
 	return panel
 
 
-def suspension(side, wheel_places, wheel_side, wheel_radius, pivot, bogie, thickness):
+def suspension(side, wheel_places, wheel_side, wheel_radius, pivot, bogie, thickness, color=Constants.METAL):
 	arms = Solid()
 	front, middle, rear = wheel_places
 	y = side * pivot[1]
@@ -55,8 +55,8 @@ def suspension(side, wheel_places, wheel_side, wheel_radius, pivot, bogie, thick
 	knee = wheel_radius * 2.35
 	arms.rod((pivot[0], 0.0, pivot[2]), (pivot[0], y * 1.05, pivot[2]), thickness * 1.5, Constants.DARK_METAL, 14)
 	for start, end in ((hinge, joint), (hinge, (front, wheel_y, knee)), (joint, (middle, wheel_y, knee)), (joint, (rear, wheel_y, knee))):
-		arms.rod(start, end, thickness, Constants.METAL, 12)
+		arms.rod(start, end, thickness, color, 12)
 	arms.rod((bogie[0], y - side * thickness * 2, bogie[2]), (bogie[0], y + side * thickness * 2, bogie[2]), thickness * 1.6, Constants.GOLD, 14)
 	for place in wheel_places:
-		arms.rod((place, wheel_y, knee + thickness), (place, wheel_y, wheel_radius * 1.04), thickness * 1.1, Constants.METAL, 12)
+		arms.rod((place, wheel_y, knee + thickness), (place, wheel_y, wheel_radius * 1.04), thickness * 1.1, color, 12)
 	return arms

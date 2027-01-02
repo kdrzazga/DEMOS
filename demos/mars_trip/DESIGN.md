@@ -2,7 +2,7 @@
 
 A demoscene-style effects demo. Every place on Mars is an excuse for one effect.
 
-Status: ideas only, no code yet. Everything here is a proposal until the music is chosen.
+Status: three Blender models and a viewer exist, no effects yet. The plan is a proposal until the music is chosen.
 The places, coordinates and fact sources are in `resources/sites.txt`.
 
 ## In short
@@ -120,6 +120,23 @@ The times are a guess. The music decides them.
 
 New: dying signal, rotozoomer, dot morph, voxel canyon, zoom-out, tyre tracks, ice floor, cracks.
 Shared files stay unchanged. Changes for this demo go into `demos/mars_trip`.
+
+## Models
+
+One model per place, built after the pictures in `resources`. No picture is used as a texture.
+
+| Key | Model | Shows |
+|---|---|---|
+| 1 | `terra_sirenum` | big crater with dark dust, its neighbours, rugged ground |
+| 2 | `chryse_planitia` | fresh crater, dune channel, rocks, Pathfinder lander, Sojourner rover beside the rock Yogi |
+| 3 | `ares_vallis` | main valley with streamlined islands, side valley, craters, field of small hills |
+
+- Sizes inside a model are not to scale: the lander stands next to a crater many times its size.
+- The Pathfinder landed in Ares Vallis. It is in model 2 because the picture numbered 2 shows it.
+- All colours are in `globals.py`, class `Constants`. After changing one, run `build_models.py -- --replace` and then
+  `export_models.py` in Blender. `SKY`, `SUNLIGHT` and `SHADOW_LIGHT` only need a viewer restart.
+- Viewer: `model_viewer.py`. The scripts are in `blender`, the `.blend` and `.npz` files in `models`.
+- After editing a `.blend`, run `export_models.py` in Blender. `build_models.py -- --replace` overwrites manual edits.
 
 ## Order of work
 

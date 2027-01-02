@@ -15,8 +15,8 @@ class HelicopterFlight:
 		self.circle_seconds = 10.0
 		self.landing_seconds = 3.5
 		self.spin_down_seconds = 2.5
-		self.altitude = 1.9
-		self.circle_radius = 2.0
+		self.altitude = 3.0
+		self.circle_radius = 4.0
 		self.rotor_turns_per_second = 3.7
 		self.lean_degrees = 14.0
 		self.seconds = None

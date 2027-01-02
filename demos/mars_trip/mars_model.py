@@ -18,10 +18,13 @@ class MarsModel:
 			self.width, _, self.depth = terrain.max(axis=0) - terrain.min(axis=0)
 
 	def _mesh(self, arrays, number):
+		return MeshBuffer(*self._surface(arrays, number), indices=arrays["indices_%d" % number])
+
+	def _surface(self, arrays, number):
 		positions = arrays["positions_%d" % number]
 		normals = arrays["normals_%d" % number].astype(numpy.float32) / 127.0
 		colors = arrays["colors_%d" % number].astype(numpy.float32) / 255.0
-		return MeshBuffer(positions, normals, colors, indices=arrays["indices_%d" % number])
+		return positions, normals, colors
 
 	def draw(self, placements):
 		for name, mesh in self.meshes.items():

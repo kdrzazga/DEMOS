@@ -130,10 +130,10 @@ One model per place, built after the pictures in `resources`. No picture is used
 | 1 | `terra_sirenum` | big crater with dark dust, its neighbours, rugged ground |
 | 2 | `chryse_planitia` | fresh crater, dune channel, rocks, Pathfinder lander, Sojourner rover beside the rock Yogi |
 | 3 | `ares_vallis` | main valley with streamlined islands, side valley, craters, field of small hills |
-| 4 | `gusev` | flat crater with Spirit, a dark streak, the valley that runs into it, craters, a volcano in the corner |
-| 5 | `meridiani` | pale crater with a dark floor, layered hills, ring crater, Opportunity with a rock |
-| 6 | `gale` | crater with Mount Sharp in the middle, dark sand around it, Curiosity with rocks at the foot of the mountain |
-| 7 | `jezero` | crater with two river valleys and a delta, Jezero Mons, Perseverance, Ingenuity, pale flat rocks |
+| 4 | `gusev` | flat crater with Spirit (zoom in), a dark streak, the valley that runs into it, craters, a volcano in the corner |
+| 5 | `meridiani` | pale crater with a dark floor, layered hills, ring crater, Opportunity with a rock (zoom in) |
+| 6 | `gale` | crater with Mount Sharp in the middle, dark sand around it, Curiosity with rocks at the foot of the mountain (zoom in) |
+| 7 | `jezero` | crater with two river valleys and a delta, Jezero Mons, Perseverance, Ingenuity and pale flat rocks near the delta (zoom in) |
 | 8 | `utopia` | raised crater, bright crescent dunes, rippled crater, Zhurong and its lander with ramps |
 | 9 | `olympus_mons` | huge shield volcano with a cliff around it, dark summit, four nested craters |
 | 0 | `arsia_mons` | place 10: broad volcano with one wide crater, broken flanks and seven dark pits |
@@ -146,7 +146,11 @@ One model per place, built after the pictures in `resources`. No picture is used
   Gusev 166 km, Gale 154 km, Meridiani crater about 50 km, Jezero 45 km, Terra Sirenum crater about 70 km, Olympus Mons
   600 km, Arsia Mons 450 km with a crater of 120 km. Chryse and Utopia follow the real size of their rovers, in metres.
   Ares Vallis and Valles Marineris are estimates.
-- Sizes inside a model are not to scale: the lander stands next to a crater many times its size.
+- In models 4 to 7 the rovers have their true size. In the whole view a rover is a dot of 2 pixels. The wheel zooms to it,
+  about 40 steps, down to 2.5 m. The rover, its rocks and its tracks are a second model of 30 x 30 m in metres
+  (`gusev_site`, `meridiani_site`, `gale_site`, `jezero_site`), built in `blender/landing_site.py` and set into the landscape by
+  `landing_site.py`. Its place in the landscape is in `landing_places.py`.
+- In models 2 and 8 everything stands on a small area in metres. The craters there are much smaller than the real ones.
 - The Pathfinder landed in Ares Vallis. It is in model 2 because the picture numbered 2 shows it.
 - All colours are in `globals.py`, class `Constants`. After changing one, run `build_models.py -- --replace` and then
   `export_models.py` in Blender. `SKY`, `SUNLIGHT` and `SHADOW_LIGHT` only need a viewer restart.

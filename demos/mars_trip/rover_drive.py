@@ -10,9 +10,9 @@ from demos.mars_trip.motion import middle_of, turned_around
 class GroundMap:
 
 	def __init__(self, positions):
-		self.cell = 0.06
 		self.low = positions[:, (0, 2)].min(axis=0)
 		self.high = positions[:, (0, 2)].max(axis=0)
+		self.cell = max(0.06, 2.4 * math.sqrt(numpy.prod(self.high - self.low) / len(positions)))
 		self.shape = tuple(numpy.ceil((self.high - self.low) / self.cell).astype(int))
 		places = numpy.minimum(((positions[:, (0, 2)] - self.low) / self.cell).astype(int), numpy.array(self.shape) - 1)
 		numbers = places[:, 0] * self.shape[1] + places[:, 1]
@@ -43,7 +43,7 @@ class RoverDrive:
 
 	def __init__(self, file_name, start):
 		self.start = start
-		self.speed = 0.012
+		self.speed = 0.0125 * math.sqrt(start.front + start.rear)
 		self.steepest_slope = 0.5
 		self.climbable_share = 0.5
 		self.safety_gap = 0.03

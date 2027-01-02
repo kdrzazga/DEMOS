@@ -10,10 +10,12 @@ import OpenGL
 OpenGL.ERROR_CHECKING = False
 
 from OpenGL.GL import *
+from OpenGL.GLU import gluPerspective
 
 from demos.forty_five.scene import setup_scene
 from demos.mars_trip.globals import Constants
-from demos.mars_trip.helicopter_flight import HelicopterFlight
+from demos.mars_trip.landing_places import LANDING_PLACES
+from demos.mars_trip.landing_site import LandingSite
 from demos.mars_trip.mars_model import MarsModel
 from demos.mars_trip.place_scales import METERS_PER_UNIT
 from demos.mars_trip.rover_drive import RoverDrive
@@ -32,21 +34,19 @@ class Exhibit:
 		self.model = None
 		self.drive = None
 		self.flight = None
+		self.site = None
 
 	def load(self):
 		if self.model is None:
 			self.model = MarsModel(self.file_name)
 			if self.file_name in ROVER_STARTS:
 				self.drive = RoverDrive(self.file_name, ROVER_STARTS[self.file_name])
-			if "helicopter" in self.model.meshes:
-				self.flight = HelicopterFlight(self.file_name)
+			if self.file_name in LANDING_PLACES:
+				self.site = LandingSite(self.file_name, LANDING_PLACES[self.file_name], METERS_PER_UNIT[self.file_name])
+				self.drive, self.flight = self.site.drive, self.site.flight
 
 	def draw(self):
-		placements = {}
-		for machine in (self.drive, self.flight):
-			if machine is not None:
-				placements.update(machine.placements())
-		self.model.draw(placements)
+		self.model.draw(self.drive.placements() if self.drive is not None and self.site is None else {})
 
 
 class MarsModelViewer(PygameDemo):
@@ -73,11 +73,14 @@ class MarsModelViewer(PygameDemo):
 		self.camera = OrbitCamera()
 		self.camera.lowest_pitch = 2.0
 		self.camera.highest_pitch = 89.0
-		self.camera.nearest = 3.0
 		self.camera.farthest = 40.0
 		self.camera.idle_spin_degrees = 0.15
 		self.camera.idle_frames_before_spin = 120
-		setup_scene(self.width / self.height, 40.0, Constants.SKY)
+		self.field_of_view = 40.0
+		self.zoom_factor = 0.9
+		self.deep_zoom_factor = 0.75
+		self.nearest = 3.0
+		setup_scene(self.width / self.height, self.field_of_view, Constants.SKY)
 		glLightfv(GL_LIGHT0, GL_AMBIENT, (*Constants.SHADOW_LIGHT, 1.0))
 		glLightfv(GL_LIGHT0, GL_DIFFUSE, (*Constants.SUNLIGHT, 1.0))
 		glMaterialfv(GL_FRONT_AND_BACK, GL_SPECULAR, (0.0, 0.0, 0.0, 1.0))
@@ -89,12 +92,18 @@ class MarsModelViewer(PygameDemo):
 		pygame.display.set_caption("Loading " + exhibit.title)
 		exhibit.load()
 		self.camera.set_view(*exhibit.view)
+		self.camera.target = (0.0, 0.0, 0.0)
+		self.camera.zoom_factor = self.zoom_factor
+		self.camera.nearest = self.nearest
+		if exhibit.site is not None:
+			self.camera.zoom_factor = self.deep_zoom_factor
+			self.camera.nearest = exhibit.site.nearest_meters / exhibit.site.meters_per_unit
 		self.update_caption()
 
 	def update_caption(self):
 		exhibit = self.exhibits[self.number]
-		caption = "%d  %s   |   keys 1-9, 0, -: models   drag: turn   wheel: zoom   Esc: quit" % (
-			self.number + 1, exhibit.title)
+		caption = "%d  %s   |   keys 1-9, 0, -: models   drag: turn   wheel: zoom%s   Esc: quit" % (
+			self.number + 1, exhibit.title, " to the rover" if exhibit.site is not None else "")
 		if exhibit.drive is not None:
 			caption += "   W/S: drive"
 			if exhibit.flight is not None:
@@ -143,15 +152,27 @@ class MarsModelViewer(PygameDemo):
 		if drive.blocked_by != previous_obstacle:
 			self.update_caption()
 
+	def set_projection(self, exhibit):
+		near = 1.0 if exhibit.site is None else exhibit.site.landscape_near_plane(self.camera.distance)
+		glMatrixMode(GL_PROJECTION)
+		glLoadIdentity()
+		gluPerspective(self.field_of_view, self.width / self.height, near, 80.0)
+		glMatrixMode(GL_MODELVIEW)
+
 	def step(self):
 		self.drive_rover()
 		self.fly_helicopter()
 		self.camera.spin_when_idle()
+		exhibit = self.exhibits[self.number]
+		if exhibit.site is not None:
+			self.camera.target = tuple(exhibit.site.camera_target(self.camera.distance, exhibit.view[2]))
 		glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT)
+		self.set_projection(exhibit)
 		self.camera.apply()
 		glLightfv(GL_LIGHT0, GL_POSITION, self.sun_direction)
-		exhibit = self.exhibits[self.number]
 		exhibit.draw()
+		if exhibit.site is not None:
+			exhibit.site.draw(self.camera, self.camera.target, self.field_of_view, self.width / self.height, self.sun_direction)
 		self.ruler.draw(METERS_PER_UNIT[exhibit.file_name], (exhibit.model.width, exhibit.model.depth), self.camera.distance)
 
 

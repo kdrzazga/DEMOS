@@ -8,14 +8,12 @@ from PyInstaller.utils.hooks import collect_all, collect_submodules, copy_metada
 PROJECT_DIR = 'D:\\code\\DEMOS'
 ICON = 'D:\\code\\DEMOS\\icons/app.ico'
 EXE_NAME = 'WinterDemo27'
-EXCLUDED_PATHS = ('D:/code/DEMOS/demos/amiga', 'D:/code/DEMOS/demos/demo1', 'D:/code/DEMOS/demos/divided', 'D:/code/DEMOS/demos/forty_five', 'D:/code/DEMOS/demos/homm', 'D:/code/DEMOS/demos/jack', 'D:/code/DEMOS/demos/morph', 'D:/code/DEMOS/demos/pc45', 'D:/code/DEMOS/demos/petscii', 'D:/code/DEMOS/demos/pixeloveole3', 'D:/code/DEMOS/demos/retro_glasses', 'D:/code/DEMOS/demos/WinterDemo26', 'D:/code/DEMOS/demos/WinterDemo27', 'D:/code/DEMOS/demos/WinterDemo28', 'D:/code/DEMOS/demos/retrosfera10', 'D:/code/DEMOS/demos/WinterDemo26/Paczka dla Krzysia', 'D:/code/DEMOS/demos/retro_glasses/resources/koalagfx', 'D:/code/DEMOS/demos/forty_five/resources/parts/board.png', 'D:/code/DEMOS/demos/forty_five/resources/parts/board.jpg', 'D:/code/DEMOS/lib/unitra/unitra.png', 'D:/code/DEMOS/lib/urban/manger')
+BUNDLED_TREES = ('demos/WinterDemo27', 'demos/common', 'lib')
+OTHER_DEMO_MODULES = ('demos.WinterDemo26', 'demos.WinterDemo28', 'demos.amiga', 'demos.demo1', 'demos.divided', 'demos.forty_five', 'demos.homm', 'demos.jack', 'demos.mars_trip', 'demos.money_history', 'demos.morph', 'demos.pc45', 'demos.petscii', 'demos.pixeloveole', 'demos.pixeloveole3', 'demos.retro_glasses', 'demos.retro_neons', 'demos.retrosfera10', 'demos.wars')
 EXCLUDED_FOLDER_NAMES = ('__pycache__', 'test', 'blender')
 EXCLUDED_FILE_PATTERNS = ('*.pyc', '*.pyo', '*.blend', '*.blend[0-9]', '*.ply', '*.pdf', '*.mov', '*.zip', '*.pe', '*.iff', '*.old', '*.org', '*.md', '* - Copy*')
 EXCLUDED_PACKAGE_DATA = ('arcade/resources/assets', 'arcade/examples')
 SPLASH_IMAGE = 'D:\\code\\DEMOS\\screens\\splash_winter.png'
-
-# normalize once so os.walk pruning can compare case-/separator-insensitively
-_EXCLUDED = tuple(os.path.normcase(os.path.normpath(p)) for p in EXCLUDED_PATHS)
 
 datas = []
 binaries = []
@@ -59,15 +57,9 @@ for _pkg in ("arcade", "pyglet", "pillow"):
 
 
 # the demos load their own assets by CWD-relative and __file__-relative paths;
-# bundle the whole trees so both styles resolve inside the extraction dir
-def _is_excluded(path):
-    norm = os.path.normcase(os.path.normpath(path))
-    return any(norm == ex or norm.startswith(ex + os.sep) for ex in _EXCLUDED)
-
-
-def _is_unwanted_file(root, name):
-    return (_is_excluded(os.path.join(root, name))
-            or any(fnmatch.fnmatch(name, pattern) for pattern in EXCLUDED_FILE_PATTERNS))
+# bundle the demo, demos/common and lib as whole trees so both styles resolve inside the extraction dir
+def _is_unwanted_file(name):
+    return any(fnmatch.fnmatch(name, pattern) for pattern in EXCLUDED_FILE_PATTERNS)
 
 
 def _add_tree(top):
@@ -75,11 +67,10 @@ def _add_tree(top):
     skipped_bytes = 0
     base = os.path.join(PROJECT_DIR, top)
     for root, dirs, files in os.walk(base):
-        dirs[:] = [d for d in dirs
-                   if d not in EXCLUDED_FOLDER_NAMES and not _is_excluded(os.path.join(root, d))]
+        dirs[:] = [d for d in dirs if d not in EXCLUDED_FOLDER_NAMES]
         for name in files:
             source = os.path.join(root, name)
-            if _is_unwanted_file(root, name):
+            if _is_unwanted_file(name):
                 skipped_bytes += os.path.getsize(source)
                 continue
             out.append((source, os.path.relpath(root, PROJECT_DIR)))
@@ -95,7 +86,7 @@ def _is_unwanted_package_data(destination):
                for folder in EXCLUDED_PACKAGE_DATA)
 
 
-for _tree in ("demos", "lib"):
+for _tree in BUNDLED_TREES:
     datas += _add_tree(_tree)
 
 
@@ -108,7 +99,7 @@ a = Analysis(
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[os.path.join(PROJECT_DIR, "rt_hook_chdir.py")],
-    excludes=[],
+    excludes=list(OTHER_DEMO_MODULES),
     noarchive=False,
     optimize=0,
 )

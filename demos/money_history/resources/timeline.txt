@@ -1,0 +1,209 @@
+HISTORY OF MONEY - PLAN FOR THE DEMO
+Checked 2 January 2027. Years marked "about" are approximate.
+
+
+1. YOUR ORIGINAL LIST, CHECKED
+
+Barter
+    Partly right. No society living on pure barter has ever been documented. Small communities
+    mostly used gifts, favours and debts. Some economists still defend a softer barter story.
+    In the demo: "People traded, shared and owed each other", not "first there was only barter".
+
+Phoenicians use pieces of metal, mostly gold, as first means of payment
+    Needs changing. Weighed silver was already money in Mesopotamia about 2500 BC, long before the
+    Phoenicians. It was mostly silver, not gold. Phoenician cities minted their own coins only
+    about 450 BC, after Lydia. Keep them as the traders who carried weighed silver over the sea.
+
+First coin in Lydia
+    About 650-600 BC, made of electrum, a mix of gold and silver.
+    King Croesus followed with pure gold and silver coins, about 550 BC.
+
+First known bank
+    There is no single first bank. Three honest answers:
+    1401 Barcelona, Taula de Canvi, early public bank
+    1407 Genoa, Bank of Saint George
+    1472 Siena, Monte dei Paschi, the oldest bank still working
+
+Use of bank notes
+    Right. China was first: private notes in Sichuan about 1000, state notes in 1024.
+    Europe followed in 1661, in Stockholm.
+
+Amsterdamische Wirtschaft -> banknotes not fully covered in gold
+    Two stories are mixed here. The name is Amsterdamsche Wisselbank (Bank of Amsterdam), 1609.
+    It did not issue banknotes. It kept accounts, and its money was meant to be fully covered by
+    metal. Later it also lent money, for example to the Dutch East India Company.
+    The notes without full cover came from Stockholms Banco, 1661. It lent out too much, people
+    wanted their metal back, and its liquidation began in 1664.
+    In the demo: two stops, Amsterdam first and Stockholm second.
+
+Parity of gold
+    Right, but it is a long story with four dates:
+    1717 Britain, Isaac Newton sets the gold price at the Mint
+    1870s-1914 the classical gold standard, most big countries join
+    1944 Bretton Woods, the dollar is tied to gold at 35 dollars an ounce
+    15 August 1971 President Nixon ends the exchange of dollars for gold
+
+Cheque payments
+    Right, but it belongs earlier, before the gold standard. One of the oldest surviving English
+    cheques is dated 16 February 1659, which is 1660 in our calendar.
+
+Credit/debit cards
+    1950 Diners Club, 1958 BankAmericard (later Visa), 1966 Barclaycard.
+    27 June 1967 first cash machine, Barclays in Enfield, London.
+    The first debit card is often dated 1966, but I found only one weak source.
+
+Online banks
+    October 1994 Stanford Federal Credit Union offers banking on the internet.
+    18 October 1995 Security First Network Bank opens, the first bank only on the internet.
+
+Bitcoin
+    31 October 2008 the idea is published. 3 January 2009 the first block is made.
+
+Other cryptocurrencies
+    2011 Namecoin and Litecoin, 2014 Tether, 30 July 2015 Ethereum.
+
+Added: CBDC, central bank digital currency
+    The opposite of Bitcoin: digital money made by a state. It is mentioned in stop 25.
+    20 October 2020 the Bahamas launch the Sand Dollar, usually called the first in a whole country.
+    Nigeria and Jamaica followed. China runs a large trial of the digital yuan.
+    The digital euro is planned, with a first issue possible in 2029.
+
+
+2. ADDED: FINANCIAL CRISES
+
+1720            Paris, John Law's paper money and the Mississippi bubble collapse
+October 1929    New York, Wall Street crash, 24 and 29 October, start of the Great Depression (*)
+9 August 2007   Paris, BNP Paribas freezes three funds, first alarm of the next crisis
+14 Sept 2007    Britain, run on the bank Northern Rock
+15 Sept 2008    New York, Lehman Brothers goes bankrupt, the crisis turns global
+3 October 2008  Washington, the bank rescue programme becomes law
+
+
+3. ADDED: HYPERINFLATION
+
+Meaning: prices rise by more than 50 percent in a month.
+"Doubling" is how fast prices doubled in the worst month.
+
+Big economies
+Country    From        To          Worst month   Rise in that month   Doubling
+France     May 1795    Nov 1796    Aug 1796      304 %                15 days
+Russia     Jan 1922    Feb 1924    Feb 1924      212 %                18.5 days
+Germany    Aug 1922    Dec 1923    Oct 1923      29,500 %             3.7 days
+China      Oct 1947    May 1949    Apr 1949      5,070 %              5.3 days
+Brazil     Dec 1989    Mar 1990    Mar 1990      82 %                 35 days
+Russia     Jan 1992    Jan 1992    Jan 1992      245 %                17 days
+
+Germany: in November 1923 one dollar cost 4.2 trillion marks (4,200,000,000,000).
+A loaf of bread in Berlin cost about 160 marks at the end of 1922 and about 200 billion marks a
+year later. The Rentenmark ended it on 15 November 1923.
+
+Smaller economies worth showing
+Hungary    Aug 1945    Jul 1946    Jul 1946      42 quadrillion %     15 hours    (world record)
+Poland     Jan 1923    Jan 1924    Oct 1923      275 %                16 days
+Poland     Oct 1989    Jan 1990    Jan 1990      77 %                 37 days
+Argentina  May 1989    Mar 1990    Jul 1989      197 %                19 days
+Yugoslavia Apr 1992    Jan 1994    Jan 1994      313 million %        1.4 days
+Zimbabwe   Mar 2007    Nov 2008    Nov 2008      80 billion %         25 hours
+
+The 1970s oil crisis and other high inflation are left out: they never reached 50 percent a month.
+
+
+4. MAIN IDEA OF THE DEMO (proposal)
+
+One question runs through the whole demo: WHAT STANDS BEHIND THE MONEY?
+Silver, a king's stamp, a vault, a promise, a state, a computer network.
+
+Same frame as the wars demo: dark globe, year counter, a light at each place, a spoken text.
+What changes:
+- A pair of scales hangs beside the globe. Money lies on the left, what backs it on the right.
+  The right side gets emptier through history, and it is empty from 1971.
+- Money flies from the globe and piles up: silver pieces, coins, notes, cards, points of light.
+  Old layers stay below, so the last shot is a cut through 5,000 years of money.
+- In a hyperinflation the screen fills with falling notes and a price counter runs wild.
+  Then the notes burn or blow away, and the pile is no higher than before.
+- In a crisis the lights of the banks go out one after another.
+- The colour is warm gold, not ember red.
+- The year counter must handle BC and run faster through empty centuries.
+
+
+5. RUNNING ORDER (25 stops)
+
+No  Year            Stop                               Place (lat, lon)        Kind
+ 1  before 3000 BC  Gifts, debts and barter            no place, whole globe   money
+ 2  about 2500 BC   Weighed silver                     Mesopotamia 32, 45      money
+ 3  about 1000 BC   Phoenician traders (*)             Tyre 33, 35             money
+ 4  about 600 BC    First coins                        Lydia 38, 28            money
+ 5  1024            State paper money                  Chengdu 31, 104         money
+ 6  1401-1472       First banks                        Siena 43, 11            bank
+ 7  1609            Bank of Amsterdam                  Amsterdam 52, 5         bank
+ 8  1660            The cheque                         London 52, 0            money
+ 9  1661            Notes without full cover           Stockholm 59, 18        bank
+10  1717            Newton and the price of gold       London 52, 0            gold
+11  1720            John Law's collapse                Paris 49, 2             crisis
+12  1795-1796       French hyperinflation              Paris 49, 2             inflation
+13  1870s-1914      Gold standard                      London 52, 0            gold
+14  1922-1923       German hyperinflation              Berlin 53, 13           inflation
+15  1929            Wall Street crash                  New York 41, -74        crisis
+16  1944            Bretton Woods                      New Hampshire 44, -71   gold
+17  1945-1946       Hungarian record                   Budapest 47, 19         inflation
+18  1947-1949       Chinese hyperinflation             Shanghai 31, 121        inflation
+19  1950-1967       Cards and the cash machine         New York 41, -74        money
+20  1971            The end of gold                    Washington 39, -77      gold
+21  1989-1990       Brazilian hyperinflation           Brasilia -16, -48       inflation
+22  1994-1995       Online banks                       California 37, -122     bank
+23  2007-2008       Global financial crisis            New York 41, -74        crisis
+24  2009            Bitcoin                            no place, whole globe   money
+25  2011 - today    Other cryptocurrencies             no place, whole globe   money
+
+Full scenes: 4 first coins, 9 Stockholm, 14 Germany, 20 end of gold, 23 crisis of 2008, 24 Bitcoin.
+Lights on the globe only, without a lecture: Russia 1922, Poland 1923, Argentina 1989, Poland 1989,
+Russia 1992, Yugoslavia 1992, Zimbabwe 2007.
+Length: 25 stops with spoken texts of 30 to 40 seconds, about 16 minutes.
+
+Good link to keep: the first Bitcoin block contains a newspaper headline about bank bailouts.
+Stop 23 leads straight into stop 24.
+
+
+6. STEPS
+
+1. Agree on this list.
+2. Write money.txt, 5 to 10 sentences per stop, for the automated lecturers.
+3. Code the globe, year counter with BC, scales and money pile. The timeline, lecture and globe
+   code from the wars demo can be shared, which means moving it to lib.
+4. Add the hyperinflation and crisis effects.
+5. Add the full scenes one at a time.
+
+
+7. SOURCES
+
+(*) from general knowledge, not looked up: the 1929 days, and the Phoenician date in the running order.
+Most other points were checked through search summaries, not the full texts.
+
+Barter              cato.org/blog/myth-myth-barter
+                    theanarchistlibrary.org/library/david-graeber-on-the-invention-of-money
+Weighed silver      themedialine.org/headlines/silver-was-used-as-currency-in-southern-levant-from-1700-bce-israeli-researchers-show
+Phoenician coins    coinweek.com/ancient-phoenician-coins
+Lydia               lbma.org.uk/wonders-of-gold/items/lydian-electrum-coin
+                    en.wikipedia.org/wiki/Croeseid
+First banks         en.wikipedia.org/wiki/List_of_oldest_banks_in_continuous_operation
+                    en.wikipedia.com/wiki/Taula_de_canvi
+Chinese notes       en.wikipedia.org/wiki/Jiaozi_(currency)
+                    guinnessworldrecords.com/world-records/first-paper-money
+Stockholm           riksbank.se/en-gb/about-the-riksbank/history/historical-timeline/1600-1699/first-banknotes-in-europe
+Amsterdam           fraser.stlouisfed.org/files/docs/historical/frbatl/wp/frbatl_wp_2010-17.pdf
+Cheque              natwestgroup.com/heritage/history-100/objects-by-theme/going-the-extra-mile/cheque-1659-60.html
+Gold                econlib.org/library/Enc/GoldStandard.html
+John Law            mshistory.mdah.ms.gov/issue/john-law-and-the-mississippi-bubble-1718-1720
+Cards               history.com/articles/when-were-credit-cards-invented
+Cash machine        home.barclays/news/2017/06/from-the-archives-the-atm-is-50
+Online banks        nasdaq.com/articles/how-online-banking-evolved-mainstream-financial-tool-2014-11-09
+                    spectrum.ieee.org/banking-in-cyberspace-an-investment-in-itself
+Hyperinflation      Hanke-Krus table, 2012, read directly:
+                    upload.wikimedia.org/wikipedia/commons/8/88/The_Hanke_Krus_Hyperinflation_Table.pdf
+Germany 1923        bundestag.de/parlament/geschichte/100-jahre-weimar/hyperinflation-970722
+                    en.wikipedia.org/wiki/Hyperinflation_in_the_Weimar_Republic
+Crisis of 2008      newyorkfed.org/medialibrary/media/research/global_economy/Crisis_Timeline.pdf
+                    aljazeera.com/economy/2009/09/15/timeline-global-financial-crisis
+CBDC                sanddollar.bs/publicupdates/public-update-gradual-national-release-to-the-bahamas-in-october-2020
+                    coingeek.com/cbdc-tracker-2026-retail-stalls-wholesale-advances
+Cryptocurrencies    ledger.com/academy/crypto/a-brief-history-on-bitcoin-cryptocurrencies

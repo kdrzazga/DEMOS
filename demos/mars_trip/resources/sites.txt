@@ -1,0 +1,210 @@
+MARS TRIP - 15 PLACES TO VISIT
+Checked 2 January 2027. Ideas only, no code yet.
+Coordinates: latitude (minus = south), longitude (plus = east, minus = west).
+
+
+LANDING SITES
+
+ 1. Mars 3, Sirenum Terra                                            -45.0, -158.0
+    2 December 1971. Soviet lander, the first soft landing on Mars.
+    Its signal stopped less than two minutes after landing. It sent only part of a grey picture.
+    The position is an estimate.
+
+ 2. Viking 1, Chryse Planitia                                         22.7, -48.2
+    1976. First American landing, and the first mission to work on the surface for years.
+    Looked for life in the soil. Silent since November 1982.
+
+ 3. Mars Pathfinder and Sojourner, Ares Vallis                        19.3, -33.6
+    1997. The first rover on Mars, on a plain shaped by an ancient giant flood (*).
+
+ 4. Spirit, Gusev crater                                             -14.6, 175.5
+    2004. In 2009 it broke through a thin crust and got stuck in soft sand at a place called Troy.
+    Last signal 22 March 2010.
+
+ 5. Opportunity, Meridiani Planum                                     -1.9, -5.5
+    2004. Planned for 90 days (*), it worked for more than 14 years and drove 45.16 km.
+    A dust storm that covered the whole planet ended it. Last signal 10 June 2018.
+
+ 6. Curiosity, Gale crater                                            -4.6, 137.4
+    2012. Still working, and still climbing Mount Sharp in the middle of the crater.
+
+ 7. Perseverance and Ingenuity, Jezero crater                         18.4, 77.5
+    2021. An old lake with a river delta (*). The rover still works and collects rock samples.
+    In October 2026 it reportedly passed Opportunity's driving record.
+    Ingenuity was the first helicopter on another planet (*): 72 flights, until 18 January 2024.
+
+ 8. Zhurong, Utopia Planitia                                          25.1, 109.9
+    14 May 2021. First Chinese rover on Mars.
+    Viking 2 stands on the same huge plain, much further north (48.3, 134.0).
+
+
+MOUNTAINS, CANYONS, DEPTHS
+
+ 9. Olympus Mons                                                      18.7, -133.8
+    The highest volcano in the Solar System (*), about 22 km by laser measurement and 600 km wide.
+    Older sources say 25 to 27 km. It is so wide that from the slope you could not see its edge (*).
+
+10. Arsia Mons                                                        -8.4, -120.1
+    Giant volcano with seven dark pits, which may be entrances to caves. One is at least 178 m deep.
+    Every year an ice cloud up to 1,800 km long grows from its slope.
+
+11. Valles Marineris                                                 -13.9, -59.2
+    Canyon system over 4,000 km long and 200 km wide. Mostly up to 7 km deep, more at its deepest.
+    On Earth it would reach across the United States (*).
+
+12. Hellas Planitia                                                  -42.4, 70.5
+    Impact basin about 2,300 km across, with the lowest ground on Mars, 7 km below the zero level.
+    The air is thicker here than anywhere else on the planet.
+
+
+ICE
+
+13. South polar cap, Planum Australe                                 -83.9, 160.0
+    THE CO2 ICE CAP. Frozen carbon dioxide, 8 to 10 m thick, stays all year on top of water ice
+    about 3 km thick. In spring the sun heats the seasonal dry ice from below, and jets of gas and
+    dark dust burst out. They leave patterns in the ground that look like spiders.
+
+14. North polar cap, Planum Boreum                                    88.0, 15.0
+    Mainly water ice, up to 3 km thick and about 1,200 km across.
+    In winter it gets a coat of CO2 ice about 1 m thick, which disappears in summer.
+
+15. Korolev crater                                                    72.8, 164.6
+    81 km wide and filled with water ice up to 1.8 km thick, all year round.
+    It looks like a skating rink. Named after the Soviet rocket designer Sergei Korolev.
+
+
+SPARE PLACES
+
+    Phoenix lander, 2008, far north, dug up water ice (*)             68.2, -125.7
+    InSight lander, 2018, listened to marsquakes (*)                   4.5, 135.6
+    The "Face on Mars", Cydonia, a hill photographed in 1976          40.8, -9.6
+    (sharper pictures in 1998 showed an ordinary hill)
+
+
+THE DEMO: EFFECTS, NOT A LECTURE (proposal)
+
+Demoscene style. No lecturers, almost no text, about 4 minutes, cut to the music.
+Every place on Mars is an excuse for one effect.
+
+ No  Time         Place                  Effect
+  1  0:00 - 0:15  Mars 3                 Dying signal
+  2  0:15 - 0:32  Perseverance           Parachute rotozoomer
+  3  0:32 - 0:52  Pathfinder             Bouncing ball
+  4  0:52 - 1:08  Face on Mars           Dot morph
+  5  1:08 - 1:32  Valles Marineris       Voxel canyon flight
+  6  1:32 - 1:50  Arsia Mons             Tunnel
+  7  1:50 - 2:04  Olympus Mons           Endless zoom-out
+  8  2:04 - 2:18  Hellas                 Plasma dust storm
+  9  2:18 - 2:48  Curiosity, Gale        Tyre-track greetings
+ 10  2:48 - 3:10  Korolev                Ice mirror
+ 11  3:10 - 3:45  South pole             CO2 jets, finale
+     3:45 - 3:55  Evening sky            Small blue dot: Earth. Black.
+
+
+THE 11 PARTS
+
+ 1. Dying signal
+    Black and noise. A grey picture builds line by line, like an old loader. After 70 lines it
+    stops, tears apart and goes silent. The first beat of the music comes out of that silence.
+    True: Mars 3 sent only part of one grey picture, about 70 lines.
+
+ 2. Parachute rotozoomer
+    A huge orange and white parachute opens. Its pattern turns, zooms and fills the screen.
+    The stripes are binary code and hide our own message, for those who stop the video.
+    True: the real one hid the words "Dare mighty things" in the same way.
+
+ 3. Bouncing ball
+    The airbag ball drops on the red desert and bounces on the beat, each jump lower.
+    In the air it turns into the red and white Amiga ball and back again.
+    True: Pathfinder bounced at least 15 times, up to 15 m high.
+
+ 4. Dot morph
+    Thousands of dots form a hill. The light moves, and it becomes a face, then our logo, then a
+    hill again. The joke needs no text.
+
+ 5. Voxel canyon flight
+    Low and fast through the canyon in the style of the 1990s, with sharp turns on the beat.
+    Dust in the air, the sun between the walls. The speed peak of the first half.
+
+ 6. Tunnel
+    The flight climbs a volcano, sees a black pit and falls in. Rock rings rush past.
+    Far below there is a small light, and it is the way out.
+
+ 7. Endless zoom-out
+    Out of the pit, and the camera moves away from Olympus Mons, further and further.
+    The mountain still fills the screen. Its contour lines jump like an equalizer.
+
+ 8. Plasma dust storm
+    Dust rises at the horizon and covers everything. Brown, orange and black plasma with lightning.
+    The music loses its drums. Then the storm blows off and leaves smooth, empty sand.
+
+ 9. Tyre-track greetings
+    A rover drives over the clean sand, and its wheels print the greetings into the ground.
+    The camera follows the track like a scroller. Between the names run Morse dots and dashes.
+    True: Curiosity's wheels print J P L in Morse code.
+
+10. Ice mirror
+    The colour changes at once: from rust to cold cyan. A round lake of ice in a crater.
+    Chrome balls skate over it and draw curves. The sky and the crater wall are reflected.
+    Quiet music, one instrument. A rest before the end.
+
+11. CO2 jets
+    Cracks grow through the ice like spiders, as fractals. Then the jets shoot up on every beat,
+    gas and black dust, row behind row to the horizon. All instruments play.
+    On the last beat everything falls down slowly, and one blue dot stands in the evening sky.
+
+
+LOOK AND RULES
+
+- Black, rust and orange until part 9. Cyan only in parts 10 and 11. Blue only for Earth.
+- Each part flows into the next one. No fades to black except at the end.
+- One strong idea per part. If it gets boring after 10 seconds, it gets shorter, not richer.
+- Text: title, greetings, credits. Nothing else.
+- It must run on any machine.
+
+
+WHAT MATTERS MOST
+
+The three parts that belong only to Mars come first: 3 bouncing ball, 9 tyre-track greetings, 11 CO2 jets.
+If the demo gets too long, drop 7 Olympus Mons first and 8 Hellas second. But 9 needs empty sand,
+so without the storm the sand must come from somewhere else.
+
+
+ALREADY IN THE REPO
+
+    lib/amiga/amiga_ball.py    the ball for part 3
+    lib/tunnel.py              a tunnel for part 6
+    lib/plasma.py              plasma colours for part 8
+    lib/particles.py           dust and jets for parts 8 and 11
+Not in the repo: voxel landscape, dot morph, ice mirror, fractal cracks.
+No real map of Mars is needed any more, because the whole planet is never shown.
+
+
+STEPS
+
+1. Choose the music. It decides the length and every cut. The times above are only a guess.
+2. Write the list of greetings and the secret message for the parachute.
+3. Code parts 3, 9 and 11 as separate tests.
+4. Code the other parts, then join them to the music.
+
+
+SOURCES
+
+(*) from general knowledge, not looked up.
+Most other facts come from reference pages and search summaries, not from mission papers.
+
+Landers          en.wikipedia.org/wiki/List_of_artificial_objects_on_Mars
+Mars 3           en.wikipedia.org/wiki/Mars_3
+Opportunity      jpl.nasa.gov/news/nasas-opportunity-rover-mission-on-mars-comes-to-end
+Rovers today     space.com/space-exploration/missions/mars-rovers
+Olympus Mons     en.wikipedia.org/wiki/Olympus_Mons
+Arsia Mons       en.wikipedia.org/wiki/Arsia_Mons
+Valles Marineris en.wikipedia.org/wiki/Valles_Marineris
+Hellas           en.wikipedia.org/wiki/Hellas_Planitia
+South cap        en.wikipedia.org/wiki/Planum_Australe
+North cap        en.wikipedia.org/wiki/Planum_Boreum
+Korolev          en.wikipedia.org/wiki/Korolev_(Martian_crater)
+Parachute        science.nasa.gov/resource/mars-decoder-ring
+Tyre tracks      jpl.nasa.gov/news/rover-leaves-tracks-in-morse-code
+Airbags          jpl.nasa.gov/images/pia00797-pathfinder-landing-accelerations
+Face on Mars     nssdc.gsfc.nasa.gov/planetary/mgs_cydonia.html

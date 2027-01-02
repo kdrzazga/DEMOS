@@ -3,6 +3,7 @@
 # CWD-relative asset loads resolve to the bundled copies. __file__-relative
 # lookups already point inside the same dir, so every style then agrees.
 # PyOpenGL asks the driver for errors after every call; the exe skips that.
+# The exe holds a single demo, so its name always goes first on the command line.
 import os
 import sys
 
@@ -15,3 +16,4 @@ if getattr(sys, "frozen", False):
             pass
     import OpenGL
     OpenGL.ERROR_CHECKING = False
+    sys.argv.insert(1, 'winter27')

@@ -1,0 +1,11 @@
+METERS_PER_UNIT = {"terra_sirenum": 70000.0 / 4.96,
+				   "chryse_planitia": 1.0 / 1.45,
+				   "ares_vallis": 32000.0 / 1.96,
+				   "gusev": 166000.0 / 5.10,
+				   "meridiani": 50000.0 / 4.90,
+				   "gale": 154000.0 / 7.10,
+				   "jezero": 45000.0 / 4.70,
+				   "utopia": 1.0 / 0.78,
+				   "olympus_mons": 600000.0 / 9.00,
+				   "arsia_mons": 41000.0,
+				   "valles_marineris": 60000.0}

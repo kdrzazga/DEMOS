@@ -6,17 +6,21 @@ BLENDER_FOLDER = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [BLENDER_FOLDER, os.path.abspath(os.path.join(BLENDER_FOLDER, "..", "..", ".."))]
 
 from ares_vallis import AresVallis
+from arsia_mons import ArsiaMons
 from chryse_planitia import ChrysePlanitia
 from gale import Gale
 from gusev import Gusev
 from jezero import Jezero
 from mars_scene import MODELS_FOLDER, MarsScene
 from meridiani import Meridiani
+from olympus_mons import OlympusMons
 from terra_sirenum import TerraSirenum
 from utopia import Utopia
+from valles_marineris import VallesMarineris
 
 BUILDERS = {"terra_sirenum": TerraSirenum, "chryse_planitia": ChrysePlanitia, "ares_vallis": AresVallis,
-			"gusev": Gusev, "meridiani": Meridiani, "gale": Gale, "jezero": Jezero, "utopia": Utopia}
+			"gusev": Gusev, "meridiani": Meridiani, "gale": Gale, "jezero": Jezero, "utopia": Utopia,
+			"olympus_mons": OlympusMons, "arsia_mons": ArsiaMons, "valles_marineris": VallesMarineris}
 
 
 def build_models(arguments):

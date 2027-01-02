@@ -2,7 +2,7 @@
 
 A demoscene-style effects demo. Every place on Mars is an excuse for one effect.
 
-Status: eight Blender models and a viewer exist, no effects yet. The plan is a proposal until the music is chosen.
+Status: eleven Blender models and a viewer exist, no effects yet. The plan is a proposal until the music is chosen.
 The places, coordinates and fact sources are in `resources/sites.txt`.
 
 ## In short
@@ -135,9 +135,17 @@ One model per place, built after the pictures in `resources`. No picture is used
 | 6 | `gale` | crater with Mount Sharp in the middle, dark sand around it, Curiosity with rocks at the foot of the mountain |
 | 7 | `jezero` | crater with two river valleys and a delta, Jezero Mons, Perseverance, Ingenuity, pale flat rocks |
 | 8 | `utopia` | raised crater, bright crescent dunes, rippled crater, Zhurong and its lander with ramps |
+| 9 | `olympus_mons` | huge shield volcano with a cliff around it, dark summit, four nested craters |
+| 0 | `arsia_mons` | place 10: broad volcano with one wide crater, broken flanks and seven dark pits |
+| - | `valles_marineris` | place 11: wide canyon basin with its branches, gullied walls, rough floor, a separate small canyon |
 
 - Spirit landed in Gusev in 2004, Curiosity in Gale in 2012. Spirit uses the Opportunity model, because the two were twins.
   Curiosity shares its body with Perseverance; its wheels, arm and antenna follow the three `curiosity` pictures.
+- Top left: a ruler and the size of the area. The ruler fits the middle of the model and changes with the zoom.
+  The scales are in `place_scales.py`, in metres per model unit. Each one follows the main feature of the place:
+  Gusev 166 km, Gale 154 km, Meridiani crater about 50 km, Jezero 45 km, Terra Sirenum crater about 70 km, Olympus Mons
+  600 km, Arsia Mons 450 km with a crater of 120 km. Chryse and Utopia follow the real size of their rovers, in metres.
+  Ares Vallis and Valles Marineris are estimates.
 - Sizes inside a model are not to scale: the lander stands next to a crater many times its size.
 - The Pathfinder landed in Ares Vallis. It is in model 2 because the picture numbered 2 shows it.
 - All colours are in `globals.py`, class `Constants`. After changing one, run `build_models.py -- --replace` and then

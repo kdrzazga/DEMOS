@@ -14,6 +14,8 @@ class MarsModel:
 		with numpy.load(os.path.join(MODELS_FOLDER, file_name + ".npz")) as arrays:
 			part_names = [str(name) for name in arrays["parts"]]
 			self.meshes = {name: self._mesh(arrays, number) for number, name in enumerate(part_names) if name not in hidden_parts}
+			terrain = arrays["positions_%d" % part_names.index("terrain")]
+			self.width, _, self.depth = terrain.max(axis=0) - terrain.min(axis=0)
 
 	def _mesh(self, arrays, number):
 		positions = arrays["positions_%d" % number]

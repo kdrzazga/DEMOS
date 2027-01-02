@@ -157,6 +157,18 @@ def wars_demo(windowed, triggered, house_style):
     WarsDemo(windowed=windowed, triggered=triggered).run()
 
 
+def mars_demo(windowed, triggered, house_style):
+    from demos.mars_trip.main import MarsDemo
+    close_boot_splash()
+    MarsDemo(windowed=windowed, triggered=triggered).run()
+
+
+def money_demo(windowed, triggered, house_style):
+    from demos.money_history.main import MoneyDemo
+    close_boot_splash()
+    MoneyDemo(windowed=windowed, triggered=triggered).run()
+
+
 # demo name -> launcher; every launcher takes the same (windowed, triggered, house_style)
 DEMOS = {
     "kna": kna_demo,
@@ -175,9 +187,11 @@ DEMOS = {
     "homm": castle_town,
     "divided": world_divided,
     "wars": wars_demo,
+    "mars": mars_demo,
+    "money": money_demo,
 }
 
-DEFAULT_DEMO = "wars"
+DEFAULT_DEMO = "money"
 
 
 if __name__ == "__main__":

@@ -4,7 +4,7 @@ A memorial demo about the deadliest wars after WW2. A dark globe, a year counter
 to today, and one pile of particles that never resets.
 
 Status: the globe, year counter, 28 war lights, falling particles, pile and lecture playback are coded (`python main.py wars w`).
-The full scenes and the music are not. Items marked **(proposal)** are not decided.
+The first full scene, China, is coded too. The other scenes and the music are not. Items marked **(proposal)** are not decided.
 
 Windowed shortcuts: RIGHT and LEFT jump between wars, END jumps to the final pile.
 
@@ -74,7 +74,7 @@ One motif each, always ending with the particles falling back to the globe.
 
 | War | Motif |
 |---|---|
-| China | A walled city in snow, windows going dark one by one (siege of Changchun) |
+| China (coded) | Mao and Chiang as 3D busts, then the siege of Changchun on a map and in a photograph |
 | Korea | A frozen ridge at night, a column of refugees crossing a river |
 | Vietnam | Jungle canopy from above, rotor sound only, the green burning away |
 | Biafra | A night airstrip, one relief plane, a queue of empty bowls |
@@ -86,6 +86,27 @@ One motif each, always ending with the particles falling back to the globe.
 | Congo | Rainforest and river, a mine, mist covering the villages |
 | Ukraine | A sunflower field turning into trenches, lit windows failing in a tower block |
 
+## China scene
+
+`china_scene.py`, times in seconds from the start of the recording. A new recording needs new times there.
+
+| From | Spoken | Shown |
+|---|---|---|
+| 0 | Japan surrendered | The camera dives to China |
+| 5.5 | The war flares up again | Chiang Kai-shek, then Mao Zedong, both swaying a little |
+| 11 | The Nationalists and the Communists | They turn to face each other, head first |
+| 17.3 | Changchun is surrounded | Map, a ring closing around the city |
+| 22.7 | The civilians starve | Photograph of the siege |
+| 27.5 | The Communists win | Still face to face, then Chiang turns away and withdraws into the dark |
+| 31.6 | Nobody counted the dead | Back to the globe and the falling particles |
+
+- The year, name and toll are hidden during the scene, because the counter still says 1945.
+- The particles go on falling during the scene, but are only seen before and after it.
+- The movements are the `Pose` lists in `china_scene.py`: start, seconds, body turn, head turn, lean, step.
+  Angles and steps count towards the middle of the screen, so negative ones point away from the rival.
+- Busts: sculpted by `blender/build_statues.py` after the two portraits, exported by `blender/export_statues.py`
+  to `models/*.npz`. The portraits themselves are not used in the models.
+
 ## Lectures
 
 Each war stays on screen for as long as its recording lasts, and its particles fall the whole time.
@@ -93,6 +114,7 @@ Each war stays on screen for as long as its recording lasts, and its particles f
 - Texts: `resources/wars.txt`, one block per war, title line first.
 - Recordings: `resources/lectures/`, mp3, ogg, wav or flac. The file name starts with the war's number in the table
   above, so `01.mp3` and `01 Chinese Civil War.mp3` both work.
+- A war with a full scene keeps its recording next to its pictures, in the folder named in `war_records.py`.
 - A war without a recording stays silent and gets its length from the text, at 150 words per minute.
 
 ## Running order (proposal)

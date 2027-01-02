@@ -1,5 +1,5 @@
 class War:
-	def __init__(self, name, first_year, last_year, low_millions, high_millions, latitude, longitude, note=""):
+	def __init__(self, name, first_year, last_year, low_millions, high_millions, latitude, longitude, note="", folder=""):
 		self.name = name
 		self.first_year = first_year
 		self.last_year = last_year
@@ -8,6 +8,7 @@ class War:
 		self.latitude = latitude
 		self.longitude = longitude
 		self.note = note
+		self.folder = folder
 
 	@property
 	def still_going_on(self):
@@ -42,7 +43,7 @@ MOSTLY_HUNGER = "Mostly hunger and disease"
 STILL_COUNTING = "The toll is still changing"
 
 WARS = (
-	War("Chinese Civil War", 1945, 1949, 2.5, 6.0, 35, 110, "Civilian deaths were barely counted"),
+	War("Chinese Civil War", 1945, 1949, 2.5, 6.0, 35, 110, "Civilian deaths were barely counted", "chinese_civil"),
 	War("Indochina War", 1946, 1954, 0.3, 0.8, 21, 105),
 	War("Korean War", 1950, 1953, 1.5, 4.5, 38, 127),
 	War("Algerian War", 1954, 1962, 0.3, 1.5, 36, 4),

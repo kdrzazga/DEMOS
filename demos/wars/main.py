@@ -14,6 +14,7 @@ from OpenGL.GL import *
 from OpenGL.GLU import gluLookAt, gluPerspective
 
 from demos.wars.captions import Captions
+from demos.wars.china_scene import ChinaScene
 from demos.wars.dark_globe import DarkGlobe
 from demos.wars.falling_dead import FallingDead, FallingPaths
 from demos.wars.lectures import Lectures, Narrator
@@ -40,6 +41,7 @@ class WarsDemo(PygameDemo):
 		self.far_clip = 120.0
 		self.globe_eye, self.globe_target = (0.0, 2.0, 34.0), (0.0, -3.2, 0.0)
 		self.pile_eye, self.pile_target = (0.0, -5.5, 19.0), (0.0, -8.5, 0.0)
+		self.close_eye, self.close_target = (0.0, 2.2, 14.0), (0.0, 1.4, 0.0)
 		self.globe_departure_height = 16.0
 		self.light_direction = (-0.5, 0.6, 0.8, 0.0)
 		self.light_ambient = (0.35, 0.35, 0.38, 1.0)
@@ -48,7 +50,8 @@ class WarsDemo(PygameDemo):
 		self.elapsed = 0.0
 		self.viewport_width, self.viewport_height = pygame.display.get_surface().get_size()
 		self.resources = os.path.join(os.path.dirname(os.path.abspath(__file__)), "resources")
-		self.lectures = Lectures(WARS, os.path.join(self.resources, "lectures"), os.path.join(self.resources, "wars.txt"))
+		self.lectures = Lectures(WARS, self.resources, os.path.join(self.resources, "lectures"),
+		                         os.path.join(self.resources, "wars.txt"))
 		self._report_missing_lectures()
 		self.timeline = Timeline(WARS, self.lectures.seconds)
 		self.narrator = Narrator(self.timeline, self.lectures)
@@ -57,6 +60,7 @@ class WarsDemo(PygameDemo):
 		self.falling_dead = FallingDead(FallingPaths(self.timeline, self.globe_radius, self.floor_height,
 		                                             self.deaths_per_particle), self.viewport_height)
 		self.captions = Captions(self.timeline, self.viewport_height)
+		self.china = ChinaScene(self.timeline.moments[0], self.resources, self.viewport_width, self.viewport_height)
 		self._init_gl()
 
 	def _report_missing_lectures(self):
@@ -97,17 +101,21 @@ class WarsDemo(PygameDemo):
 
 	def _draw(self):
 		turn = self.timeline.turn_to_pile(self.elapsed)
-		self._place_camera(turn)
+		covering = self.china.covering(self.elapsed)
+		self._place_camera(turn, self.china.closeness(self.elapsed))
 		self._draw_floor()
 		if turn < 1.0:
 			self._draw_globe(self.globe_departure_height * turn)
 		self.falling_dead.draw(self.elapsed)
-		self.captions.draw(self.elapsed)
+		self.china.draw(self.elapsed)
+		self.captions.draw(self.elapsed, covering)
 
-	def _place_camera(self, turn):
+	def _place_camera(self, turn, closeness):
+		globe_eye = mix(self.globe_eye, self.close_eye, closeness)
+		globe_target = mix(self.globe_target, self.close_target, closeness)
 		glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT)
 		glLoadIdentity()
-		gluLookAt(*mix(self.globe_eye, self.pile_eye, turn), *mix(self.globe_target, self.pile_target, turn),
+		gluLookAt(*mix(globe_eye, self.pile_eye, turn), *mix(globe_target, self.pile_target, turn),
 		          0.0, 1.0, 0.0)
 		glLightfv(GL_LIGHT0, GL_POSITION, self.light_direction)
 

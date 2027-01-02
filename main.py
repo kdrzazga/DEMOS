@@ -191,7 +191,7 @@ DEMOS = {
     "money": money_demo,
 }
 
-DEFAULT_DEMO = "winter28"
+DEFAULT_DEMO = "wars"
 
 
 if __name__ == "__main__":

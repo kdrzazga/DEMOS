@@ -22,12 +22,22 @@ class LectureTexts:
 
 
 class Lectures:
-	def __init__(self, wars, folder, texts_path):
+	def __init__(self, wars, resources, folder, texts_path):
 		self.extensions = (".mp3", ".ogg", ".wav", ".flac")
-		self.recordings = [self._recording(folder, number) for number in range(1, len(wars) + 1)]
+		self.recordings = [self._own_recording(resources, war) or self._recording(folder, number)
+		                   for number, war in enumerate(wars, 1)]
 		texts = LectureTexts(texts_path)
 		self.seconds = [recording.get_length() if recording else texts.estimated_seconds(war)
 		                for war, recording in zip(wars, self.recordings)]
+
+	def _own_recording(self, resources, war):
+		if not war.folder or not pygame.mixer.get_init():
+			return None
+		folder = os.path.join(resources, war.folder)
+		for file_name in sorted(os.listdir(folder)):
+			if file_name.lower().endswith(self.extensions):
+				return pygame.mixer.Sound(os.path.join(folder, file_name))
+		return None
 
 	def _recording(self, folder, number):
 		if not pygame.mixer.get_init() or not os.path.isdir(folder):

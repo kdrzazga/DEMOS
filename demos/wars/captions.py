@@ -53,15 +53,16 @@ class Captions:
 		return [self._text(dead_text(low, high), self.closing_size, self.main_color),
 		        self._text(f"in {len(wars)} wars since 1945", self.detail_size, self.quiet_color)]
 
-	def draw(self, time):
+	def draw(self, time, scene_covering=0.0):
+		shown = 1.0 - scene_covering
 		projector = ScreenSpaceProjector()
 		projector.begin_pixel_overlay()
 		self._draw_black(time, projector)
-		self._draw_year(time)
+		self._draw_year(time, shown)
 		self._draw_lines(self.legend_lines, self._opacity_between(time, self.legend_start,
 		                                                         self.timeline.intro_seconds))
 		for moment, lines in zip(self.timeline.moments, self.war_lines):
-			self._draw_lines(lines, self._opacity_between(time, moment.arrival, moment.departure))
+			self._draw_lines(lines, self._opacity_between(time, moment.arrival, moment.departure) * shown)
 		self._draw_closing(time, projector.viewport_width)
 		projector.end_pixel_overlay()
 
@@ -74,11 +75,13 @@ class Captions:
 			glColor4f(0.0, 0.0, 0.0, darkness)
 			draw_rectangle(0, 0, projector.viewport_width, projector.viewport_height)
 
-	def _draw_year(self, time):
+	def _draw_year(self, time, opacity):
+		if opacity <= 0.0:
+			return
 		left = self.left * self.screen_scale
 		for digit in str(int(self.timeline.year_at(time))):
 			texture = self.digits[digit]
-			texture.draw_with_top_left_at(left, self.year_top * self.screen_scale, 1.0)
+			texture.draw_with_top_left_at(left, self.year_top * self.screen_scale, opacity)
 			left += texture.pixel_width
 
 	def _draw_lines(self, lines, opacity):

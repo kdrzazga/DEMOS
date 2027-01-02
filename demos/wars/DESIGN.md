@@ -4,7 +4,7 @@ A memorial demo about the deadliest wars after WW2. A dark globe, a year counter
 to today, and one pile of particles that never resets.
 
 Status: the globe, year counter, 28 war lights, falling particles, pile and lecture playback are coded (`python main.py wars w`).
-The first full scene, China, is coded too. The other scenes and the music are not. Items marked **(proposal)** are not decided.
+The full scenes of China and Indochina are coded too. The other scenes and the music are not. Items marked **(proposal)** are not decided.
 
 Windowed shortcuts: RIGHT and LEFT jump between wars, END jumps to the final pile.
 
@@ -34,7 +34,7 @@ Support: **good**, **fair**, **disputed** (serious estimates far apart), **weak*
 | # | War | Years shown | Low | High | Support | Lat, lon | Shown as |
 |---|---|---|---|---|---|---|---|
 | 1 | Chinese Civil War | 1945-49 | 2.5 | 6.0 | weak | 35, 110 | Scene |
-| 2 | Indochina | 1946-54 | 0.3 | 0.8 | fair | 21, 105 | Globe |
+| 2 | Indochina | 1946-54 | 0.3 | 0.8 | fair | 21, 105 | Scene |
 | 3 | Korea | 1950-53 | 1.5 | 4.5 | fair | 38, 127 | Scene |
 | 4 | Algeria | 1954-62 | 0.3 | 1.5 | disputed | 36, 4 | Globe |
 | 5 | Vietnam | 1955-75 | 0.8 | 3.4 | good | 16, 107 | Scene |
@@ -75,6 +75,7 @@ One motif each, always ending with the particles falling back to the globe.
 | War | Motif |
 |---|---|
 | China (coded) | Mao and Chiang as 3D busts, then the siege of Changchun on a map and in a photograph |
+| Indochina (coded) | Ho Chi Minh as a 3D bust, Dien Bien Phu on a map and in two photographs, Vietnam splitting in two |
 | Korea | A frozen ridge at night, a column of refugees crossing a river |
 | Vietnam | Jungle canopy from above, rotor sound only, the green burning away |
 | Biafra | A night airstrip, one relief plane, a queue of empty bowls |
@@ -106,6 +107,25 @@ One motif each, always ending with the particles falling back to the globe.
   Angles and steps count towards the middle of the screen, so negative ones point away from the rival.
 - Busts: sculpted by `blender/build_statues.py` after the two portraits, exported by `blender/export_statues.py`
   to `models/*.npz`. The portraits themselves are not used in the models.
+
+## Indochina scene
+
+`indochina_scene.py`, times in seconds from the start of the recording.
+
+| From | Spoken | Shown |
+|---|---|---|
+| 0 | France wanted its colony back | The camera dives to Indochina |
+| 3.5 | The Viet Minh, led by Ho Chi Minh | Ho Chi Minh, slowly turning |
+| 12.1 | The French held the cities | Map of the north |
+| 18.5 | Surrounded at Dien Bien Phu | A ring closes around the valley |
+| 20.4 | Beaten | Photograph: French soldiers surrender |
+| 23.0 | France left | Photograph: the flag on the bunker |
+| 24.7 | Split into North and South | Outline of Vietnam parting at the 17th parallel |
+| 29.0 | | Back to the globe |
+
+- `war_scene.py` is the base of both scenes: dive, darkness, busts with names, titles.
+- The outline of Vietnam in `divided_vietnam.py` is simplified and drawn from general knowledge.
+- The model has glasses as a separate part. They are hidden: remove `("glasses",)` in `indochina_scene.py` to show them.
 
 ## Lectures
 

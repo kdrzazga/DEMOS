@@ -46,6 +46,7 @@ class Head:
 		self.center = numpy.array((0.0, -0.05, -0.28))
 		self.skin = numpy.array((0.74, 0.68, 0.61))
 		self.dark = numpy.array((0.10, 0.09, 0.085))
+		self.brow_color = self.dark
 		self.lip = numpy.array((0.50, 0.42, 0.37))
 		self.eye_white = numpy.array((0.80, 0.77, 0.71))
 		self.iris = numpy.array((0.13, 0.11, 0.10))
@@ -184,7 +185,7 @@ class Head:
 		mask = smoothstep(thickness * 1.5, thickness * 0.5, numpy.abs(z - middle))
 		mask *= smoothstep(0.08, 0.15, side) * smoothstep(0.56, 0.47, side) * front
 		hairs = numpy.clip(0.86 + 0.14 * waves(points, 8, 120.0), 0.0, 1.0)
-		return self.tint(colors, self.dark, mask * hairs * self.brow_strength)
+		return self.tint(colors, self.brow_color, mask * hairs * self.brow_strength)
 
 	def _paint_eyes(self, colors, x, side, z, front):
 		upper, lower = self.lid_heights(side)

@@ -44,7 +44,7 @@ STILL_COUNTING = "The toll is still changing"
 
 WARS = (
 	War("Chinese Civil War", 1945, 1949, 2.5, 6.0, 35, 110, "Civilian deaths were barely counted", "chinese_civil"),
-	War("Indochina War", 1946, 1954, 0.3, 0.8, 21, 105),
+	War("Indochina War", 1946, 1954, 0.3, 0.8, 21, 105, folder="indochina"),
 	War("Korean War", 1950, 1953, 1.5, 4.5, 38, 127),
 	War("Algerian War", 1954, 1962, 0.3, 1.5, 36, 4),
 	War("Vietnam War", 1955, 1975, 0.8, 3.4, 16, 107),

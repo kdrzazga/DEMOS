@@ -5,10 +5,11 @@ BLENDER_FOLDER = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, BLENDER_FOLDER)
 
 from chiang_kai_shek import ChiangKaiShek
+from ho_chi_minh import HoChiMinh
 from mao_zedong import MaoZedong
 from statue_scene import MODELS_FOLDER, StatueScene
 
-BUILDERS = {"mao_zedong": MaoZedong, "chiang_kai_shek": ChiangKaiShek}
+BUILDERS = {"mao_zedong": MaoZedong, "chiang_kai_shek": ChiangKaiShek, "ho_chi_minh": HoChiMinh}
 
 
 def build_statues(arguments):

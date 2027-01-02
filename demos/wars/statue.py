@@ -9,11 +9,12 @@ MODELS_FOLDER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "models
 
 
 class Statue:
-	def __init__(self, file_name):
-		self.head_parts = ("head", "ears_and_neck")
+	def __init__(self, file_name, hidden_parts=()):
+		self.head_parts = ("head", "ears_and_neck", "beard", "glasses")
 		self.neck_depth = -0.10
 		with numpy.load(os.path.join(MODELS_FOLDER, file_name + ".npz")) as arrays:
-			self.meshes = {str(name): self._mesh(arrays, number) for number, name in enumerate(arrays["parts"])}
+			self.meshes = {str(name): self._mesh(arrays, number) for number, name in enumerate(arrays["parts"])
+			               if str(name) not in hidden_parts}
 
 	@staticmethod
 	def _mesh(arrays, number):
@@ -29,6 +30,7 @@ class Statue:
 		glTranslatef(0.0, 0.0, self.neck_depth)
 		glRotatef(head_turn, 0.0, 1.0, 0.0)
 		glTranslatef(0.0, 0.0, -self.neck_depth)
-		for name in self.head_parts:
-			self.meshes[name].draw()
+		for name, mesh in self.meshes.items():
+			if name in self.head_parts:
+				mesh.draw()
 		glPopMatrix()

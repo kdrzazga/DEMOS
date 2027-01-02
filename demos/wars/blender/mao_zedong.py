@@ -63,6 +63,7 @@ class MaoUniform(Uniform):
 		self.seam = numpy.array((0.22, 0.21, 0.20))
 		self.button = numpy.array((0.66, 0.63, 0.58))
 		self.pocket_x, self.pocket_z = 0.92, -2.62
+		self.has_lining = True
 
 	def raised(self, x, z):
 		placket = 0.018 * smoothstep(0.155, 0.135, x) * smoothstep(-0.115, -0.095, x)
@@ -118,6 +119,8 @@ class MaoUniform(Uniform):
 			shape.grid(numpy.stack((x, y, z), axis=-1), colors, flipped=direction < 0.0)
 			inside = numpy.stack((x * 0.965, 0.10 + (y - 0.10) * 0.965, z), axis=-1)
 			shape.grid(inside, self.cloth * 0.55, flipped=direction > 0.0)
+			if not self.has_lining:
+				continue
 			band = numpy.linspace(0.0, 1.0, 5)[:, None]
 			white_z = top + 0.045 - 0.20 * band
 			white = numpy.stack((direction * numpy.sin(around) * 0.64 + 0.0 * band, 0.10 - numpy.cos(around) * 0.63 + 0.0 * band, white_z), axis=-1)

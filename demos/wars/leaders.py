@@ -15,8 +15,8 @@ class Pose:
 
 
 class Leader:
-	def __init__(self, file_name, place, appears, poses, sway_phase):
-		self.statue = Statue(file_name)
+	def __init__(self, file_name, place, appears, poses, sway_phase, hidden_parts=()):
+		self.statue = Statue(file_name, hidden_parts)
 		self.place = place
 		self.appears = appears
 		self.poses = poses

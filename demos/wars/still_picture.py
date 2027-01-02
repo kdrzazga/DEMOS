@@ -20,6 +20,10 @@ class StillPicture:
 		top = min(0.0, max(screen_height - height, screen_height / 2 - self.focus[1] * height))
 		return left, top, width, height
 
+	def focus_on_screen(self, screen_width, screen_height, zoom):
+		left, top, width, height = self.frame(screen_width, screen_height, zoom)
+		return left + self.focus[0] * width, top + self.focus[1] * height
+
 	def draw(self, screen_width, screen_height, zoom, opacity):
 		left, top, width, height = self.frame(screen_width, screen_height, zoom)
 		glEnable(GL_TEXTURE_2D)

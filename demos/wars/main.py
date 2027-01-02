@@ -17,6 +17,7 @@ from demos.wars.captions import Captions
 from demos.wars.china_scene import ChinaScene
 from demos.wars.dark_globe import DarkGlobe
 from demos.wars.falling_dead import FallingDead, FallingPaths
+from demos.wars.indochina_scene import IndochinaScene
 from demos.wars.lectures import Lectures, Narrator
 from demos.wars.timeline import Timeline
 from demos.wars.war_lights import WarLights
@@ -60,7 +61,8 @@ class WarsDemo(PygameDemo):
 		self.falling_dead = FallingDead(FallingPaths(self.timeline, self.globe_radius, self.floor_height,
 		                                             self.deaths_per_particle), self.viewport_height)
 		self.captions = Captions(self.timeline, self.viewport_height)
-		self.china = ChinaScene(self.timeline.moments[0], self.resources, self.viewport_width, self.viewport_height)
+		self.scenes = [scene(moment, self.resources, self.viewport_width, self.viewport_height)
+		               for scene, moment in zip((ChinaScene, IndochinaScene), self.timeline.moments)]
 		self._init_gl()
 
 	def _report_missing_lectures(self):
@@ -101,13 +103,14 @@ class WarsDemo(PygameDemo):
 
 	def _draw(self):
 		turn = self.timeline.turn_to_pile(self.elapsed)
-		covering = self.china.covering(self.elapsed)
-		self._place_camera(turn, self.china.closeness(self.elapsed))
+		covering = max(scene.covering(self.elapsed) for scene in self.scenes)
+		self._place_camera(turn, max(scene.closeness(self.elapsed) for scene in self.scenes))
 		self._draw_floor()
 		if turn < 1.0:
 			self._draw_globe(self.globe_departure_height * turn)
 		self.falling_dead.draw(self.elapsed)
-		self.china.draw(self.elapsed)
+		for scene in self.scenes:
+			scene.draw(self.elapsed)
 		self.captions.draw(self.elapsed, covering)
 
 	def _place_camera(self, turn, closeness):

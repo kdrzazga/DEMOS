@@ -6,11 +6,11 @@ from lib.easing import ease
 
 
 class SiegeRing:
-	def __init__(self, screen_scale):
+	def __init__(self, screen_scale, far_radius, near_radius):
 		self.screen_scale = screen_scale
 		self.wedges = 28
-		self.far_radius = 300.0
-		self.near_radius = 145.0
+		self.far_radius = far_radius
+		self.near_radius = near_radius
 		self.wedge_length = 26.0
 		self.wedge_half_width = 9.0
 		self.color = (0.97, 0.93, 0.84)

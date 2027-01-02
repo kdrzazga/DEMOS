@@ -1,6 +1,7 @@
 import numpy
 
 from demos.mars_trip.globals import Constants
+from demos.mars_trip.rover_starts import ROVER_STARTS
 from height_field import HeightField
 from noise import blend, gradient_noise, layered_noise, ridged_noise, smoothstep
 from pathfinder_lander import PathfinderLander
@@ -20,9 +21,8 @@ class ChrysePlanitia:
 		self.lander_scale = 1.30
 		self.yogi_place = (2.35, -1.45)
 		self.yogi_size = 0.85
-		self.rover_place = (0.95, -1.35)
-		self.rover_turn = 184.0
-		self.rover_scale = 1.45
+		start = ROVER_STARTS["chryse_planitia"]
+		self.rover_place, self.rover_turn, self.rover_scale = start.place, start.turn, start.scale
 		self.track = ((-0.95, -1.35), (-0.6, -1.75), (0.1, -1.60), (0.95, -1.35))
 		self.small_craters = ((-5.2, -3.9, 0.22, 0.09), (-4.9, -2.5, 0.11, 0.06), (5.2, -0.6, 0.20, 0.10), (-5.1, 4.1, 0.24, 0.10),
 							  (1.0, 1.9, 0.13, 0.07), (5.5, 4.5, 0.17, 0.08), (-1.4, 0.3, 0.16, 0.08), (4.4, -4.2, 0.25, 0.08))
@@ -66,9 +66,7 @@ class ChrysePlanitia:
 		return ruts
 
 	def _place_machines(self, scene, field):
-		rover = Sojourner().shape().placed(self.rover_scale, self.rover_turn,
-										   position=(*self.rover_place, field.height_at(*self.rover_place) - 0.01))
-		scene.add_shape("rover", rover, 35)
+		scene.add_rover(Sojourner(), self.rover_scale, self.rover_turn, (*self.rover_place, field.height_at(*self.rover_place) - 0.01))
 		place = (*self.lander_place, field.height_at(*self.lander_place) + 0.02)
 		lander, airbags = PathfinderLander().parts()
 		scene.add_shape("lander", lander.placed(self.lander_scale, self.lander_turn, position=place), 35)

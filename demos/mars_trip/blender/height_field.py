@@ -94,6 +94,17 @@ class HeightField:
 		upper = blend(self.heights[bottom + 1, left], self.heights[bottom + 1, left + 1], column - left)
 		return float(blend(lower, upper, row - bottom))
 
+	def level(self, place, radius):
+		height = self.height_at(*place)
+		nearness = smoothstep(radius * 1.5, radius * 0.8, numpy.hypot(self.x - place[0], self.y - place[1]))
+		self.heights = blend(self.heights, height, nearness)
+
+	def press_ruts(self, path, half_gap, width, depth, cleat_rhythm):
+		distance, _, along = self.distance_to_line(path)
+		ruts = numpy.exp(-((distance - half_gap) / width) ** 2)
+		self.heights -= ruts * depth * (1.0 + 0.4 * numpy.sin(along * cleat_rhythm))
+		return ruts
+
 	def blurred_heights(self, radius):
 		margin = int(radius / self.width * self.columns * 3) + 2
 		padded = numpy.pad(self.heights, margin, mode="reflect" if margin < self.rows else "symmetric")

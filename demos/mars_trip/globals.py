@@ -24,6 +24,7 @@ class Constants:
 	SOLAR_CELL_TOP = (0.10, 0.12, 0.23)
 	AIRBAG = (0.86, 0.74, 0.56)
 	LASER_RED = (0.75, 0.10, 0.08)
+	FLAG_RED = (0.80, 0.07, 0.07)
 
 	SKY = (0.16, 0.12, 0.11)
 	SUNLIGHT = (1.05, 0.98, 0.88)

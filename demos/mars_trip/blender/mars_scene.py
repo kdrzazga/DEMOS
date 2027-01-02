@@ -40,6 +40,16 @@ class MarsScene:
 	def add_shape(self, name, shape, sharp_angle=None):
 		return self.add(name, *shape.arrays(), sharp_angle)
 
+	def add_rover(self, rover, scale, turn, position):
+		self.add_shape("rover", rover.shape().placed(scale, turn, position=position), 35)
+		for number, wheel in enumerate(rover.wheels()):
+			self.add_shape("rover_wheel_%d" % number, wheel.placed(scale, turn, position=position), 35)
+
+	def add_helicopter(self, helicopter, scale, turn, position):
+		self.add_shape("helicopter", helicopter.shape().placed(scale, turn, position=position), 35)
+		for name, rotor in helicopter.rotors().items():
+			self.add_shape("helicopter_rotor_" + name, rotor.placed(scale, turn, position=position), 35)
+
 	def add_terrain(self, field, thickness):
 		self.add("terrain", *field.surface())
 		self.add("base", *field.skirt(thickness, Constants.GROUND_TOP, Constants.GROUND_BOTTOM), sharp_angle=40)

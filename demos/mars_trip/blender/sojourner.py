@@ -68,6 +68,9 @@ class Sojourner:
 		panel.box((-0.245, 0.0, 0.240), (0.07, 0.085, 0.006), self.white)
 		return panel
 
+	def wheels(self):
+		return [self._wheel((place, side * self.wheel_side, self.wheel_radius)) for side in (-1.0, 1.0) for place in self.wheel_places]
+
 	def shape(self):
 		rover = Solid()
 		rover.box((0.0, 0.0, 0.155), (0.40, 0.23, 0.115), self.gold, self.white)
@@ -75,8 +78,6 @@ class Sojourner:
 		rover.merge(self._solar_panel())
 		for side in (-1.0, 1.0):
 			rover.merge(self._suspension(side))
-			for place in self.wheel_places:
-				rover.merge(self._wheel((place, side * self.wheel_side, self.wheel_radius)))
 			rover.box((0.213, side * 0.075, 0.170), (0.030, 0.038, 0.034), self.dark_metal)
 			rover.rod((0.226, side * 0.075, 0.170), (0.236, side * 0.075, 0.170), 0.012, self.black, 14)
 		for spot in range(5):
